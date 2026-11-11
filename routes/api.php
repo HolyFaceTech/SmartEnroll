@@ -147,10 +147,12 @@ Route::middleware('auth:sanctum')->group(function () {
     // --- ACTIVITY LOGS ---
     Route::get('/activity-logs', [ActivityLogController::class, 'index']);
 
-    // --- RECYCLE BIN ---
-    Route::get('/recycle-bin', [RecycleBinController::class, 'index']);
-    Route::post('/recycle-bin/restore', [RecycleBinController::class, 'restore']);
-    Route::delete('/recycle-bin/force-delete', [RecycleBinController::class, 'forceDelete']);
+    /** Recycle Bin */
+    Route::middleware(['throttle:60,1'])->group(function () {
+        Route::get('/recycle-bin', [RecycleBinController::class, 'index']);
+        Route::post('/recycle-bin/restore', [RecycleBinController::class, 'restore']);
+        Route::delete('/recycle-bin/force-delete', [RecycleBinController::class, 'forceDelete']);
+    });
 
     // --- MAINTENANCE MODE GROUP ---
     Route::middleware(['auth:sanctum', \App\Http\Middleware\CheckMaintenanceMode::class])->group(function () {

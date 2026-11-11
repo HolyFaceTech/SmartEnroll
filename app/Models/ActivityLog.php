@@ -20,6 +20,9 @@ class ActivityLog extends Model
     /** Relationship for User */
     public function user()
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(User::class)->withDefault([
+            'first_name' => 'Deleted',
+            'last_name' => 'User',
+        ]);
     }
 }

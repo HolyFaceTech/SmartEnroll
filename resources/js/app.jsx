@@ -40,6 +40,9 @@ const HeadStaffRequests = lazy(() => import("./pages/head_staff/Requests"));
 
 // Admin, Head & Staff Shared
 const AdminHeadStaffKeeps = lazy(() => import("./pages/AdminHeadStaff/Keeps"));
+const AdminHeadStaffRecycleBin = lazy(
+    () => import("./pages/AdminHeadStaff/RecycleBin"),
+);
 
 // Not Done for Updates
 const Reports = lazy(() => import("./pages/admin/Reports"));
@@ -148,7 +151,9 @@ function App() {
                         />
                         <Route
                             path="recycle-bin"
-                            element={<RecycleBin title="Recycle Bin" />}
+                            element={
+                                <AdminHeadStaffRecycleBin title="Recycle Bin" />
+                            }
                         />
                     </Route>
 
@@ -212,7 +217,9 @@ function App() {
                         />
                         <Route
                             path="recycle-bin"
-                            element={<Placeholder title="Recycle Bin" />}
+                            element={
+                                <AdminHeadStaffRecycleBin title="Recycle Bin" />
+                            }
                         />
                     </Route>
 
@@ -263,6 +270,12 @@ function App() {
                         <Route
                             path="reports"
                             element={<StaffReports title="System Reports" />}
+                        />
+                        <Route
+                            path="recycle-bin"
+                            element={
+                                <AdminHeadStaffRecycleBin title="Recycle Bin" />
+                            }
                         />
                     </Route>
 

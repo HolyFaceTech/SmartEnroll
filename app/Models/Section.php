@@ -22,7 +22,10 @@ class Section extends Model
     /** Relationship for Strand */
     public function strand()
     {
-        return $this->belongsTo(Strand::class);
+        return $this->belongsTo(Strand::class)->withDefault([
+            'description' => 'Unassigned or Deleted Strand',
+            'code' => 'N/A',
+        ]);
     }
 
     /** Relationship for Student */
@@ -36,5 +39,15 @@ class Section extends Model
             'id',
             'student_id'
         );
+    }
+
+    /** Nullable Fields Relation */
+    protected static function boot()
+    {
+        parent::boot();
+
+        static::deleting(function ($section) {
+            StudentAcademic::where('section_id', $section->id)->update(['section_id' => null]);
+        });
     }
 }

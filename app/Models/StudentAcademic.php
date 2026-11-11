@@ -37,12 +37,16 @@ class StudentAcademic extends Model
     /** Relationship for Strand */
     public function strand()
     {
-        return $this->belongsTo(Strand::class);
+        return $this->belongsTo(Strand::class)->withDefault([
+            'description' => 'Unassigned or Deleted Strand',
+        ]);
     }
 
     /** Relationship for Section */
     public function section()
     {
-        return $this->belongsTo(Section::class);
+        return $this->belongsTo(Section::class)->withDefault([
+            'name' => 'Unassigned or Deleted Section',
+        ]);
     }
 }

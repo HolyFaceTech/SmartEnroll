@@ -41,4 +41,16 @@ class Strand extends Model
             'student_id'
         );
     }
+
+    /** Nullable Fields Relation */
+    protected static function boot()
+    {
+        parent::boot();
+
+        static::deleting(function ($strand) {
+            $strand->sections()->update(['strand_id' => null]);
+            $strand->subjects()->update(['strand_id' => null]);
+            StudentAcademic::where('strand_id', $strand->id)->update(['strand_id' => null]);
+        });
+    }
 }

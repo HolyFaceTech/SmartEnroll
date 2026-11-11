@@ -67,9 +67,7 @@ class User extends Authenticatable implements MustVerifyEmail
         ];
     }
 
-    /**
-     * Make Active when verified.
-     */
+    /** Make Active when verified. */
     public function markEmailAsVerified()
     {
         return $this->forceFill([
@@ -78,9 +76,7 @@ class User extends Authenticatable implements MustVerifyEmail
         ])->save();
     }
 
-    /**
-     * Custom Email Verification
-     */
+    /** Custom Email Verification */
     public function sendEmailVerificationNotification()
     {
         $verificationUrl = URL::temporarySignedRoute(
@@ -95,14 +91,42 @@ class User extends Authenticatable implements MustVerifyEmail
         Mail::to($this->email)->send(new VerifyEmailMail($this, $verificationUrl));
     }
 
-    /**
-     * Custom Reset Password
-     */
+    /** Custom Reset Password */
     public function sendPasswordResetNotification($token)
     {
         $frontendUrl = env('FRONTEND_URL', 'http://127.0.0.1:8000');
         $resetUrl = $frontendUrl.'/password-reset/'.$token.'?email='.urlencode($this->email);
 
         Mail::to($this->email)->send(new ResetPasswordMail($this, $resetUrl));
+    }
+
+    /** Nullable Fields Relation */
+    protected static function boot()
+    {
+        parent::boot();
+
+        static::deleting(function ($user) {
+            ActivityLog::where('user_id', $user->id)->update(['user_id' => null]);
+            Request::where('user_id', $user->id)->update(['user_id' => null]);
+        });
+    }
+
+    /** Get Fullname */
+    public function getFullNameAttribute()
+    {
+        $middle = $this->middle_name ? ' '.$this->middle_name.' ' : ' ';
+        $suffix = $this->suffix ? ' '.$this->suffix : '';
+
+        return "{$this->first_name}{$middle}{$this->last_name}{$suffix}";
+    }
+
+    /** Automatic Compute Age */
+    public function getAgeAttribute()
+    {
+        if ($this->birthday) {
+            return Carbon::parse($this->birthday)->age;
+        }
+
+        return null;
     }
 }

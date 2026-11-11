@@ -24,8 +24,8 @@ class EnrollmentSettingController extends Controller
     public function index()
     {
         try {
-            $authUser = Auth::user();
-            $this->checkAccess($authUser);
+            // $authUser = Auth::user();
+            // $this->checkAccess($authUser);
 
             return response()->json(EnrollmentSetting::first(), 200);
         } catch (Exception $e) {

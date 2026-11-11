@@ -23,6 +23,9 @@ class Subject extends Model
     /** Relationship for Strand */
     public function strand()
     {
-        return $this->belongsTo(Strand::class);
+        return $this->belongsTo(Strand::class)->withDefault([
+            'description' => 'Unassigned or Deleted Strand',
+            'code' => 'N/A',
+        ]);
     }
 }

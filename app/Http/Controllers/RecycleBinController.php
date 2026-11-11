@@ -2,152 +2,342 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use App\Models\User;
-use App\Models\Student;
-use App\Models\Strand;
+use App\Models\ActivityLog;
+use App\Models\Maintenance;
+use App\Models\Request as SystemRequest;
 use App\Models\Section;
+use App\Models\Status;
+use App\Models\Strand;
+use App\Models\Student;
 use App\Models\Subject;
-use App\Models\ActivityLog; // IMPORT ACTIVITY LOG
-use Illuminate\Support\Facades\Auth; // IMPORT AUTH
+use App\Models\User;
+use Exception;
+use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException; // Idinagdag para sa manual pagination ng ALL ITEMS
 
 class RecycleBinController extends Controller
 {
-    // GET TRASHED ITEMS (Per Type)
-    public function index(Request $request)
+    /** Security Role (View & Restore) - Admin, Head, Staff */
+    private function checkRestoreAccess($authUser)
     {
-        $type = $request->query('type', 'students'); // Default to students
-
-        $data = match ($type) {
-            'users' => User::onlyTrashed()->orderBy('deleted_at', 'desc')->get(),
-            'students' => Student::onlyTrashed()->orderBy('deleted_at', 'desc')->get(),
-            'strands' => Strand::onlyTrashed()->orderBy('deleted_at', 'desc')->get(),
-            'sections' => Section::onlyTrashed()->with('strand')->orderBy('deleted_at', 'desc')->get(),
-            'subjects' => Subject::onlyTrashed()->orderBy('deleted_at', 'desc')->get(),
-            default => []
-        };
-
-        return response()->json($data);
+        if (! in_array($authUser->role, ['admin', 'head', 'staff'])) {
+            abort(403, 'Unauthorized Access. You do not have permission to view or restore trashed items.');
+        }
     }
 
-    // RESTORE (Bulk) - UPDATED WITH "SMART RESTORE" LOGIC
+    /** Security Role (Force Delete) - Admin, Head ONLY */
+    private function checkForceDeleteAccess($authUser)
+    {
+        if (! in_array($authUser->role, ['admin', 'head'])) {
+            abort(403, 'Unauthorized Access. Only Administrators and Heads can permanently delete records.');
+        }
+    }
+
+    /** GET TRASHED ITEMS (Server-side Paginated, Searchable, & Role-Filtered) */
+    public function index(Request $request)
+    {
+        try {
+            $authUser = Auth::user();
+            $this->checkRestoreAccess($authUser);
+
+            // Rule 1 & 2: Tukuyin kung aling tables lang ang pwedeng ma-access base sa Role
+            $allowedTypes = ['students', 'users', 'sections', 'strands', 'subjects', 'requests'];
+            if ($authUser->role === 'admin') {
+                $allowedTypes = array_merge($allowedTypes, ['statuses', 'maintenances']);
+            }
+
+            $requestedType = $request->query('type', 'all');
+            $searchTerm = $request->query('search', '');
+            $perPage = (int) $request->input('per_page', 10);
+            $page = (int) $request->input('page', 1);
+
+            if ($requestedType !== 'all' && ! in_array($requestedType, $allowedTypes)) {
+                return response()->json(['message' => 'Invalid or unauthorized type access.'], 403);
+            }
+
+            $typesToFetch = $requestedType === 'all' ? $allowedTypes : [$requestedType];
+            $allItems = collect();
+
+            foreach ($typesToFetch as $t) {
+                $query = match ($t) {
+                    'users' => User::onlyTrashed(),
+                    'students' => Student::onlyTrashed()->with('academic'),
+                    'strands' => Strand::onlyTrashed(),
+                    'sections' => Section::onlyTrashed()->with('strand'),
+                    'subjects' => Subject::onlyTrashed()->with('strand'),
+                    'statuses' => Status::onlyTrashed(),
+                    'maintenances' => Maintenance::onlyTrashed(),
+                    'requests' => SystemRequest::onlyTrashed()->with(['student', 'user']),
+                    default => null
+                };
+
+                if (! $query) {
+                    continue;
+                }
+
+                // Rule 3: Itago ang deleted Admin accounts kung Head o Staff ang tumitingin
+                if ($t === 'users' && $authUser->role !== 'admin') {
+                    $query->whereIn('role', ['head', 'staff']);
+                }
+
+                if (! empty($searchTerm)) {
+                    $query->where(function ($q) use ($searchTerm, $t) {
+                        if ($t === 'users' || $t === 'students') {
+                            $q->where('first_name', 'LIKE', '%'.$searchTerm.'%')
+                                ->orWhere('last_name', 'LIKE', '%'.$searchTerm.'%');
+                            if ($t === 'students') {
+                                $q->orWhere('lrn', 'LIKE', '%'.$searchTerm.'%');
+                            }
+                        } elseif ($t === 'sections') {
+                            $q->where('name', 'LIKE', '%'.$searchTerm.'%');
+                        } elseif ($t === 'statuses') {
+                            $q->where('name', 'LIKE', '%'.$searchTerm.'%')
+                                ->orWhere('description', 'LIKE', '%'.$searchTerm.'%');
+                        } elseif ($t === 'maintenances') {
+                            $q->where('message', 'LIKE', '%'.$searchTerm.'%');
+                        } elseif ($t === 'requests') {
+                            $q->where('type', 'LIKE', '%'.$searchTerm.'%')
+                                ->orWhere('purpose', 'LIKE', '%'.$searchTerm.'%');
+                        } else {
+                            $q->where('code', 'LIKE', '%'.$searchTerm.'%')
+                                ->orWhere('description', 'LIKE', '%'.$searchTerm.'%');
+                        }
+                    });
+                }
+
+                // Inject ang item_category para alam ng frontend kung anong type ang bawat item
+                $results = $query->get()->map(function ($item) use ($t) {
+                    $item->item_category = $t;
+
+                    return $item;
+                });
+
+                $allItems = $allItems->concat($results);
+            }
+
+            // Pag-isahin at i-sort lahat base sa date deleted
+            $allItems = $allItems->sortByDesc('deleted_at')->values();
+
+            // Manual Pagination
+            $paginated = new LengthAwarePaginator(
+                $allItems->slice(($page - 1) * $perPage, $perPage)->values(),
+                $allItems->count(),
+                $perPage,
+                $page,
+                ['path' => $request->url(), 'query' => $request->query()]
+            );
+
+            return response()->json($paginated);
+
+        } catch (Exception $e) {
+            Log::error('RecycleBinController index Error: '.$e->getMessage().' on line '.$e->getLine());
+
+            return response()->json(['message' => 'Failed to load recycle bin records.'], 500);
+        }
+    }
+
+    /** RESTORE (Bulk, Mixed Types, max 50) */
     public function restore(Request $request)
     {
-        $type = $request->input('type');
-        $ids = $request->input('ids'); // Array of IDs
+        try {
+            $authUser = Auth::user();
+            $this->checkRestoreAccess($authUser);
 
-        $model = $this->getModelByType($type);
+            $request->validate([
+                'selections' => 'required|array|max:50',
+                'selections.*.id' => 'required|string',
+                'selections.*.type' => 'required|string',
+            ], [
+                'selections.max' => 'You can only restore up to 50 items at a single time.',
+            ]);
 
-        if ($model) {
-            // A. SPECIAL LOGIC FOR STUDENTS (Smart Capacity Check)
-            if ($type === 'students') {
-                $restoredCount = 0;
-                $demotedCount = 0;
+            $groupedSelections = collect($request->selections)->groupBy('type');
+            $totalRestored = 0;
+            $logMessages = [];
+            $demoteOrphanMsg = '';
 
-                // Kunin ang mga students na nasa trash
-                $students = Student::onlyTrashed()->whereIn('id', $ids)->get();
+            foreach ($groupedSelections as $type => $items) {
+                $ids = $items->pluck('id')->toArray();
+                $count = count($ids);
 
-                foreach ($students as $student) {
-                    // 1. Restore muna (Babalik sa original status niya, e.g., 'enrolled')
-                    $student->restore();
-                    $restoredCount++;
-
-                    // 2. Check kung kailangan i-demote to Pending
-                    // Logic: Kung 'enrolled' siya AT may section, check natin kung puno na.
-                    if ($student->status === 'enrolled' && $student->section_id) {
-                        
-                        $section = Section::find($student->section_id);
-
-                        if ($section) {
-                            // Bilangin ang enrolled students (EXCLUDE ang sarili niya para fair ang checking)
-                            $currentCount = $section->students()
-                                ->where('status', 'enrolled')
-                                ->where('id', '!=', $student->id) 
-                                ->count();
-
-                            // Kung PUNO NA (Current >= Capacity), gawing PENDING
-                            if ($currentCount >= $section->capacity) {
-                                $student->update([
-                                    'status' => 'pending',
-                                    // // Optional: Pwede mo rin alisin ang released info kung meron
-                                    // 'released_by' => null, 
-                                    // 'released_at' => null
-                                ]);
-                                $demotedCount++;
-                            }
-                            // ELSE: Kung may slot pa, hayaan lang na 'enrolled' siya.
-                        }
+                // Security check rule #3 on actions
+                if ($type === 'users' && $authUser->role !== 'admin') {
+                    if (User::onlyTrashed()->whereIn('id', $ids)->where('role', 'admin')->exists()) {
+                        abort(403, 'You do not have permission to restore admin records.');
                     }
                 }
 
-                // Custom Message
-                $msg = "Restored {$restoredCount} student(s).";
-                if ($demotedCount > 0) {
-                    $msg .= " Note: {$demotedCount} student(s) set to PENDING because their sections were full.";
+                if ($type === 'students') {
+                    $result = $this->restoreStudents($ids);
+                    $totalRestored += $result['restored'];
+                    if (! empty($result['log_message'])) {
+                        $logMessages[] = $result['log_message'];
+                    }
+                    if (! empty($result['note'])) {
+                        $demoteOrphanMsg = $result['note'];
+                    }
+                } else {
+                    $model = $this->getModelByType($type);
+                    $model::onlyTrashed()->whereIn('id', $ids)->restore();
+                    $totalRestored += $count;
+                    $logMessages[] = "Restored {$count} {$type}";
                 }
+            }
 
-                $this->logActivity($msg);
-                return response()->json(['message' => $msg]);
-            }
-            
-            // B. NORMAL LOGIC FOR OTHER TYPES (Users, Strands, etc.)
-            else {
-                $model::onlyTrashed()->whereIn('id', $ids)->restore();
-                
-                $count = count($ids);
-                $this->logActivity("Restored $count item(s) from Recycle Bin ($type)");
-                return response()->json(['message' => 'Selected items restored successfully!']);
-            }
+            $finalLog = implode(' | ', $logMessages);
+            $this->logActivity($authUser->id, 'RESTORE', $finalLog, $request->ip());
+
+            $returnMsg = "Successfully restored {$totalRestored} item(s). ".$demoteOrphanMsg;
+
+            return response()->json(['message' => trim($returnMsg)]);
+
+        } catch (ValidationException $e) {
+            throw $e;
+        } catch (Exception $e) {
+            Log::error('RecycleBinController restore Error: '.$e->getMessage().' on line '.$e->getLine());
+
+            return response()->json(['message' => 'Failed to execute bulk restore.'], 500);
         }
-
-        return response()->json(['message' => 'Invalid Type'], 400);
     }
 
-    // PERMANENT DELETE (Bulk)
+    /** PERMANENT DELETE (Bulk, Mixed Types, max 50) */
     public function forceDelete(Request $request)
     {
-        $type = $request->input('type');
-        $ids = $request->input('ids');
+        try {
+            $authUser = Auth::user();
+            $this->checkForceDeleteAccess($authUser);
 
-        $model = $this->getModelByType($type);
+            $request->validate([
+                'selections' => 'required|array|max:50',
+                'selections.*.id' => 'required|string',
+                'selections.*.type' => 'required|string',
+            ], [
+                'selections.max' => 'You can only permanently delete up to 50 items at a single time.',
+            ]);
 
-        if ($model) {
-            // Force delete multiple IDs at once
-            $model::onlyTrashed()->whereIn('id', $ids)->forceDelete();
+            $groupedSelections = collect($request->selections)->groupBy('type');
+            $totalDeleted = 0;
+            $logMessages = [];
 
-            // LOG ACTIVITY
-            $count = count($ids);
-            $this->logActivity("Permanently deleted $count item(s) from Recycle Bin ($type)");
+            foreach ($groupedSelections as $type => $items) {
+                $ids = $items->pluck('id')->toArray();
+                $count = count($ids);
 
-            return response()->json(['message' => 'Selected items permanently deleted!']);
+                if ($type === 'users' && $authUser->role !== 'admin') {
+                    if (User::onlyTrashed()->whereIn('id', $ids)->where('role', 'admin')->exists()) {
+                        abort(403, 'You do not have permission to delete admin records.');
+                    }
+                }
+
+                $model = $this->getModelByType($type);
+                $model::onlyTrashed()->whereIn('id', $ids)->forceDelete();
+
+                $totalDeleted += $count;
+                $logMessages[] = "Permanently deleted {$count} {$type}";
+            }
+
+            $finalLog = implode(' | ', $logMessages);
+            $this->logActivity($authUser->id, 'FORCE_DELETE', $finalLog, $request->ip());
+
+            return response()->json(['message' => "Permanently deleted {$totalDeleted} item(s)."]);
+
+        } catch (ValidationException $e) {
+            throw $e;
+        } catch (Exception $e) {
+            Log::error('RecycleBinController forceDelete Error: '.$e->getMessage().' on line '.$e->getLine());
+
+            return response()->json(['message' => 'Failed to execute permanent delete.'], 500);
         }
-
-        return response()->json(['message' => 'Invalid Type'], 400);
     }
 
-    // HELPER: Map string to Model Class
-    private function getModelByType($type) {
+    /** -------------------------------------------------------------
+     *  PRIVATE HELPERS
+     *  ------------------------------------------------------------- */
+    private function restoreStudents(array $ids): array
+    {
+        $students = Student::onlyTrashed()->with('academic')->whereIn('id', $ids)->get();
+        $restoredCount = 0;
+        $demotedCount = 0;
+        $orphanCount = 0;
+
+        $sectionIds = $students->pluck('academic.section_id')->filter()->unique();
+
+        $activeSections = Section::whereIn('id', $sectionIds)->withCount(['students as enrolled_count' => function ($query) {
+            $query->where('status', 'enrolled');
+        }])->get()->keyBy('id');
+
+        foreach ($students as $student) {
+            $student->restore();
+            $restoredCount++;
+
+            $academic = $student->academic;
+
+            if ($academic && $academic->section_id) {
+                $sectionId = $academic->section_id;
+                $section = $activeSections->get($sectionId);
+
+                if (! $section) {
+                    $student->update(['status' => 'pending']);
+                    $academic->update(['section_id' => null]);
+                    $orphanCount++;
+                } elseif ($student->status === 'enrolled') {
+                    if ($section->enrolled_count >= $section->capacity) {
+                        $student->update(['status' => 'pending']);
+                        $demotedCount++;
+                    } else {
+                        $section->enrolled_count++;
+                    }
+                }
+            }
+        }
+
+        $note = '';
+        if ($demotedCount > 0 || $orphanCount > 0) {
+            $note .= ' Note: ';
+            if ($demotedCount > 0) {
+                $note .= "{$demotedCount} student(s) set to PENDING (section full). ";
+            }
+            if ($orphanCount > 0) {
+                $note .= "{$orphanCount} student(s) set to PENDING (section deleted).";
+            }
+        }
+
+        return [
+            'restored' => $restoredCount,
+            'note' => trim($note),
+            'log_message' => "Restored {$restoredCount} student(s). Demoted: {$demotedCount}, Orphaned: {$orphanCount}",
+        ];
+    }
+
+    private function getModelByType(string $type)
+    {
         return match ($type) {
             'users' => User::class,
             'students' => Student::class,
             'strands' => Strand::class,
             'sections' => Section::class,
             'subjects' => Subject::class,
-            default => null
+            'statuses' => Status::class,
+            'maintenances' => Maintenance::class,
+            'requests' => SystemRequest::class,
+            default => throw new Exception('Invalid Model Type')
         };
     }
 
-    // HELPER FOR LOGGING
-    private function logActivity($description) {
+    private function logActivity($userId, $action, $description, $ip)
+    {
         try {
             ActivityLog::create([
-                'user_id' => Auth::id(), // ID ng naka-login na user
-                'action' => 'RECYCLE_BIN',
+                'user_id' => $userId,
+                'action' => 'RECYCLE_BIN_'.$action,
                 'description' => $description,
-                'ip_address' => request()->ip()
+                'ip_address' => $ip,
             ]);
-        } catch (\Exception $e) {
-            // Silently fail if logging has error
+        } catch (Exception $e) {
+            Log::error('Failed to log recycle bin activity: '.$e->getMessage());
         }
     }
 }

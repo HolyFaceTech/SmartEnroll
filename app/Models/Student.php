@@ -104,4 +104,14 @@ class Student extends Model
     {
         return $this->academic?->section_id;
     }
+
+    /** Nullable Fields Relation */
+    protected static function boot()
+    {
+        parent::boot();
+
+        static::deleting(function ($student) {
+            Request::where('student_id', $student->id)->update(['student_id' => null]);
+        });
+    }
 }

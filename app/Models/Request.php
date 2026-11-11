@@ -33,12 +33,18 @@ class Request extends Model
     /** Relationship for Student */
     public function student()
     {
-        return $this->belongsTo(Student::class);
+        return $this->belongsTo(Student::class)->withDefault([
+            'first_name' => 'Deleted',
+            'last_name' => 'Student',
+        ]);
     }
 
     /** Relationship for User */
     public function user()
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(User::class)->withDefault([
+            'first_name' => 'Deleted',
+            'last_name' => 'User',
+        ]);
     }
 }

@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::create('sections', function (Blueprint $table) {
             $table->uuid('id')->primary();
             $table->string('name');
-            $table->foreignUuid('strand_id')->constrained()->onDelete('cascade');
+            $table->foreignUuid('strand_id')->nullable()->constrained()->onDelete('set null');
             $table->string('grade_level');
             $table->integer('capacity')->default(40);
             $table->timestamps();

@@ -17,7 +17,7 @@ return new class extends Migration
             $table->string('description');
             $table->string('grade_level');
             $table->string('term');
-            $table->foreignUuid('strand_id')->constrained();
+            $table->foreignUuid('strand_id')->nullable()->constrained()->onDelete('set null');
             $table->timestamps();
             $table->softDeletes();
         });

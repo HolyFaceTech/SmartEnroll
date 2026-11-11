@@ -54,7 +54,7 @@ return new class extends Migration
             $table->uuid('id')->primary();
             $table->foreignUuid('student_id')->constrained('students')->onDelete('cascade');
             $table->string('current_school_attended')->nullable();
-            $table->foreignUuid('strand_id')->constrained('strands')->onDelete('cascade');
+            $table->foreignUuid('strand_id')->nullable()->constrained('strands')->onDelete('set null');
             $table->foreignUuid('section_id')->nullable()->constrained('sections')->onDelete('set null');
             $table->string('grade_level');
             $table->string('term');
