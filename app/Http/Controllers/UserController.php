@@ -26,7 +26,7 @@ class UserController extends Controller
     private function checkAccess($authUser)
     {
         if (! in_array($authUser->role, ['admin', 'head'])) {
-            abort(403, 'Unauthorized Access. You do not have permission to perform this action.');
+            abort(403, 'Unauthorized Access. You do not have permission to manage users.');
         }
     }
 
@@ -122,7 +122,7 @@ class UserController extends Controller
                     Carbon::now()->addHours(24),
                     ['id' => $user->id, 'hash' => sha1($user->email)]
                 );
-                Mail::to($user->email)->send(new UserCredentialsMail($user, $validated['password'], $verificationUrl));
+                Mail::to($user->email)->queue(new UserCredentialsMail($user, $validated['password'], $verificationUrl));
             } catch (Exception $mailError) {
                 Log::warning('UserController store Mail Error: '.$mailError->getMessage());
             }
@@ -227,7 +227,7 @@ class UserController extends Controller
 
             if (! empty($changes)) {
                 try {
-                    Mail::to($user->email)->send(new UserUpdatedMail($user, $changes));
+                    Mail::to($user->email)->queue(new UserUpdatedMail($user, $changes));
                     $emailStatusMessage = 'User successfully updated & notification email sent!';
                 } catch (Exception $mailError) {
                     Log::warning('UserController update Mail Error: '.$mailError->getMessage());
@@ -380,8 +380,9 @@ class UserController extends Controller
             $safeSymbols = '!@#$%^&*()_+';
             $pendingEmails = [];
 
-            DB::transaction(function () use ($rows, $header, &$importedCount, $safeSymbols) {
+            DB::transaction(function () use ($rows, $header, &$importedCount, $safeSymbols, &$pendingEmails) {
                 $rowNumber = 2;
+                $processedEmails = [];
 
                 foreach ($rows as $row) {
                     if (count($header) !== count($row)) {
@@ -399,6 +400,14 @@ class UserController extends Controller
                     }
                     if (isset($data['role'])) {
                         $data['role'] = strtolower($data['role']);
+                    }
+
+                    $currentEmail = $data['email'] ?? null;
+                    if ($currentEmail && in_array($currentEmail, $processedEmails)) {
+                        throw new \Exception("Row {$rowNumber}: Duplicate email ('{$currentEmail}') found inside the CSV file.");
+                    }
+                    if ($currentEmail) {
+                        $processedEmails[] = $currentEmail;
                     }
 
                     $validator = Validator::make($data, [
@@ -457,7 +466,7 @@ class UserController extends Controller
 
             foreach ($pendingEmails as $mailData) {
                 try {
-                    Mail::to($mailData['user']->email)->send(new UserCredentialsMail($mailData['user'], $mailData['password'], $mailData['url']));
+                    Mail::to($mailData['user']->email)->queue(new UserCredentialsMail($mailData['user'], $mailData['password'], $mailData['url']));
                 } catch (Exception $mailError) {
                     Log::warning('UserController importUsers Mail Error for '.$mailData['user']->email.': '.$mailError->getMessage());
                 }

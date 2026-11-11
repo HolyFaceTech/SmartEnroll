@@ -106,8 +106,8 @@ class User extends Authenticatable implements MustVerifyEmail
         parent::boot();
 
         static::deleting(function ($user) {
-            ActivityLog::where('user_id', $user->id)->update(['user_id' => null]);
-            Request::where('user_id', $user->id)->update(['user_id' => null]);
+            \App\Models\ActivityLog::where('user_id', $user->id)->update(['user_id' => null]);
+            \App\Models\Request::where('user_id', $user->id)->update(['user_id' => null]);
         });
     }
 

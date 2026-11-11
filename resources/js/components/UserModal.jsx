@@ -27,8 +27,8 @@ export default function UserModal({
         birthday: "",
         age: "",
         gender: "",
-        role: "staff",
-        status: "inactive",
+        role: "",
+        status: "",
         password: "",
     };
 
@@ -533,11 +533,14 @@ export default function UserModal({
                                             </label>
                                             <select
                                                 name="gender"
-                                                className="form-select border-dark"
+                                                className="form-select fw-bold border-dark"
                                                 value={formData.gender}
                                                 onChange={handleChange}
                                                 required
                                             >
+                                                <option value="">
+                                                    -- Select Gender --
+                                                </option>
                                                 <option value="Male">
                                                     Male
                                                 </option>
@@ -601,11 +604,14 @@ export default function UserModal({
                                             </label>
                                             <select
                                                 name="role"
-                                                className={`form-select border-dark ${!isAdmin ? "bg-secondary bg-opacity-10" : ""}`}
+                                                className={`form-select fw-bold border-dark ${!isAdmin ? "bg-secondary bg-opacity-10" : ""}`}
                                                 value={formData.role}
                                                 onChange={handleChange}
                                                 required
                                             >
+                                                <option value="">
+                                                    -- Select Role --
+                                                </option>
                                                 <option value="staff">
                                                     Staff
                                                 </option>
@@ -631,11 +637,14 @@ export default function UserModal({
                                             </label>
                                             <select
                                                 name="status"
-                                                className={`form-select fw-bold border-dark ${formData.status === "active" ? "text-success" : "text-danger"}`}
+                                                className={`form-select fw-bold border-dark ${formData.status === "active" ? "text-white bg-success" : formData.status === "inactive" ? "text-white bg-danger" : ""}`}
                                                 value={formData.status}
                                                 onChange={handleChange}
                                                 required
                                             >
+                                                <option value="">
+                                                    -- Select Status --
+                                                </option>
                                                 <option value="active">
                                                     Active
                                                 </option>
