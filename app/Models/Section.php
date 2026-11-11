@@ -40,14 +40,4 @@ class Section extends Model
             'student_id'
         );
     }
-
-    /** Nullable Fields Relation */
-    protected static function boot()
-    {
-        parent::boot();
-
-        static::deleting(function ($section) {
-            StudentAcademic::where('section_id', $section->id)->update(['section_id' => null]);
-        });
-    }
 }

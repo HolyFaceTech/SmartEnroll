@@ -100,17 +100,6 @@ class User extends Authenticatable implements MustVerifyEmail
         Mail::to($this->email)->send(new ResetPasswordMail($this, $resetUrl));
     }
 
-    /** Nullable Fields Relation */
-    protected static function boot()
-    {
-        parent::boot();
-
-        static::deleting(function ($user) {
-            \App\Models\ActivityLog::where('user_id', $user->id)->update(['user_id' => null]);
-            \App\Models\Request::where('user_id', $user->id)->update(['user_id' => null]);
-        });
-    }
-
     /** Get Fullname */
     public function getFullNameAttribute()
     {

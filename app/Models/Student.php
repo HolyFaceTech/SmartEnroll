@@ -82,7 +82,7 @@ class Student extends Model
     }
 
     /** Relationship for Fetching Term */
-    public function getSemesterAttribute()
+    public function getTermAttribute()
     {
         return $this->academic?->term;
     }
@@ -103,15 +103,5 @@ class Student extends Model
     public function getSectionIdAttribute()
     {
         return $this->academic?->section_id;
-    }
-
-    /** Nullable Fields Relation */
-    protected static function boot()
-    {
-        parent::boot();
-
-        static::deleting(function ($student) {
-            Request::where('student_id', $student->id)->update(['student_id' => null]);
-        });
     }
 }
