@@ -52,7 +52,7 @@ export default function UserModal({
     };
 
     useEffect(() => {
-        if ((type === "edit" || type === "view") && selectedUser) {
+        if (type === "edit" && selectedUser) {
             let formattedBirthday = "";
             if (selectedUser.birthday) {
                 if (selectedUser.birthday.includes("T")) {
@@ -65,9 +65,7 @@ export default function UserModal({
                     formattedBirthday = selectedUser.birthday.split(" ")[0];
                 }
             }
-
             const computedAge = calculateAge(formattedBirthday);
-
             setFormData({
                 ...initialForm,
                 ...selectedUser,
@@ -101,7 +99,6 @@ export default function UserModal({
 
     const handleChange = (e) => {
         const { name, value } = e.target;
-
         if (name === "birthday") {
             setFormData({
                 ...formData,
@@ -111,7 +108,6 @@ export default function UserModal({
         } else {
             setFormData({ ...formData, [name]: value });
         }
-
         if (name === "password") checkPasswordStrength(value);
     };
 
@@ -131,14 +127,25 @@ export default function UserModal({
         setShowPassword(true);
     };
 
+    const handleSafeClose = () => {
+        setConfirmConfig({
+            show: true,
+            title: "CANCEL OPERATION?",
+            message:
+                "Are you sure you want to close? Any unsaved changes will be lost.",
+            confirmText: "YES, CLOSE IT",
+            confirmColor: "#F4D03F",
+            iconClass: "bi-question-circle-fill",
+            isSubmitType: false,
+        });
+    };
+
     const handleFormSubmit = (e) => {
         e.preventDefault();
         const actionName = type === "create" ? "CREATE" : "UPDATE";
-
         const btnColor = type === "create" ? "#3F9AAE" : "#F4D03F";
         const icon =
             type === "create" ? "bi-person-plus-fill" : "bi-pencil-square";
-
         const fullName =
             `${formData.first_name || ""} ${formData.middle_name ? formData.middle_name[0] + "." : ""} ${formData.last_name || ""} ${formData.suffix || ""}`.trim();
 
@@ -159,7 +166,17 @@ export default function UserModal({
             confirmText: `YES, ${actionName}`,
             confirmColor: btnColor,
             iconClass: icon,
+            isSubmitType: true,
         });
+    };
+
+    const handleConfirmAction = () => {
+        if (confirmConfig.isSubmitType) {
+            executeSubmit();
+        } else {
+            setConfirmConfig({ show: false });
+            onClose();
+        }
     };
 
     const executeSubmit = async () => {
@@ -194,191 +211,24 @@ export default function UserModal({
             onClose();
         } catch (error) {
             let msg = "Action Failed";
-            if (error.response?.status === 422)
+            if (error.response?.status === 422) {
                 msg = Object.values(error.response.data.errors)
                     .flat()
                     .join("\n");
-            else if (error.response?.data?.message)
+            } else if (error.response?.data?.message) {
                 msg = error.response.data.message;
+            }
             Toast.fire({ icon: "error", title: msg });
         } finally {
             setIsLoading(false);
         }
     };
 
-    if (!show) return null;
-
-    const fullName =
-        `${formData.first_name || ""} ${formData.middle_name ? formData.middle_name[0] + "." : ""} ${formData.last_name || ""} ${formData.suffix || ""}`.trim();
+    if (!show || type === "view") return null;
 
     const isUpdate = type === "edit";
     const headerBgColor = isUpdate ? "#F4D03F" : "var(--color-primary)";
     const headerTextColor = isUpdate ? "text-dark" : "text-white";
-
-    const getStatusColor = (status) => {
-        const s = status?.toLowerCase();
-        if (s === "active") return "bg-success text-white";
-        if (s === "inactive") return "bg-danger text-white";
-        return "bg-secondary text-white";
-    };
-
-    if (type === "view") {
-        return (
-            <>
-                <div
-                    className="modal-backdrop fade show"
-                    style={{ zIndex: 1045 }}
-                ></div>
-                <div
-                    className="modal fade show d-block"
-                    tabIndex="-1"
-                    style={{ zIndex: 1050, overflowY: "auto" }}
-                >
-                    <div className="modal-dialog modal-dialog-centered">
-                        <div className="modal-content card-retro border-2 border-dark shadow">
-                            <div
-                                className="modal-header border-bottom border-dark text-white"
-                                style={{
-                                    backgroundColor: "var(--color-primary)",
-                                }}
-                            >
-                                <h5 className="modal-title fw-bold font-monospace">
-                                    <i className="bi bi-person-badge-fill me-2"></i>
-                                    USER PROFILE
-                                </h5>
-                                <button
-                                    type="button"
-                                    className="btn-close btn-close-white"
-                                    onClick={onClose}
-                                ></button>
-                            </div>
-
-                            <div className="modal-body bg-light">
-                                <div className="text-center mb-4 mt-2">
-                                    <img
-                                        src={`https://ui-avatars.com/api/?name=${fullName}&background=random&color=fff&size=128`}
-                                        className="rounded-circle border border-dark border-2 mb-3 bg-white shadow-sm"
-                                        style={{
-                                            width: "80px",
-                                            height: "80px",
-                                        }}
-                                        alt="Avatar"
-                                    />
-                                    <h4
-                                        className="fw-black text-dark mb-1 font-monospace text-uppercase"
-                                        style={{ letterSpacing: "1px" }}
-                                    >
-                                        {fullName}
-                                    </h4>
-                                    <div className="text-muted font-monospace small fw-bold mb-3">
-                                        <i className="bi bi-envelope-at-fill text-danger me-2"></i>
-                                        {formData.email}
-                                    </div>
-                                    <div
-                                        className={`d-inline-block px-4 py-2 border border-2 border-dark font-monospace ${getStatusColor(formData.status)}`}
-                                        style={{
-                                            boxShadow:
-                                                "4px 4px 0 rgba(0,0,0,0.2)",
-                                            fontWeight: "bold",
-                                            letterSpacing: "2px",
-                                        }}
-                                    >
-                                        {formData.status
-                                            ? formData.status.toUpperCase()
-                                            : "N/A"}
-                                    </div>
-                                </div>
-
-                                <div className="card border-2 border-dark mb-4">
-                                    <div className="card-header border-bottom border-dark bg-white fw-bold font-monospace">
-                                        <i className="bi bi-card-list me-2"></i>{" "}
-                                        INFORMATION DETAILS
-                                    </div>
-                                    <div className="card-body p-3 bg-white">
-                                        {[
-                                            {
-                                                label: "Role",
-                                                icon: "bi-shield-lock-fill",
-                                                value: formData.role.toUpperCase(),
-                                                color: "text-primary",
-                                            },
-                                            {
-                                                label: "Contact",
-                                                icon: "bi-telephone-fill",
-                                                value: formData.contact_number,
-                                            },
-                                            {
-                                                label: "Birthday",
-                                                icon: "bi-calendar-event-fill",
-                                                value: formData.birthday,
-                                            },
-                                            {
-                                                label: "Age",
-                                                icon: "bi-hourglass-split",
-                                                value: formData.age
-                                                    ? `${formData.age} yrs`
-                                                    : "",
-                                            },
-                                            {
-                                                label: "Gender",
-                                                icon: "bi-gender-ambiguous",
-                                                value: formData.gender,
-                                            },
-                                        ].map((row, idx, arr) => (
-                                            <div
-                                                key={row.label}
-                                                className={`d-flex justify-content-between align-items-center py-3 ${idx !== arr.length - 1 ? "border-bottom border-dark border-1" : ""}`}
-                                                style={
-                                                    idx !== arr.length - 1
-                                                        ? {
-                                                              borderBottomStyle:
-                                                                  "dashed",
-                                                          }
-                                                        : {}
-                                                }
-                                            >
-                                                <span className="fw-bold text-muted small text-uppercase font-monospace">
-                                                    <i
-                                                        className={`bi ${row.icon} me-2`}
-                                                    ></i>
-                                                    {row.label}
-                                                </span>
-                                                <span
-                                                    className={`fw-bolder text-uppercase text-end font-monospace ${row.color || "text-dark"}`}
-                                                    style={{
-                                                        maxWidth: "60%",
-                                                        wordBreak: "break-word",
-                                                    }}
-                                                >
-                                                    {row.value}
-                                                </span>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
-
-                                <div className="text-center mt-3">
-                                    <p className="small text-muted mb-3 fst-italic font-monospace">
-                                        * This is a system-generated user record
-                                    </p>
-                                </div>
-
-                                <div className="d-flex justify-content-end gap-2 pt-3 border-top border-dark">
-                                    <button
-                                        type="button"
-                                        className="btn btn-dark fw-bold px-4 btn-press-retro"
-                                        onClick={onClose}
-                                    >
-                                        CLOSE
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </>
-        );
-    }
 
     return (
         <>
@@ -398,22 +248,22 @@ export default function UserModal({
                             style={{ backgroundColor: headerBgColor }}
                         >
                             <h5 className="modal-title fw-bold font-monospace">
-                                {type === "create" ? (
-                                    <>
-                                        <i className="bi bi-person-plus-fill me-2"></i>
-                                        CREATE USER
-                                    </>
-                                ) : (
+                                {isUpdate ? (
                                     <>
                                         <i className="bi bi-pencil-square me-2"></i>
                                         UPDATE USER
+                                    </>
+                                ) : (
+                                    <>
+                                        <i className="bi bi-person-plus-fill me-2"></i>
+                                        CREATE USER
                                     </>
                                 )}
                             </h5>
                             <button
                                 type="button"
                                 className={`btn-close ${!isUpdate ? "btn-close-white" : ""}`}
-                                onClick={onClose}
+                                onClick={handleSafeClose}
                             ></button>
                         </div>
                         <div className="modal-body bg-light">
@@ -657,10 +507,10 @@ export default function UserModal({
                                             <div className="d-flex justify-content-between align-items-end mb-2">
                                                 <label className="form-label small fw-bold font-monospace mb-0">
                                                     <i className="bi bi-key-fill me-1"></i>{" "}
-                                                    {type === "edit"
+                                                    {isUpdate
                                                         ? "NEW PASSWORD"
                                                         : "PASSWORD "}
-                                                    {type === "create" && (
+                                                    {!isUpdate && (
                                                         <span className="text-danger ms-1">
                                                             *
                                                         </span>
@@ -686,13 +536,13 @@ export default function UserModal({
                                                     name="password"
                                                     className="form-control border-dark pe-5"
                                                     placeholder={
-                                                        type === "edit"
+                                                        isUpdate
                                                             ? "Leave blank to keep current"
                                                             : "Enter a secure password"
                                                     }
                                                     value={formData.password}
                                                     onChange={handleChange}
-                                                    required={type === "create"}
+                                                    required={!isUpdate}
                                                     disabled={isLoading}
                                                 />
                                                 <span
@@ -740,7 +590,7 @@ export default function UserModal({
                                     <button
                                         type="button"
                                         className="btn btn-dark fw-bold px-4 btn-press-retro"
-                                        onClick={onClose}
+                                        onClick={handleSafeClose}
                                         disabled={isLoading}
                                     >
                                         CANCEL
@@ -753,9 +603,7 @@ export default function UserModal({
                                         }}
                                         disabled={isLoading}
                                     >
-                                        {type === "create"
-                                            ? "SUBMIT"
-                                            : "SAVE CHANGES"}
+                                        {isUpdate ? "SAVE CHANGES" : "SUBMIT"}
                                     </button>
                                 </div>
                             </form>
@@ -767,16 +615,12 @@ export default function UserModal({
             <UserConfirmation
                 {...confirmConfig}
                 onCancel={() => setConfirmConfig({ show: false })}
-                onConfirm={executeSubmit}
+                onConfirm={handleConfirmAction}
             />
 
             <Loading
                 show={isLoading}
-                message={
-                    type === "create"
-                        ? "CREATING ACCOUNT..."
-                        : "SAVING CHANGES..."
-                }
+                message={isUpdate ? "SAVING CHANGES..." : "CREATING ACCOUNT..."}
             />
         </>
     );

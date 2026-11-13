@@ -2,6 +2,7 @@ import React, { useEffect, useState, useRef } from "react";
 import axios from "axios";
 import Toast from "../../utils/toast";
 import UserModal from "../../components/UserModal";
+import UserViewModal from "../../components/UserViewModal";
 import UserImport from "../../components/UserImport";
 import UserConfirmation from "../../components/UserConfirmation";
 import Loading from "../../utils/Loading";
@@ -22,6 +23,7 @@ export default function Users() {
     const [lastPage, setLastPage] = useState(1);
 
     const [showModal, setShowModal] = useState(false);
+    const [showViewModal, setShowViewModal] = useState(false);
     const [modalType, setModalType] = useState("create");
     const [selectedUser, setSelectedUser] = useState(null);
     const [showImportModal, setShowImportModal] = useState(false);
@@ -81,9 +83,8 @@ export default function Users() {
         setShowModal(true);
     };
     const handleOpenView = (user) => {
-        setModalType("view");
         setSelectedUser(user);
-        setShowModal(true);
+        setShowViewModal(true);
     };
 
     const handleDeleteClick = (userToDelete) => {
@@ -698,6 +699,13 @@ export default function Users() {
                 onSuccess={fetchUsers}
                 apiPrefix="/api"
             />
+
+            <UserViewModal
+                show={showViewModal}
+                selectedUser={selectedUser}
+                onClose={() => setShowViewModal(false)}
+            />
+
             <UserImport
                 show={showImportModal}
                 onClose={() => setShowImportModal(false)}

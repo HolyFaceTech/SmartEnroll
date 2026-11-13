@@ -106,6 +106,10 @@ class UserController extends Controller
             $userData = $validated;
             $userData['password'] = Hash::make($validated['password']);
 
+            if ($userData['status'] === 'active') {
+                $userData['email_verified_at'] = now();
+            }
+
             $user = User::create($userData);
             $fullName = trim("{$user->first_name} {$user->last_name}");
 
@@ -199,6 +203,8 @@ class UserController extends Controller
 
             if ($request->status === 'inactive') {
                 $user->email_verified_at = null;
+            } elseif ($request->status === 'active' && is_null($user->email_verified_at)) {
+                $user->email_verified_at = now();
             }
 
             $changes = $user->getDirty();
@@ -433,6 +439,8 @@ class UserController extends Controller
                         strtolower(Str::random(1))
                     );
 
+                    $verifiedAt = $data['status'] === 'active' ? now() : null;
+
                     $user = User::create([
                         'first_name' => $data['first_name'],
                         'last_name' => $data['last_name'],
@@ -445,6 +453,7 @@ class UserController extends Controller
                         'contact_number' => $data['contact_number'],
                         'birthday' => $data['birthday'],
                         'gender' => $data['gender'],
+                        'email_verified_at' => $verifiedAt,
                     ]);
 
                     $verificationUrl = URL::temporarySignedRoute(
