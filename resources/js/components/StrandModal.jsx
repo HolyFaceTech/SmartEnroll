@@ -30,7 +30,7 @@ export default function StrandModal({
     const handleSafeClose = () => {
         setConfirmConfig({
             show: true,
-            title: "CANCEL OPERATION?",
+            title: type === "create" ? "CANCEL CREATION?" : "CANCEL UPDATE?",
             message:
                 "Are you sure you want to close? Any unsaved changes will be lost.",
             confirmText: "YES, CLOSE IT",

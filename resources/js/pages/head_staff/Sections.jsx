@@ -106,7 +106,7 @@ export default function Sections() {
             if (sections.length > BULK_DELETE_LIMIT) {
                 Toast.fire({
                     icon: "info",
-                    title: `Selection limited to ${BULK_DELETE_LIMIT} items only.`,
+                    title: `Selection limited to ${BULK_DELETE_LIMIT} sections only for bulk delete.`,
                 });
             }
         } else {

@@ -16,7 +16,7 @@ export default function SectionModal({
     const initialForm = {
         name: "",
         strand_id: "",
-        grade_level: "11",
+        grade_level: "",
         capacity: "40",
     };
 
@@ -39,6 +39,19 @@ export default function SectionModal({
 
     const handleChange = (e) =>
         setFormData({ ...formData, [e.target.name]: e.target.value });
+
+    const handleSafeClose = () => {
+        setConfirmConfig({
+            show: true,
+            title: type === "create" ? "CANCEL CREATION?" : "CANCEL UPDATE?",
+            message:
+                "Are you sure you want to close? Any unsaved changes will be lost.",
+            confirmText: "YES, CLOSE IT",
+            confirmColor: "#F4D03F",
+            iconClass: "bi-question-circle-fill",
+            isSubmitType: false,
+        });
+    };
 
     const handleFormSubmit = (e) => {
         e.preventDefault();
@@ -64,9 +77,20 @@ export default function SectionModal({
             confirmText: `YES, ${actionName}`,
             confirmColor: btnColor,
             iconClass: icon,
+            isSubmitType: true,
         });
     };
 
+    const handleConfirmAction = () => {
+        if (confirmConfig.isSubmitType) {
+            executeSubmit();
+        } else {
+            setConfirmConfig({ show: false });
+            onClose();
+        }
+    };
+
+    // ACTUAL SUBMIT LOGIC
     const executeSubmit = async () => {
         setConfirmConfig({ show: false });
         setIsLoading(true);
@@ -153,7 +177,8 @@ export default function SectionModal({
                             <button
                                 type="button"
                                 className={`btn-close ${!isUpdate ? "btn-close-white" : ""}`}
-                                onClick={onClose}
+                                onClick={handleSafeClose}
+                                disabled={isLoading}
                             ></button>
                         </div>
 
@@ -195,7 +220,7 @@ export default function SectionModal({
                                             </label>
                                             <select
                                                 name="strand_id"
-                                                className="form-select border-dark"
+                                                className="form-select fw-bold border-dark"
                                                 value={formData.strand_id}
                                                 onChange={handleChange}
                                                 required
@@ -216,7 +241,7 @@ export default function SectionModal({
                                             </select>
                                         </div>
 
-                                        <div className="col-6">
+                                        <div className="col-8">
                                             <label className="form-label small fw-bold font-monospace">
                                                 <i className="bi bi-bar-chart-steps me-1"></i>{" "}
                                                 GRADE LEVEL{" "}
@@ -226,12 +251,15 @@ export default function SectionModal({
                                             </label>
                                             <select
                                                 name="grade_level"
-                                                className="form-select border-dark"
+                                                className="form-select fw-bold border-dark"
                                                 value={formData.grade_level}
                                                 onChange={handleChange}
                                                 required
                                                 disabled={isLoading}
                                             >
+                                                <option value="">
+                                                    -- Select Level --
+                                                </option>
                                                 <option value="11">
                                                     Grade 11
                                                 </option>
@@ -241,7 +269,7 @@ export default function SectionModal({
                                             </select>
                                         </div>
 
-                                        <div className="col-6">
+                                        <div className="col-4">
                                             <label className="form-label small fw-bold font-monospace">
                                                 <i className="bi bi-people-fill me-1"></i>{" "}
                                                 CAPACITY{" "}
@@ -252,7 +280,7 @@ export default function SectionModal({
                                             <input
                                                 type="number"
                                                 name="capacity"
-                                                className="form-control border-dark"
+                                                className="form-control border-dark text-center"
                                                 value={formData.capacity}
                                                 onChange={handleChange}
                                                 min="1"
@@ -267,7 +295,7 @@ export default function SectionModal({
                                     <button
                                         type="button"
                                         className="btn btn-dark fw-bold px-4 btn-press-retro"
-                                        onClick={onClose}
+                                        onClick={handleSafeClose}
                                         disabled={isLoading}
                                     >
                                         CANCEL
@@ -294,7 +322,7 @@ export default function SectionModal({
             <SectionConfirmation
                 {...confirmConfig}
                 onCancel={() => setConfirmConfig({ show: false })}
-                onConfirm={executeSubmit}
+                onConfirm={handleConfirmAction}
             />
 
             <Loading
