@@ -16,7 +16,7 @@ export default function SettingModal({
         start_date: "",
         end_date: "",
         school_year: "",
-        term: "1st",
+        term: "",
     };
 
     const [formData, setFormData] = useState(initialForm);
@@ -43,6 +43,20 @@ export default function SettingModal({
     const handleChange = (e) =>
         setFormData({ ...formData, [e.target.name]: e.target.value });
 
+    const handleSafeClose = () => {
+        setConfirmConfig({
+            show: true,
+            title: type === "create" ? "CANCEL CREATION?" : "CANCEL UPDATE?",
+            message:
+                "Are you sure you want to close? Any unsaved changes will be lost.",
+            confirmText: "YES, CLOSE IT",
+            confirmColor: "#F4D03F",
+            iconClass: "bi-question-circle-fill",
+            isSubmitType: false,
+        });
+    };
+
+    // Handle Form Submission Click
     const handleFormSubmit = (e) => {
         e.preventDefault();
         const actionName = type === "create" ? "CREATE" : "UPDATE";
@@ -67,7 +81,17 @@ export default function SettingModal({
             confirmText: `YES, ${actionName}`,
             confirmColor: btnColor,
             iconClass: icon,
+            isSubmitType: true,
         });
+    };
+
+    const handleConfirmAction = () => {
+        if (confirmConfig.isSubmitType) {
+            executeSubmit();
+        } else {
+            setConfirmConfig({ show: false });
+            onClose();
+        }
     };
 
     const executeSubmit = async () => {
@@ -152,7 +176,7 @@ export default function SettingModal({
                             <button
                                 type="button"
                                 className={`btn-close ${!isUpdate ? "btn-close-white" : ""}`}
-                                onClick={onClose}
+                                onClick={handleSafeClose}
                             ></button>
                         </div>
 
@@ -203,7 +227,7 @@ export default function SettingModal({
                                                 />
                                             </div>
 
-                                            <div className="col-md-6">
+                                            <div className="col-md-12">
                                                 <label className="form-label small fw-bold font-monospace">
                                                     <i className="bi bi-calendar3-fill me-1"></i>{" "}
                                                     SCHOOL YEAR{" "}
@@ -214,7 +238,7 @@ export default function SettingModal({
                                                 <input
                                                     type="text"
                                                     name="school_year"
-                                                    className="form-control border-dark font-monospace fw-bold"
+                                                    className="form-control border-dark fw-bold"
                                                     placeholder="e.g., YYYY-YYYY"
                                                     value={formData.school_year}
                                                     onChange={handleChange}
@@ -223,7 +247,7 @@ export default function SettingModal({
                                                 />
                                             </div>
 
-                                            <div className="col-md-6">
+                                            <div className="col-md-12">
                                                 <label className="form-label small fw-bold font-monospace">
                                                     <i className="bi bi-clock-history me-1"></i>{" "}
                                                     TERM{" "}
@@ -233,12 +257,15 @@ export default function SettingModal({
                                                 </label>
                                                 <select
                                                     name="term"
-                                                    className="form-select border-dark font-monospace"
+                                                    className="form-select fw-bold border-dark"
                                                     value={formData.term}
                                                     onChange={handleChange}
                                                     required
                                                     disabled={isLoading}
                                                 >
+                                                    <option value="">
+                                                        -- Select Term --
+                                                    </option>
                                                     <option value="1st">
                                                         1st Term
                                                     </option>
@@ -258,7 +285,7 @@ export default function SettingModal({
                                     <button
                                         type="button"
                                         className="btn btn-dark fw-bold px-4 btn-press-retro"
-                                        onClick={onClose}
+                                        onClick={handleSafeClose}
                                         disabled={isLoading}
                                     >
                                         CANCEL
@@ -285,7 +312,7 @@ export default function SettingModal({
             <SettingConfirmation
                 {...confirmConfig}
                 onCancel={() => setConfirmConfig({ show: false })}
-                onConfirm={executeSubmit}
+                onConfirm={handleConfirmAction}
             />
             <Loading
                 show={isLoading}

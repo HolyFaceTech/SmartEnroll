@@ -56,7 +56,7 @@ export default function Setting() {
             message:
                 "This will remove the current enrollment dates and settings.",
             confirmText: "YES, RESET IT",
-            confirmColor: "#ff7675",
+            confirmColor: "#F96E5B",
             iconClass: "bi-calendar-x",
         });
     };
@@ -189,7 +189,7 @@ export default function Setting() {
 
                             <div className="d-flex align-items-center mt-3 mt-md-0">
                                 {settings?.school_year && (
-                                    <span className="badge bg-dark border border-white text-white rounded-0 px-3 py-2 fs-6 shadow-sm btn-action-retro">
+                                    <span className="badge bg-dark border border-white text-white rounded-0 px-3 py-2 fs-6 shadow-sm btn-action-retro text-uppercase">
                                         S.Y. {settings.school_year} |{" "}
                                         {settings.term} TERM
                                     </span>
@@ -398,7 +398,7 @@ export default function Setting() {
                                 <button
                                     className={`${btnClass} w-100`}
                                     style={{
-                                        backgroundColor: "#ff7675",
+                                        backgroundColor: "#F96E5B",
                                         color: "#fff",
                                     }}
                                     onClick={handleDeleteClick}
