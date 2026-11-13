@@ -27,6 +27,19 @@ export default function StrandModal({
     const handleChange = (e) =>
         setFormData({ ...formData, [e.target.name]: e.target.value });
 
+    const handleSafeClose = () => {
+        setConfirmConfig({
+            show: true,
+            title: "CANCEL OPERATION?",
+            message:
+                "Are you sure you want to close? Any unsaved changes will be lost.",
+            confirmText: "YES, CLOSE IT",
+            confirmColor: "#F4D03F",
+            iconClass: "bi-question-circle-fill",
+            isSubmitType: false,
+        });
+    };
+
     const handleFormSubmit = (e) => {
         e.preventDefault();
         const actionName = type === "create" ? "CREATE" : "UPDATE";
@@ -51,7 +64,17 @@ export default function StrandModal({
             confirmText: `YES, ${actionName}`,
             confirmColor: btnColor,
             iconClass: icon,
+            isSubmitType: true,
         });
+    };
+
+    const handleConfirmAction = () => {
+        if (confirmConfig.isSubmitType) {
+            executeSubmit();
+        } else {
+            setConfirmConfig({ show: false });
+            onClose();
+        }
     };
 
     const executeSubmit = async () => {
@@ -139,7 +162,7 @@ export default function StrandModal({
                             <button
                                 type="button"
                                 className={`btn-close ${!isUpdate ? "btn-close-white" : ""}`}
-                                onClick={onClose}
+                                onClick={handleSafeClose}
                             ></button>
                         </div>
 
@@ -202,7 +225,7 @@ export default function StrandModal({
                                     <button
                                         type="button"
                                         className="btn btn-dark fw-bold px-4 btn-press-retro"
-                                        onClick={onClose}
+                                        onClick={handleSafeClose}
                                         disabled={isLoading}
                                     >
                                         CANCEL
@@ -229,7 +252,7 @@ export default function StrandModal({
             <StrandConfirmation
                 {...confirmConfig}
                 onCancel={() => setConfirmConfig({ show: false })}
-                onConfirm={executeSubmit}
+                onConfirm={handleConfirmAction}
             />
 
             <Loading

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 
 export default function StrandListModal({
     show,
@@ -7,6 +7,14 @@ export default function StrandListModal({
     students,
     onExportPdf,
 }) {
+    const [visibleSectionsCount, setVisibleSectionsCount] = useState(1);
+
+    useEffect(() => {
+        if (show) {
+            setVisibleSectionsCount(1);
+        }
+    }, [show, students]);
+
     if (!show) return null;
 
     const groupedStudents = students.reduce((acc, student) => {
@@ -17,6 +25,13 @@ export default function StrandListModal({
         acc[section][gender].push(student);
         return acc;
     }, {});
+
+    const sectionNames = Object.keys(groupedStudents);
+    const visibleSectionNames = sectionNames.slice(0, visibleSectionsCount);
+
+    const handleLoadMore = () => {
+        setVisibleSectionsCount((prev) => prev + 1);
+    };
 
     const renderTable = (list, genderLabel) => (
         <div className="mb-4">
@@ -111,7 +126,7 @@ export default function StrandListModal({
                                             className="text-center fw-bold"
                                             style={{ borderColor: "#000" }}
                                         >
-                                            {s.student_number || "--------"}
+                                            {s.student_number}
                                         </td>
                                         <td
                                             className="text-center"
@@ -183,7 +198,7 @@ export default function StrandListModal({
                             className="modal-body bg-white p-4"
                             style={{ minHeight: "50vh" }}
                         >
-                            {Object.keys(groupedStudents).length === 0 ? (
+                            {sectionNames.length === 0 ? (
                                 <div className="text-center py-5 d-flex flex-column justify-content-center align-items-center h-100">
                                     <i
                                         className="bi bi-person-x-fill text-muted mb-3"
@@ -194,52 +209,81 @@ export default function StrandListModal({
                                     </h5>
                                 </div>
                             ) : (
-                                Object.entries(groupedStudents).map(
-                                    ([sectionName, genders]) => (
-                                        <div key={sectionName} className="mb-5">
-                                            <h5
-                                                className="fw-bold font-monospace text-dark p-3 mb-3 d-flex justify-content-between align-items-center"
-                                                style={{
-                                                    border: "2px solid #000",
-                                                    backgroundColor: "#ff7675",
-                                                    boxShadow:
-                                                        "4px 4px 0 rgba(0,0,0,0.2)",
-                                                }}
+                                <>
+                                    {visibleSectionNames.map((sectionName) => {
+                                        const genders =
+                                            groupedStudents[sectionName];
+                                        return (
+                                            <div
+                                                key={sectionName}
+                                                className="mb-5 fade-in"
                                             >
-                                                <span>
-                                                    <i className="bi bi-diagram-2-fill me-2 opacity-75"></i>
-                                                    SECTION:{" "}
-                                                    <span
-                                                        className="text-white text-uppercase fs-4 ms-1"
-                                                        style={{
-                                                            letterSpacing:
-                                                                "1px",
-                                                        }}
-                                                    >
-                                                        {sectionName}
-                                                    </span>
-                                                </span>
-                                                <span
-                                                    className="badge border border-dark text-dark"
+                                                <h5
+                                                    className="fw-bold font-monospace text-dark p-3 mb-3 d-flex justify-content-between align-items-center"
                                                     style={{
-                                                        backgroundColor: "#fff",
-                                                        fontSize: "0.9rem",
+                                                        border: "2px solid #000",
+                                                        backgroundColor:
+                                                            "#ff7675",
+                                                        boxShadow:
+                                                            "4px 4px 0 rgba(0,0,0,0.2)",
                                                     }}
                                                 >
-                                                    TOTAL:{" "}
-                                                    {genders.Male.length +
-                                                        genders.Female.length}
-                                                </span>
-                                            </h5>
+                                                    <span>
+                                                        <i className="bi bi-diagram-2-fill me-2 opacity-75"></i>
+                                                        SECTION:{" "}
+                                                        <span
+                                                            className="text-white text-uppercase fs-4 ms-1"
+                                                            style={{
+                                                                letterSpacing:
+                                                                    "1px",
+                                                            }}
+                                                        >
+                                                            {sectionName}
+                                                        </span>
+                                                    </span>
+                                                    <span
+                                                        className="badge border border-dark text-dark"
+                                                        style={{
+                                                            backgroundColor:
+                                                                "#fff",
+                                                            fontSize: "0.9rem",
+                                                        }}
+                                                    >
+                                                        TOTAL:{" "}
+                                                        {genders.Male.length +
+                                                            genders.Female
+                                                                .length}
+                                                    </span>
+                                                </h5>
 
-                                            {renderTable(genders.Male, "MALE")}
-                                            {renderTable(
-                                                genders.Female,
-                                                "FEMALE",
-                                            )}
+                                                {renderTable(
+                                                    genders.Male,
+                                                    "MALE",
+                                                )}
+                                                {renderTable(
+                                                    genders.Female,
+                                                    "FEMALE",
+                                                )}
+                                            </div>
+                                        );
+                                    })}
+
+                                    {visibleSectionsCount <
+                                        sectionNames.length && (
+                                        <div className="text-center mt-2 mb-4">
+                                            <button
+                                                className="btn btn-warning border-2 border-dark fw-bold btn-press-retro font-monospace"
+                                                onClick={handleLoadMore}
+                                            >
+                                                <i className="bi bi-arrow-down-circle-fill me-2"></i>
+                                                LOAD MORE SECTIONS (
+                                                {sectionNames.length -
+                                                    visibleSectionsCount}{" "}
+                                                left)
+                                            </button>
                                         </div>
-                                    ),
-                                )
+                                    )}
+                                </>
                             )}
 
                             <div className="d-flex justify-content-end gap-2 mt-4 pt-3 border-top border-dark">
