@@ -23,8 +23,7 @@ class Section extends Model
     public function strand()
     {
         return $this->belongsTo(Strand::class)->withDefault([
-            'description' => 'Unassigned or Deleted Strand',
-            'code' => 'N/A',
+            'code' => '',
         ]);
     }
 

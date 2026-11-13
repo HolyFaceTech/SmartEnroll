@@ -640,8 +640,8 @@ export default function Sections() {
                                             </h3>
                                         </div>
                                         <div className="small text-muted font-monospace fw-bold mb-3">
-                                            {section.strand?.code} &bull; GRADE{" "}
-                                            {section.grade_level}
+                                            {section.strand?.code || "N/A"}{" "}
+                                            &bull; GRADE {section.grade_level}
                                         </div>
 
                                         <div className="mt-auto mb-3">

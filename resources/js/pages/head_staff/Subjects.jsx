@@ -498,12 +498,13 @@ export default function Subjects({ apiPrefix = "/api" }) {
                                             </td>
                                             <td className="py-3 text-center">
                                                 <span
-                                                    className="badge rounded-0 border border-dark text-dark bg-white px-3 py-2 btn-action-retro"
+                                                    className={`badge rounded-0 border border-dark bg-white px-3 py-2 btn-action-retro ${subject.strand?.code ? "text-dark" : "text-danger"}`}
                                                     style={{
                                                         display: "inline-block",
                                                     }}
                                                 >
-                                                    {subject.strand?.code}
+                                                    {subject.strand?.code ||
+                                                        "N/A"}
                                                 </span>
                                             </td>
                                             <td className="py-3 font-monospace small fw-bold text-center">

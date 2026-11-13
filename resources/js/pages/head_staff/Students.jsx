@@ -625,18 +625,25 @@ export default function Students() {
                                                     </div>
                                                 </td>
 
-                                                <td className="py-3 font-monospace fw-bold text-dark text-center">
-                                                    {s.academic?.strand?.code} -{" "}
-                                                    {""}
+                                                <td
+                                                    className={`py-3 font-monospace fw-bold text-center ${s.academic?.strand?.code ? "text-primary" : "text-danger"}`}
+                                                >
+                                                    {s.academic?.strand?.code ||
+                                                        "N/A"}{" "}
                                                     <small className="text-dark fw-bold">
+                                                        -{" "}
+                                                    </small>
+                                                    <small className="text-dark fw-bold text-uppercase">
                                                         {s.academic?.term}
                                                     </small>
                                                 </td>
                                                 <td className="py-3 font-monospace fw-bold text-dark text-center">
-                                                    {s.academic?.grade_level} -{" "}
-                                                    {""}
+                                                    {s.academic?.grade_level}{" "}
+                                                    <small className="text-dark fw-bold">
+                                                        -{" "}
+                                                    </small>
                                                     <small
-                                                        className={`fw-bold ${s.academic?.section?.name ? "text-success" : "text-danger"}`}
+                                                        className={`fw-bold text-uppercase ${s.academic?.section?.name ? "text-success" : "text-danger"}`}
                                                     >
                                                         {s.academic?.section
                                                             ?.name || "N/A"}

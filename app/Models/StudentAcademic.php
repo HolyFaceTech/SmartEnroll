@@ -38,7 +38,7 @@ class StudentAcademic extends Model
     public function strand()
     {
         return $this->belongsTo(Strand::class)->withDefault([
-            'description' => 'Unassigned or Deleted Strand',
+            'code' => '',
         ]);
     }
 
@@ -46,7 +46,7 @@ class StudentAcademic extends Model
     public function section()
     {
         return $this->belongsTo(Section::class)->withDefault([
-            'name' => 'Unassigned or Deleted Section',
+            'name' => '',
         ]);
     }
 }
