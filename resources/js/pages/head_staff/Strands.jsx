@@ -96,7 +96,7 @@ export default function Strands() {
             if (strands.length > BULK_DELETE_LIMIT) {
                 Toast.fire({
                     icon: "info",
-                    title: `Selection limited to ${BULK_DELETE_LIMIT} items only for bulk delete.`,
+                    title: `Selection limited to ${BULK_DELETE_LIMIT} strands only for bulk delete.`,
                 });
             }
         } else {

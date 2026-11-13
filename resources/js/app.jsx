@@ -39,10 +39,8 @@ const HeadStaffStudents = lazy(() => import("./pages/head_staff/Students"));
 const HeadStaffRequests = lazy(() => import("./pages/head_staff/Requests"));
 
 // Admin, Head & Staff Shared
-const AdminHeadStaffKeeps = lazy(() => import("./pages/AdminHeadStaff/Keeps"));
-const AdminHeadStaffRecycleBin = lazy(
-    () => import("./pages/AdminHeadStaff/RecycleBin"),
-);
+const AllUsersKeeps = lazy(() => import("./pages/all_users/Keeps"));
+const AllUsersRecycleBin = lazy(() => import("./pages/all_users/RecycleBin"));
 
 // Not Done for Updates
 const Reports = lazy(() => import("./pages/admin/Reports"));
@@ -119,9 +117,7 @@ function App() {
                         />
                         <Route
                             path="keeps"
-                            element={
-                                <AdminHeadStaffKeeps title="Keeps Management" />
-                            }
+                            element={<AllUsersKeeps title="Keeps Management" />}
                         />
                         <Route
                             path="reports"
@@ -151,9 +147,7 @@ function App() {
                         />
                         <Route
                             path="recycle-bin"
-                            element={
-                                <AdminHeadStaffRecycleBin title="Recycle Bin" />
-                            }
+                            element={<AllUsersRecycleBin title="Recycle Bin" />}
                         />
                     </Route>
 
@@ -179,9 +173,7 @@ function App() {
                         />
                         <Route
                             path="keeps"
-                            element={
-                                <AdminHeadStaffKeeps title="Keeps Management" />
-                            }
+                            element={<AllUsersKeeps title="Keeps Management" />}
                         />
                         <Route
                             path="requests"
@@ -217,9 +209,7 @@ function App() {
                         />
                         <Route
                             path="recycle-bin"
-                            element={
-                                <AdminHeadStaffRecycleBin title="Recycle Bin" />
-                            }
+                            element={<AllUsersRecycleBin title="Recycle Bin" />}
                         />
                     </Route>
 
@@ -239,9 +229,7 @@ function App() {
                         />
                         <Route
                             path="keeps"
-                            element={
-                                <AdminHeadStaffKeeps title="Keeps Management" />
-                            }
+                            element={<AllUsersKeeps title="Keeps Management" />}
                         />
                         <Route
                             path="requests"
@@ -273,9 +261,7 @@ function App() {
                         />
                         <Route
                             path="recycle-bin"
-                            element={
-                                <AdminHeadStaffRecycleBin title="Recycle Bin" />
-                            }
+                            element={<AllUsersRecycleBin title="Recycle Bin" />}
                         />
                     </Route>
 
