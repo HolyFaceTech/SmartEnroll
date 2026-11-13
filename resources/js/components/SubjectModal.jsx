@@ -17,8 +17,8 @@ export default function SubjectModal({
         code: "",
         description: "",
         strand_id: "",
-        grade_level: "11",
-        term: "1st",
+        grade_level: "",
+        term: "",
     };
 
     const [formData, setFormData] = useState(initialForm);
@@ -65,7 +65,30 @@ export default function SubjectModal({
             confirmText: `YES, ${actionName}`,
             confirmColor: btnColor,
             iconClass: icon,
+            isSubmitType: true,
         });
+    };
+
+    const handleSafeClose = () => {
+        setConfirmConfig({
+            show: true,
+            title: type === "create" ? "CANCEL CREATION?" : "CANCEL UPDATE?",
+            message:
+                "Are you sure you want to close? Any unsaved data will be lost.",
+            confirmText: "YES, CLOSE IT",
+            confirmColor: "#F4D03F",
+            iconClass: "bi-question-circle-fill",
+            isSubmitType: false,
+        });
+    };
+
+    const handleConfirmAction = () => {
+        if (confirmConfig.isSubmitType) {
+            executeSubmit();
+        } else {
+            setConfirmConfig({ show: false });
+            onClose();
+        }
     };
 
     const executeSubmit = async () => {
@@ -81,9 +104,7 @@ export default function SubjectModal({
                 const res = await axios.post(
                     `${apiPrefix}/subjects`,
                     formData,
-                    {
-                        headers,
-                    },
+                    { headers },
                 );
                 Toast.fire({
                     icon: "success",
@@ -156,7 +177,7 @@ export default function SubjectModal({
                             <button
                                 type="button"
                                 className={`btn-close ${!isUpdate ? "btn-close-white" : ""}`}
-                                onClick={onClose}
+                                onClick={handleSafeClose}
                             ></button>
                         </div>
 
@@ -218,13 +239,13 @@ export default function SubjectModal({
                                             </label>
                                             <select
                                                 name="strand_id"
-                                                className="form-select border-dark"
+                                                className="form-select fw-bold border-dark"
                                                 value={formData.strand_id}
                                                 onChange={handleChange}
                                                 required
                                                 disabled={isLoading}
                                             >
-                                                <option value="" disabled>
+                                                <option value="">
                                                     -- Select Strand --
                                                 </option>
                                                 {strands.map((strand) => (
@@ -239,7 +260,7 @@ export default function SubjectModal({
                                             </select>
                                         </div>
 
-                                        <div className="col-6">
+                                        <div className="col-12">
                                             <label className="form-label small fw-bold font-monospace">
                                                 <i className="bi bi-bar-chart-steps me-1"></i>{" "}
                                                 GRADE LEVEL{" "}
@@ -249,12 +270,15 @@ export default function SubjectModal({
                                             </label>
                                             <select
                                                 name="grade_level"
-                                                className="form-select border-dark"
+                                                className="form-select fw-bold border-dark"
                                                 value={formData.grade_level}
                                                 onChange={handleChange}
                                                 required
                                                 disabled={isLoading}
                                             >
+                                                <option value="">
+                                                    -- Select Level --
+                                                </option>
                                                 <option value="11">
                                                     Grade 11
                                                 </option>
@@ -263,7 +287,7 @@ export default function SubjectModal({
                                                 </option>
                                             </select>
                                         </div>
-                                        <div className="col-6">
+                                        <div className="col-12">
                                             <label className="form-label small fw-bold font-monospace">
                                                 <i className="bi bi-calendar-event-fill me-1"></i>{" "}
                                                 TERM{" "}
@@ -273,12 +297,15 @@ export default function SubjectModal({
                                             </label>
                                             <select
                                                 name="term"
-                                                className="form-select border-dark"
+                                                className="form-select fw-bold border-dark"
                                                 value={formData.term}
                                                 onChange={handleChange}
                                                 required
                                                 disabled={isLoading}
                                             >
+                                                <option value="">
+                                                    -- Select Term --
+                                                </option>
                                                 <option value="1st">
                                                     1st Term
                                                 </option>
@@ -297,7 +324,7 @@ export default function SubjectModal({
                                     <button
                                         type="button"
                                         className="btn btn-dark fw-bold px-4 btn-press-retro"
-                                        onClick={onClose}
+                                        onClick={handleSafeClose}
                                         disabled={isLoading}
                                     >
                                         CANCEL
@@ -324,7 +351,7 @@ export default function SubjectModal({
             <SubjectConfirmation
                 {...confirmConfig}
                 onCancel={() => setConfirmConfig({ show: false })}
-                onConfirm={executeSubmit}
+                onConfirm={handleConfirmAction}
             />
 
             <Loading

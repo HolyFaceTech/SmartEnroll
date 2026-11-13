@@ -121,7 +121,7 @@ export default function Subjects({ apiPrefix = "/api" }) {
             if (subjects.length > BULK_DELETE_LIMIT) {
                 Toast.fire({
                     icon: "info",
-                    title: `Selection limited to ${BULK_DELETE_LIMIT} items only.`,
+                    title: `Selection limited to ${BULK_DELETE_LIMIT} subjects only for bulk delete.`,
                 });
             }
         } else {

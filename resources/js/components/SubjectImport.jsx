@@ -58,7 +58,35 @@ export default function SubjectImport({
             confirmText: "YES, IMPORT IT",
             confirmColor: "#55efc4",
             iconClass: "bi-file-earmark-spreadsheet-fill",
+            isSubmitType: true,
         });
+    };
+
+    const handleSafeClose = () => {
+        if (file) {
+            setConfirmConfig({
+                show: true,
+                title: "CANCEL IMPORT?",
+                message:
+                    "Are you sure you want to close? Your uploaded file will be removed.",
+                confirmText: "YES, CLOSE IT",
+                confirmColor: "#F4D03F",
+                iconClass: "bi-question-circle-fill",
+                isSubmitType: false,
+            });
+        } else {
+            onClose();
+        }
+    };
+
+    const handleConfirmAction = () => {
+        if (confirmConfig.isSubmitType) {
+            executeImport();
+        } else {
+            setConfirmConfig({ show: false });
+            handleClearFile();
+            onClose();
+        }
     };
 
     const executeImport = async () => {
@@ -120,7 +148,7 @@ export default function SubjectImport({
                             <button
                                 type="button"
                                 className="btn-close"
-                                onClick={onClose}
+                                onClick={handleSafeClose}
                                 disabled={isLoading}
                             ></button>
                         </div>
@@ -247,7 +275,7 @@ export default function SubjectImport({
                             <button
                                 type="button"
                                 className="btn btn-dark fw-bold px-4 btn-press-retro"
-                                onClick={onClose}
+                                onClick={handleSafeClose}
                                 disabled={isLoading}
                             >
                                 CANCEL
@@ -269,7 +297,7 @@ export default function SubjectImport({
             <SubjectConfirmation
                 {...confirmConfig}
                 onCancel={() => setConfirmConfig({ show: false })}
-                onConfirm={executeImport}
+                onConfirm={handleConfirmAction}
             />
             <Loading show={isLoading} message="IMPORTING CSV DATA..." />
         </>
