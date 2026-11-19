@@ -37,16 +37,12 @@ class StudentAcademic extends Model
     /** Relationship for Strand */
     public function strand()
     {
-        return $this->belongsTo(Strand::class)->withDefault([
-            'code' => '',
-        ]);
+        return $this->belongsTo(Strand::class);
     }
 
     /** Relationship for Section */
     public function section()
     {
-        return $this->belongsTo(Section::class)->withDefault([
-            'name' => '',
-        ]);
+        return $this->belongsTo(Section::class);
     }
 }

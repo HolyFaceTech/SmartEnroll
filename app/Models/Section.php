@@ -22,9 +22,7 @@ class Section extends Model
     /** Relationship for Strand */
     public function strand()
     {
-        return $this->belongsTo(Strand::class)->withDefault([
-            'code' => '',
-        ]);
+        return $this->belongsTo(Strand::class);
     }
 
     /** Relationship for Student */
