@@ -32,7 +32,7 @@ export default function StrandModal({
             show: true,
             title: type === "create" ? "CANCEL CREATION?" : "CANCEL UPDATE?",
             message:
-                "Are you sure you want to close? Any unsaved changes will be lost.",
+                "Are you sure you want to close? Any unsaved data will be lost.",
             confirmText: "YES, CLOSE IT",
             confirmColor: "#F4D03F",
             iconClass: "bi-question-circle-fill",

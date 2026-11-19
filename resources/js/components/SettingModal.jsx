@@ -48,7 +48,7 @@ export default function SettingModal({
             show: true,
             title: type === "create" ? "CANCEL CREATION?" : "CANCEL UPDATE?",
             message:
-                "Are you sure you want to close? Any unsaved changes will be lost.",
+                "Are you sure you want to close? Any unsaved data will be lost.",
             confirmText: "YES, CLOSE IT",
             confirmColor: "#F4D03F",
             iconClass: "bi-question-circle-fill",
@@ -56,7 +56,6 @@ export default function SettingModal({
         });
     };
 
-    // Handle Form Submission Click
     const handleFormSubmit = (e) => {
         e.preventDefault();
         const actionName = type === "create" ? "CREATE" : "UPDATE";

@@ -1,4 +1,4 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import axios from "axios";
 import Toast from "../utils/toast";
 import StudentConfirmation from "./StudentConfirmation";
@@ -9,6 +9,38 @@ export default function StudentImport({ show, onClose, onSuccess }) {
     const [isLoading, setIsLoading] = useState(false);
     const [confirmConfig, setConfirmConfig] = useState({ show: false });
     const fileInputRef = useRef(null);
+
+    const handleSafeClose = () => {
+        if (file) {
+            setConfirmConfig({
+                show: true,
+                title: "CANCEL IMPORT?",
+                message:
+                    "Are you sure you want to close? Your uploaded file will be removed.",
+                confirmText: "YES, CLOSE IT",
+                confirmColor: "#F4D03F",
+                iconClass: "bi-question-circle-fill",
+                isSubmitType: false,
+            });
+        } else {
+            onClose();
+        }
+    };
+
+    useEffect(() => {
+        if (!show) return;
+        window.history.pushState(null, document.title, window.location.href);
+        const handlePopState = () => {
+            window.history.pushState(
+                null,
+                document.title,
+                window.location.href,
+            );
+            handleSafeClose();
+        };
+        window.addEventListener("popstate", handlePopState);
+        return () => window.removeEventListener("popstate", handlePopState);
+    }, [show, file]);
 
     if (!show) return null;
 
@@ -53,6 +85,7 @@ export default function StudentImport({ show, onClose, onSuccess }) {
             confirmText: "YES, IMPORT IT",
             confirmColor: "#55efc4",
             iconClass: "bi-file-earmark-spreadsheet-fill",
+            isSubmitType: true,
         });
     };
 
@@ -87,6 +120,16 @@ export default function StudentImport({ show, onClose, onSuccess }) {
         }
     };
 
+    const handleConfirmAction = () => {
+        if (confirmConfig.isSubmitType) {
+            executeImport();
+        } else {
+            setConfirmConfig({ show: false });
+            handleClearFile();
+            onClose();
+        }
+    };
+
     return (
         <>
             <div
@@ -111,7 +154,7 @@ export default function StudentImport({ show, onClose, onSuccess }) {
                             <button
                                 type="button"
                                 className="btn-close"
-                                onClick={onClose}
+                                onClick={handleSafeClose}
                                 disabled={isLoading}
                             ></button>
                         </div>
@@ -246,7 +289,7 @@ export default function StudentImport({ show, onClose, onSuccess }) {
                                     <button
                                         type="button"
                                         className="btn btn-dark fw-bold px-4 btn-press-retro"
-                                        onClick={onClose}
+                                        onClick={handleSafeClose}
                                         disabled={isLoading}
                                     >
                                         CANCEL
@@ -268,9 +311,14 @@ export default function StudentImport({ show, onClose, onSuccess }) {
             </div>
 
             <StudentConfirmation
-                {...confirmConfig}
+                show={confirmConfig.show}
+                title={confirmConfig.title}
+                message={confirmConfig.message}
+                confirmText={confirmConfig.confirmText}
+                confirmColor={confirmConfig.confirmColor}
+                iconClass={confirmConfig.iconClass}
                 onCancel={() => setConfirmConfig({ show: false })}
-                onConfirm={executeImport}
+                onConfirm={handleConfirmAction}
             />
             <Loading show={isLoading} message="IMPORTING CSV DATA..." />
         </>

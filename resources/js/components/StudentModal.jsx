@@ -21,11 +21,11 @@ export default function StudentModal({
         suffix: "",
         date_of_birth: "",
         age: "",
-        gender: "Male",
+        gender: "",
         place_of_birth: "",
         citizenship: "Filipino",
-        civil_status: "Single",
-        religion: "Roman Catholic",
+        civil_status: "",
+        religion: "Born Again",
         home_address: "",
         provincial_address: "",
 
@@ -49,12 +49,12 @@ export default function StudentModal({
         current_school_attended: "",
         general_average: "",
         strand_id: "",
-        grade_level: "11",
+        grade_level: "",
         section_id: "",
-        term: "1st",
-        school_year: "2026-2027",
-        learning_modality: "Face-to-Face",
-        status: "pending",
+        term: "",
+        school_year: "",
+        learning_modality: "",
+        status: "",
 
         requirements: {
             psa: false,
@@ -165,19 +165,17 @@ export default function StudentModal({
                     age: calculateAge(formattedDOB),
                     strand_id: selectedStudent.academic?.strand_id || "",
                     section_id: selectedStudent.academic?.section_id || "",
-                    grade_level: selectedStudent.academic?.grade_level || "11",
-                    term: selectedStudent.academic?.term || "1st",
-                    school_year:
-                        selectedStudent.academic?.school_year || "2026-2027",
+                    grade_level: selectedStudent.academic?.grade_level || "",
+                    term: selectedStudent.academic?.term || "",
+                    school_year: selectedStudent.academic?.school_year || "",
                     learning_modality:
-                        selectedStudent.academic?.learning_modality ||
-                        "Face-to-Face",
+                        selectedStudent.academic?.learning_modality || "",
                     current_school_attended:
                         selectedStudent.academic?.current_school_attended || "",
                     general_average:
                         selectedStudent.academic?.general_average || "",
                     student_number: selectedStudent.student_number || "",
-                    status: selectedStudent.status || "pending",
+                    status: selectedStudent.status || "",
                     requirements: {
                         ...initialForm.requirements,
                         ...(selectedStudent.requirement?.hard_copies ||
@@ -235,6 +233,28 @@ export default function StudentModal({
             }
         }
     }, [show, selectedStudent, type, apiPrefix]);
+
+    const handleSafeClose = () => {
+        setConfirmConfig({
+            show: true,
+            title: type === "create" ? "CANCEL CREATION?" : "CANCEL UPDATE?",
+            message:
+                "Are you sure you want to close? Any unsaved data will be lost.",
+            confirmText: "YES, CLOSE IT",
+            confirmColor: "#F4D03F",
+            iconClass: "bi-question-circle-fill",
+            isSubmitType: false,
+        });
+    };
+
+    const handleConfirmAction = () => {
+        if (confirmConfig.isSubmitType) {
+            executeSubmit();
+        } else {
+            setConfirmConfig({ show: false });
+            onClose();
+        }
+    };
 
     const handleChange = (e) => {
         const { name, value, checked } = e.target;
@@ -303,7 +323,7 @@ export default function StudentModal({
             return;
         }
 
-        const MAX_FILE_SIZE_MB = 2; // 2MB
+        const MAX_FILE_SIZE_MB = 2;
         const MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024;
 
         if (file.size > MAX_FILE_SIZE_BYTES) {
@@ -389,6 +409,7 @@ export default function StudentModal({
             confirmText: `YES, ${actionName}`,
             confirmColor: btnColor,
             iconClass: modalIconClass,
+            isSubmitType: true,
         });
     };
 
@@ -569,7 +590,7 @@ export default function StudentModal({
                             <button
                                 type="button"
                                 className={`btn-close ${type !== "edit" ? "btn-close-white" : ""}`}
-                                onClick={onClose}
+                                onClick={handleSafeClose}
                             ></button>
                         </div>
 
@@ -811,12 +832,15 @@ export default function StudentModal({
                                             />
                                             <select
                                                 name="gender"
-                                                className="form-select border-dark"
+                                                className="form-select fw-bold border-dark"
                                                 value={formData.gender}
                                                 onChange={handleChange}
                                                 disabled={isLoading}
                                                 required
                                             >
+                                                <option value="">
+                                                    -- Select Gender --
+                                                </option>
                                                 <option value="Male">
                                                     Male
                                                 </option>
@@ -833,12 +857,15 @@ export default function StudentModal({
                                             />
                                             <select
                                                 name="civil_status"
-                                                className="form-select border-dark"
+                                                className="form-select fw-bold border-dark"
                                                 value={formData.civil_status}
                                                 onChange={handleChange}
                                                 disabled={isLoading}
                                                 required
                                             >
+                                                <option value="">
+                                                    -- Select Civil Status --
+                                                </option>
                                                 <option value="Single">
                                                     Single
                                                 </option>
@@ -1305,12 +1332,15 @@ export default function StudentModal({
                                             />
                                             <select
                                                 name="term"
-                                                className="form-select border-dark"
+                                                className="form-select fw-bold border-dark"
                                                 value={formData.term}
                                                 onChange={handleChange}
                                                 disabled={isLoading}
                                                 required
                                             >
+                                                <option value="">
+                                                    -- Select Term --
+                                                </option>
                                                 <option value="1st">
                                                     1st Term
                                                 </option>
@@ -1330,7 +1360,7 @@ export default function StudentModal({
                                             />
                                             <select
                                                 name="learning_modality"
-                                                className="form-select border-dark"
+                                                className="form-select fw-bold border-dark"
                                                 value={
                                                     formData.learning_modality
                                                 }
@@ -1338,6 +1368,9 @@ export default function StudentModal({
                                                 disabled={isLoading}
                                                 required
                                             >
+                                                <option value="">
+                                                    -- Select Modality --
+                                                </option>
                                                 <option value="Face-to-Face">
                                                     Face-to-Face
                                                 </option>
@@ -1355,12 +1388,15 @@ export default function StudentModal({
                                             />
                                             <select
                                                 name="grade_level"
-                                                className="form-select border-dark"
+                                                className="form-select fw-bold border-dark"
                                                 value={formData.grade_level}
                                                 onChange={handleChange}
                                                 disabled={isLoading}
                                                 required
                                             >
+                                                <option value="">
+                                                    -- Select Level --
+                                                </option>
                                                 <option value="11">
                                                     Grade 11
                                                 </option>
@@ -1377,7 +1413,7 @@ export default function StudentModal({
                                             />
                                             <select
                                                 name="strand_id"
-                                                className="form-select border-dark"
+                                                className="form-select fw-bold border-dark"
                                                 value={formData.strand_id}
                                                 onChange={handleChange}
                                                 disabled={isLoading}
@@ -1488,29 +1524,32 @@ export default function StudentModal({
                                             />
                                             <select
                                                 name="status"
-                                                className={`form-select border-dark fw-bold text-uppercase ${formData.status === "enrolled" ? "bg-success text-white" : formData.status === "cleared" ? "bg-primary text-white" : formData.status === "pending" ? "bg-warning text-dark" : formData.status === "on hold" ? "bg-danger text-white" : formData.status === "graduate" ? "bg-info text-dark" : formData.status === "drop out" ? "bg-dark text-white" : "bg-secondary text-white"}`}
+                                                className={`form-select border-dark fw-bold ${formData.status === "enrolled" ? "bg-success text-white" : formData.status === "cleared" ? "bg-primary text-white" : formData.status === "pending" ? "bg-warning text-dark" : formData.status === "on hold" ? "bg-danger text-white" : formData.status === "graduate" ? "bg-info text-dark" : formData.status === "drop out" ? "bg-dark text-white" : formData.status === "released" ? "bg-secondary text-white" : ""}`}
                                                 value={formData.status}
                                                 onChange={handleChange}
                                                 disabled={isLoading}
                                                 required
                                             >
+                                                <option value="">
+                                                    -- Select Status --
+                                                </option>
                                                 <option value="pending">
-                                                    Pending
+                                                    PENDING
                                                 </option>
                                                 <option value="enrolled">
-                                                    Enrolled
+                                                    ENROLLED
                                                 </option>
                                                 <option value="on hold">
-                                                    On Hold
+                                                    ON HOLD
                                                 </option>
                                                 <option value="graduate">
-                                                    Graduate
+                                                    GRADUATE
                                                 </option>
                                                 <option value="drop out">
-                                                    Drop Out
+                                                    DROP OUT
                                                 </option>
                                                 <option value="released">
-                                                    Released
+                                                    RELEASED
                                                 </option>
                                             </select>
                                         </div>
@@ -1826,7 +1865,7 @@ export default function StudentModal({
                                     <button
                                         type="button"
                                         className="btn btn-dark fw-bold px-4 btn-press-retro"
-                                        onClick={onClose}
+                                        onClick={handleSafeClose}
                                         disabled={isLoading}
                                     >
                                         CANCEL
@@ -1885,9 +1924,14 @@ export default function StudentModal({
             </div>
 
             <StudentConfirmation
-                {...confirmConfig}
+                show={confirmConfig.show}
+                title={confirmConfig.title}
+                message={confirmConfig.message}
+                confirmText={confirmConfig.confirmText}
+                confirmColor={confirmConfig.confirmColor}
+                iconClass={confirmConfig.iconClass}
                 onCancel={() => setConfirmConfig({ show: false })}
-                onConfirm={executeSubmit}
+                onConfirm={handleConfirmAction}
             />
             <Loading
                 show={isLoading}

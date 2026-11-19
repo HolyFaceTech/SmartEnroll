@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import axios from "axios";
 import Toast from "../utils/toast";
 import Loading from "../utils/Loading";
@@ -11,12 +11,12 @@ export default function CORModal({
     onSuccess,
     apiPrefix = "/api",
 }) {
-    if (!show || !student) return null;
-
     const [fetchingData, setFetchingData] = useState(true);
     const [submitting, setSubmitting] = useState(false);
     const [confirmConfig, setConfirmConfig] = useState({ show: false });
     const [photoUrl, setPhotoUrl] = useState(null);
+
+    const formRef = useRef(null);
 
     const [formData, setFormData] = useState({
         info: {
@@ -56,7 +56,8 @@ export default function CORModal({
     });
 
     useEffect(() => {
-        if (student) {
+        if (show && student) {
+            setConfirmConfig({ show: false });
             setFetchingData(true);
             const token =
                 localStorage.getItem("token") ||
@@ -108,18 +109,15 @@ export default function CORModal({
                         info: {
                             name: studentName,
                             lrn: fetchedStudent.lrn,
-                            student_number:
-                                fetchedStudent.student_number || "TBA",
-                            strand:
-                                fetchedStudent.academic?.strand?.code || "N/A",
+                            student_number: fetchedStudent.student_number || "",
+                            strand: fetchedStudent.academic?.strand?.code || "",
                             grade_level:
-                                fetchedStudent.academic?.grade_level || "N/A",
+                                fetchedStudent.academic?.grade_level || "",
                             section_name:
-                                fetchedStudent.academic?.section?.name || "TBA",
+                                fetchedStudent.academic?.section?.name || "",
                             school_year:
-                                fetchedStudent.academic?.school_year ||
-                                "2026-2027",
-                            term: fetchedStudent.academic?.term || "1st",
+                                fetchedStudent.academic?.school_year || "",
+                            term: fetchedStudent.academic?.term || "",
                         },
                         category: "",
                         course: "",
@@ -130,9 +128,9 @@ export default function CORModal({
                             teacher: "",
                         })),
                         fees: [
-                            { description: "TUITION FEE", amount: 5000 },
-                            { description: "MISCELLANEOUS FEE", amount: 1500 },
-                            { description: "MODULES / BOOKS", amount: 2000 },
+                            { description: "TUITION FEE", amount: 0 },
+                            { description: "MISCELLANEOUS FEE", amount: 0 },
+                            { description: "MODULES / BOOKS", amount: 0 },
                         ],
                         signatories: {
                             adviser:
@@ -160,7 +158,9 @@ export default function CORModal({
                 )
                 .finally(() => setFetchingData(false));
         }
-    }, [student, apiPrefix]);
+    }, [show, student, apiPrefix]);
+
+    if (!show || !student) return null;
 
     const handleSubjectChange = (index, field, value) => {
         const updatedSubjects = [...formData.subjects];
@@ -204,7 +204,24 @@ export default function CORModal({
         return formData.fees.reduce((sum, fee) => sum + (fee.amount || 0), 0);
     };
 
-    const confirmDownload = () => {
+    const handleSafeClose = () => {
+        setConfirmConfig({
+            show: true,
+            title: "CLOSE COR?",
+            message:
+                "Are you sure you want to close? Any unsaved changes will be lost.",
+            confirmText: "YES, CLOSE IT",
+            confirmColor: "#F4D03F",
+            iconClass: "bi-question-circle-fill",
+            isSubmitType: false,
+        });
+    };
+
+    const confirmDownload = (e) => {
+        e.preventDefault();
+
+        if (formRef.current && !formRef.current.reportValidity()) return;
+
         setConfirmConfig({
             show: true,
             title: "PRINT OFFICIAL COR?",
@@ -213,6 +230,7 @@ export default function CORModal({
             confirmText: "YES, PRINT IT",
             confirmColor: "#74b9ff",
             iconClass: "bi-printer-fill",
+            isSubmitType: true,
         });
     };
 
@@ -252,6 +270,15 @@ export default function CORModal({
         }
     };
 
+    const handleConfirmAction = () => {
+        if (confirmConfig.isSubmitType) {
+            executeDownload();
+        } else {
+            setConfirmConfig({ show: false });
+            onClose();
+        }
+    };
+
     return (
         <>
             <div
@@ -276,7 +303,8 @@ export default function CORModal({
                             <button
                                 type="button"
                                 className="btn-close"
-                                onClick={onClose}
+                                onClick={handleSafeClose}
+                                disabled={submitting}
                             ></button>
                         </div>
 
@@ -286,7 +314,11 @@ export default function CORModal({
                                     <div className="spinner-border text-dark"></div>
                                 </div>
                             ) : (
-                                <div>
+                                <form
+                                    id="corForm"
+                                    ref={formRef}
+                                    onSubmit={confirmDownload}
+                                >
                                     <div className="card border-2 border-dark mb-4 shadow-sm">
                                         <div className="card-body bg-white d-flex justify-content-between align-items-center p-4">
                                             <div
@@ -594,6 +626,7 @@ export default function CORModal({
                                                                     </td>
                                                                     <td className="text-center p-1 bg-light border-dark">
                                                                         <button
+                                                                            type="button"
                                                                             className="btn btn-sm border border-dark border-2 fw-bold btn-press-retro ms-2"
                                                                             style={{
                                                                                 backgroundColor:
@@ -644,6 +677,7 @@ export default function CORModal({
                                                                     key={idx}
                                                                 >
                                                                     <button
+                                                                        type="button"
                                                                         className="btn btn-sm border border-dark border-2 fw-bold btn-press-retro ms-2"
                                                                         style={{
                                                                             backgroundColor:
@@ -776,9 +810,16 @@ export default function CORModal({
                                                                 )
                                                             }
                                                             placeholder="Enter Finance Officer Name"
+                                                            disabled={
+                                                                submitting
+                                                            }
+                                                            required
                                                         />
                                                         <label className="form-label small fw-bold text-center font-monospace w-100">
                                                             FINANCE OFFICER
+                                                            <span className="text-danger ms-1">
+                                                                *
+                                                            </span>
                                                         </label>
                                                     </div>
                                                 </div>
@@ -817,9 +858,16 @@ export default function CORModal({
                                                                 )
                                                             }
                                                             placeholder="Enter Class Adviser Name"
+                                                            disabled={
+                                                                submitting
+                                                            }
+                                                            required
                                                         />
                                                         <label className="form-label small fw-bold text-center font-monospace w-100">
                                                             CLASS ADVISER
+                                                            <span className="text-danger ms-1">
+                                                                *
+                                                            </span>
                                                         </label>
                                                     </div>
 
@@ -868,9 +916,16 @@ export default function CORModal({
                                                                 )
                                                             }
                                                             placeholder="Enter School Registrar Name"
+                                                            disabled={
+                                                                submitting
+                                                            }
+                                                            required
                                                         />
                                                         <label className="form-label small fw-bold text-center font-monospace w-100">
                                                             SCHOOL REGISTRAR
+                                                            <span className="text-danger ms-1">
+                                                                *
+                                                            </span>
                                                         </label>
                                                     </div>
                                                 </div>
@@ -1066,7 +1121,7 @@ export default function CORModal({
                                         | Term: {formData.info.term} | Date
                                         &amp; Time: {previewDateTime}
                                     </div>
-                                </div>
+                                </form>
                             )}
                         </div>
 
@@ -1074,16 +1129,16 @@ export default function CORModal({
                             <button
                                 type="button"
                                 className="btn btn-dark fw-bold px-4 btn-press-retro"
-                                onClick={onClose}
+                                onClick={handleSafeClose}
                                 disabled={submitting}
                             >
                                 CANCEL
                             </button>
                             <button
-                                type="button"
+                                form="corForm"
+                                type="submit"
                                 className="btn border-2 border-dark fw-bold px-4 btn-press-retro d-flex align-items-center"
                                 style={{ backgroundColor: "#74b9ff" }}
-                                onClick={confirmDownload}
                                 disabled={submitting || fetchingData}
                             >
                                 PRINT COR
@@ -1094,9 +1149,14 @@ export default function CORModal({
             </div>
 
             <StudentConfirmation
-                {...confirmConfig}
+                show={confirmConfig.show}
+                title={confirmConfig.title}
+                message={confirmConfig.message}
+                confirmText={confirmConfig.confirmText}
+                confirmColor={confirmConfig.confirmColor}
+                iconClass={confirmConfig.iconClass}
                 onCancel={() => setConfirmConfig({ show: false })}
-                onConfirm={executeDownload}
+                onConfirm={handleConfirmAction}
             />
 
             <Loading show={submitting} message="GENERATING OFFICIAL COR..." />
