@@ -391,7 +391,7 @@ export default function PublicLayout() {
 
                             <Link
                                 to="/login"
-                                className="btn btn-retro btn-press-retro bg-warning text-dark border-2 border-dark fw-bold px-4 py-2 d-flex align-items-center justify-content-center gap-2"
+                                className="btn btn-retro btn-press-retro bg-warning text-dark border-2 border-dark px-4 py-2 d-flex align-items-center justify-content-center gap-2"
                                 style={{ height: "42px" }}
                             >
                                 <i className="bi bi-shield-lock-fill"></i> LOGIN

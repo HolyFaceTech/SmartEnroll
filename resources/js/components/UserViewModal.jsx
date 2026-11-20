@@ -16,6 +16,8 @@ export default function UserViewModal({ show, selectedUser, onClose }) {
     };
 
     let formattedBirthday = "";
+    let displayBirthday = "";
+
     if (selectedUser.birthday) {
         if (selectedUser.birthday.includes("T")) {
             const d = new Date(selectedUser.birthday);
@@ -23,8 +25,15 @@ export default function UserViewModal({ show, selectedUser, onClose }) {
             const month = String(d.getMonth() + 1).padStart(2, "0");
             const day = String(d.getDate()).padStart(2, "0");
             formattedBirthday = `${year}-${month}-${day}`;
+            displayBirthday = d.toLocaleDateString();
         } else {
             formattedBirthday = selectedUser.birthday.split(" ")[0];
+            const [year, month, day] = formattedBirthday.split("-");
+            displayBirthday = new Date(
+                year,
+                month - 1,
+                day,
+            ).toLocaleDateString();
         }
     }
 
@@ -120,7 +129,7 @@ export default function UserViewModal({ show, selectedUser, onClose }) {
                                         {
                                             label: "Birthday",
                                             icon: "bi-calendar-event-fill",
-                                            value: formattedBirthday,
+                                            value: displayBirthday,
                                         },
                                         {
                                             label: "Age",
