@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import axios from "axios";
 import Toast from "../../utils/toast";
 import StatusModal from "../../components/StatusModal";
+import StatusViewModal from "../../components/StatusViewModal";
 import StatusConfirmation from "../../components/StatusConfirmation";
 import Loading from "../../utils/Loading";
 
@@ -23,6 +24,11 @@ export default function Status() {
     const [showModal, setShowModal] = useState(false);
     const [modalType, setModalType] = useState("create");
     const [selectedStatus, setSelectedStatus] = useState(null);
+
+    const [viewModalState, setViewModalState] = useState({
+        show: false,
+        data: null,
+    });
 
     const [confirmConfig, setConfirmConfig] = useState({ show: false });
     const [selectedIds, setSelectedIds] = useState([]);
@@ -134,9 +140,7 @@ export default function Status() {
     };
 
     const handleOpenView = (statusRecord) => {
-        setModalType("view");
-        setSelectedStatus(statusRecord);
-        setShowModal(true);
+        setViewModalState({ show: true, data: statusRecord });
     };
 
     const handleActionClick = (actionType, statusData = null) => {
@@ -813,6 +817,11 @@ export default function Status() {
                 onClose={() => setShowModal(false)}
                 onSuccess={fetchStatuses}
                 apiPrefix="/api"
+            />
+            <StatusViewModal
+                show={viewModalState.show}
+                selectedStatus={viewModalState.data}
+                onClose={() => setViewModalState({ show: false, data: null })}
             />
             <StatusConfirmation
                 {...confirmConfig}

@@ -22,13 +22,10 @@ export default function StatusModal({
     const [confirmConfig, setConfirmConfig] = useState({ show: false });
 
     useEffect(() => {
-        if ((type === "edit" || type === "view") && selectedStatus) {
+        if (type === "edit" && selectedStatus) {
             setFormData({
                 name: selectedStatus.name || "",
                 description: selectedStatus.description || "",
-                status: selectedStatus.status || "processing",
-                done_at: selectedStatus.done_at,
-                created_at: selectedStatus.created_at,
             });
         } else {
             setFormData(initialForm);
@@ -38,6 +35,19 @@ export default function StatusModal({
     const handleChange = (e) => {
         const { name, value } = e.target;
         setFormData({ ...formData, [name]: value });
+    };
+
+    const handleSafeClose = () => {
+        setConfirmConfig({
+            show: true,
+            title: type === "create" ? "CANCEL CREATION?" : "CANCEL UPDATE?",
+            message:
+                "Are you sure you want to close? Any unsaved data will be lost.",
+            confirmText: "YES, CLOSE IT",
+            confirmColor: "#F4D03F",
+            iconClass: "bi-question-circle-fill",
+            isSubmitType: false,
+        });
     };
 
     const handleFormSubmit = (e) => {
@@ -64,6 +74,7 @@ export default function StatusModal({
             confirmText: `YES, ${actionName}`,
             confirmColor: btnColor,
             iconClass: icon,
+            isSubmitType: true,
         });
     };
 
@@ -113,139 +124,20 @@ export default function StatusModal({
         }
     };
 
+    const handleConfirmAction = () => {
+        if (confirmConfig.isSubmitType) {
+            executeSubmit();
+        } else {
+            setConfirmConfig({ show: false });
+            onClose();
+        }
+    };
+
     if (!show) return null;
 
     const isUpdate = type === "edit";
     const headerBgColor = isUpdate ? "#F4D03F" : "var(--color-primary)";
     const headerTextColor = isUpdate ? "text-dark" : "text-white";
-
-    const getBadgeColor = (status) => {
-        return status?.toLowerCase() === "done"
-            ? "bg-success text-white"
-            : "bg-warning text-dark";
-    };
-
-    if (type === "view") {
-        return (
-            <>
-                <div
-                    className="modal-backdrop fade show"
-                    style={{ zIndex: 1045 }}
-                ></div>
-                <div
-                    className="modal fade show d-block"
-                    tabIndex="-1"
-                    style={{ zIndex: 1050, overflowY: "auto" }}
-                >
-                    <div className="modal-dialog modal-dialog-centered">
-                        <div className="modal-content card-retro border-2 border-dark shadow">
-                            <div
-                                className="modal-header border-bottom border-dark text-white"
-                                style={{
-                                    backgroundColor: "var(--color-primary)",
-                                }}
-                            >
-                                <h5 className="modal-title fw-bold font-monospace">
-                                    <i className="bi bi-info-square-fill me-2"></i>{" "}
-                                    STATUS DETAILS
-                                </h5>
-                                <button
-                                    type="button"
-                                    className="btn-close btn-close-white"
-                                    onClick={onClose}
-                                ></button>
-                            </div>
-                            <div className="modal-body bg-light">
-                                <div className="text-center mb-4 mt-2">
-                                    <h4
-                                        className="fw-black text-dark mb-1 font-monospace text-uppercase"
-                                        style={{ letterSpacing: "1px" }}
-                                    >
-                                        {formData.name}
-                                    </h4>
-                                    <div
-                                        className={`d-inline-block px-4 py-2 mt-2 border border-2 border-dark font-monospace ${getBadgeColor(formData.status)}`}
-                                        style={{
-                                            boxShadow:
-                                                "4px 4px 0 rgba(0,0,0,0.2)",
-                                            fontWeight: "bold",
-                                            letterSpacing: "2px",
-                                        }}
-                                    >
-                                        {formData.status
-                                            ? formData.status.toUpperCase()
-                                            : "N/A"}
-                                    </div>
-                                </div>
-                                <div className="card border-2 border-dark mb-4">
-                                    <div className="card-header border-bottom border-dark bg-white fw-bold font-monospace">
-                                        <i className="bi bi-card-list me-2"></i>{" "}
-                                        INFORMATION DETAILS
-                                    </div>
-                                    <div className="card-body p-3 bg-white">
-                                        <div
-                                            className="mb-3 border-bottom border-dark border-1"
-                                            style={{
-                                                borderBottomStyle: "dashed",
-                                            }}
-                                        >
-                                            <span className="fw-bold text-muted small text-uppercase font-monospace d-block mb-1">
-                                                <i className="bi bi-card-text me-2"></i>{" "}
-                                                Description:
-                                            </span>
-                                            <p className="font-monospace fw-bold text-dark mb-3">
-                                                {formData.description}
-                                            </p>
-                                        </div>
-                                        <div
-                                            className="d-flex justify-content-between align-items-center py-2 border-bottom border-dark border-1"
-                                            style={{
-                                                borderBottomStyle: "dashed",
-                                            }}
-                                        >
-                                            <span className="fw-bold text-muted small text-uppercase font-monospace">
-                                                Created At:
-                                            </span>
-                                            <span className="fw-bolder font-monospace text-dark text-end">
-                                                {formData.created_at
-                                                    ? new Date(
-                                                          formData.created_at,
-                                                      ).toLocaleDateString()
-                                                    : ""}
-                                            </span>
-                                        </div>
-                                        <div className="d-flex justify-content-between align-items-center py-2">
-                                            <span className="fw-bold text-muted small text-uppercase font-monospace">
-                                                Done At:
-                                            </span>
-                                            <span
-                                                className={`fw-bolder font-monospace text-end ${formData.done_at ? "text-success" : "text-muted"}`}
-                                            >
-                                                {formData.done_at
-                                                    ? new Date(
-                                                          formData.done_at,
-                                                      ).toLocaleDateString()
-                                                    : "-/-/-"}
-                                            </span>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div className="d-flex justify-content-end gap-2 pt-3 border-top border-dark">
-                                    <button
-                                        type="button"
-                                        className="btn btn-dark fw-bold px-4 btn-press-retro"
-                                        onClick={onClose}
-                                    >
-                                        CLOSE
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </>
-        );
-    }
 
     return (
         <>
@@ -275,7 +167,8 @@ export default function StatusModal({
                             <button
                                 type="button"
                                 className={`btn-close ${!isUpdate ? "btn-close-white" : ""}`}
-                                onClick={onClose}
+                                onClick={handleSafeClose}
+                                disabled={isLoading}
                             ></button>
                         </div>
                         <div className="modal-body bg-light">
@@ -328,7 +221,7 @@ export default function StatusModal({
                                     <button
                                         type="button"
                                         className="btn btn-dark fw-bold px-4 btn-press-retro"
-                                        onClick={onClose}
+                                        onClick={handleSafeClose}
                                         disabled={isLoading}
                                     >
                                         CANCEL
@@ -353,9 +246,14 @@ export default function StatusModal({
             </div>
 
             <StatusConfirmation
-                {...confirmConfig}
+                show={confirmConfig.show}
+                title={confirmConfig.title}
+                message={confirmConfig.message}
+                confirmText={confirmConfig.confirmText}
+                confirmColor={confirmConfig.confirmColor}
+                iconClass={confirmConfig.iconClass}
                 onCancel={() => setConfirmConfig({ show: false })}
-                onConfirm={executeSubmit}
+                onConfirm={handleConfirmAction}
             />
             <Loading
                 show={isLoading}
