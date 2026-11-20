@@ -180,7 +180,7 @@ export default function EnrollmentModal({ initialData, settings, onClose }) {
             show: true,
             title: "CANCEL APPLICATION?",
             message:
-                "Are you sure you want to close? All entered data will be lost.",
+                "Are you sure you want to close? Any unsaved data will be lost.",
             confirmText: "YES, CLOSE IT",
             confirmColor: "#F4D03F",
             iconClass: "bi-question-circle-fill",

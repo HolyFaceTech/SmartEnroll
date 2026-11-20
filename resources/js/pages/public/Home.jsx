@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import axios from "axios";
 import moment from "moment";
 import LRNCheckModal from "../../components/LRNCheckModal";
+import RequestCheckModal from "../../components/RequestCheckModal";
 import RequestModal from "../../components/RequestModal";
 import EnrollmentModal from "../../components/EnrollmentModal";
 import Strands from "./Strands";
@@ -13,7 +14,9 @@ export default function Home() {
     const [loading, setLoading] = useState(true);
 
     const [showLRN, setShowLRN] = useState(false);
+    const [showRequestCheck, setShowRequestCheck] = useState(false);
     const [showRequest, setShowRequest] = useState(false);
+    const [requestStudentData, setRequestStudentData] = useState(null);
     const [showWizard, setShowWizard] = useState(false);
     const [wizardData, setWizardData] = useState(null);
 
@@ -203,7 +206,7 @@ export default function Home() {
                                     style={{
                                         boxShadow: "4px 4px 0px #000",
                                     }}
-                                    onClick={() => setShowRequest(true)}
+                                    onClick={() => setShowRequestCheck(true)}
                                 >
                                     <i className="bi bi-file-earmark-text"></i>{" "}
                                     REQUEST DOCUMENT
@@ -440,9 +443,23 @@ export default function Home() {
                 }}
             />
 
+            <RequestCheckModal
+                show={showRequestCheck}
+                onClose={() => setShowRequestCheck(false)}
+                onProceed={(data) => {
+                    setRequestStudentData(data);
+                    setShowRequestCheck(false);
+                    setShowRequest(true);
+                }}
+            />
+
             <RequestModal
                 show={showRequest}
-                onClose={() => setShowRequest(false)}
+                studentData={requestStudentData}
+                onClose={() => {
+                    setShowRequest(false);
+                    setRequestStudentData(null);
+                }}
             />
 
             {showWizard && (
