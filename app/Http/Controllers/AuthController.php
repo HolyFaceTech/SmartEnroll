@@ -37,7 +37,7 @@ class AuthController extends Controller
             }
 
             $recaptcha = Http::asForm()->post('https://www.google.com/recaptcha/api/siteverify', [
-                'secret' => env('RECAPTCHA_SECRET_KEY'),
+                'secret' => config('services.recaptcha.secret'),
                 'response' => $request->recaptcha_token,
                 'remoteip' => $request->ip(),
             ]);
@@ -75,7 +75,7 @@ class AuthController extends Controller
             ActivityLog::create([
                 'user_id' => $user->id,
                 'action' => 'login',
-                'description' => "User {$user->name} ({$user->role}) logged in.",
+                'description' => "User {$user->full_name} ({$user->role}) logged in.",
                 'ip_address' => $request->ip(),
             ]);
 
@@ -103,7 +103,7 @@ class AuthController extends Controller
                 ActivityLog::create([
                     'user_id' => $user->id,
                     'action' => 'logout',
-                    'description' => "User {$user->name} logged out.",
+                    'description' => "User {$user->full_name} logged out.",
                     'ip_address' => $request->ip(),
                 ]);
                 $user->currentAccessToken()->delete();
@@ -138,8 +138,9 @@ class AuthController extends Controller
             }
 
             $recaptcha = Http::asForm()->post('https://www.google.com/recaptcha/api/siteverify', [
-                'secret' => env('RECAPTCHA_SECRET_KEY'),
+                'secret' => config('services.recaptcha.secret'),
                 'response' => $request->recaptcha_token,
+                'remoteip' => $request->ip(),
             ]);
 
             if (! $recaptcha->json('success')) {
@@ -158,7 +159,7 @@ class AuthController extends Controller
                     ActivityLog::create([
                         'user_id' => $user->id,
                         'action' => 'forgot_password',
-                        'description' => "User {$user->name} requested a password reset link.",
+                        'description' => "User {$user->full_name} requested a password reset link.",
                         'ip_address' => $request->ip(),
                     ]);
                 }
@@ -206,19 +207,30 @@ class AuthController extends Controller
 
             if ($status === PasswordBroker::PASSWORD_RESET) {
                 $user = User::where('email', $request->email)->first();
-                $token = $user->createToken('auth_token')->plainTextToken;
+
+                // Revoke all old Sanctum tokens across all devices
+                $user->tokens()->delete();
+
+                $isVerified = $user->hasVerifiedEmail();
+                $token = null;
+
+                if ($isVerified) {
+                    $token = $user->createToken('auth_token')->plainTextToken;
+                    $user->login_at = now();
+                    $user->save();
+                }
 
                 ActivityLog::create([
                     'user_id' => $user->id,
                     'action' => 'reset_password',
-                    'description' => "User {$user->name} successfully reset their password.",
+                    'description' => "User {$user->full_name} successfully reset their password.",
                     'ip_address' => $request->ip(),
                 ]);
 
                 return response()->json([
                     'message' => 'Password reset success',
                     'role' => $user->role,
-                    'verified' => $user->hasVerifiedEmail(),
+                    'verified' => $isVerified,
                     'token' => $token,
                     'user' => $user,
                 ]);
@@ -267,7 +279,7 @@ class AuthController extends Controller
             ActivityLog::create([
                 'user_id' => $user->id,
                 'action' => 'resend_verification',
-                'description' => "User {$user->name} requested a new email verification link.",
+                'description' => "User {$user->full_name} requested a new email verification link.",
                 'ip_address' => $request->ip(),
             ]);
 

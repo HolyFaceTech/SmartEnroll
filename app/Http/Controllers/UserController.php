@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Mail\UserCredentialsMail;
-use App\Mail\UserUpdatedMail;
+use App\Mail\UserCredentials;
+use App\Mail\UserUpdated;
 use App\Models\ActivityLog;
 use App\Models\User;
 use Exception;
@@ -126,7 +126,7 @@ class UserController extends Controller
                     Carbon::now()->addHours(24),
                     ['id' => $user->id, 'hash' => sha1($user->email)]
                 );
-                Mail::to($user->email)->queue(new UserCredentialsMail($user, $validated['password'], $verificationUrl));
+                Mail::to($user->email)->queue(new UserCredentials($user, $validated['password'], $verificationUrl));
             } catch (Exception $mailError) {
                 Log::warning('UserController store Mail Error: '.$mailError->getMessage());
             }
@@ -233,7 +233,7 @@ class UserController extends Controller
 
             if (! empty($changes)) {
                 try {
-                    Mail::to($user->email)->queue(new UserUpdatedMail($user, $changes));
+                    Mail::to($user->email)->queue(new UserUpdated($user, $changes));
                     $emailStatusMessage = 'User successfully updated & notification email sent!';
                 } catch (Exception $mailError) {
                     Log::warning('UserController update Mail Error: '.$mailError->getMessage());
@@ -475,7 +475,7 @@ class UserController extends Controller
 
             foreach ($pendingEmails as $mailData) {
                 try {
-                    Mail::to($mailData['user']->email)->queue(new UserCredentialsMail($mailData['user'], $mailData['password'], $mailData['url']));
+                    Mail::to($mailData['user']->email)->queue(new UserCredentials($mailData['user'], $mailData['password'], $mailData['url']));
                 } catch (Exception $mailError) {
                     Log::warning('UserController importUsers Mail Error for '.$mailData['user']->email.': '.$mailError->getMessage());
                 }

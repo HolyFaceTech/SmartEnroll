@@ -228,15 +228,17 @@ class StudentController extends Controller
                     'ip_address' => $request->ip(),
                 ]);
 
+                $student->load(['academic.section', 'academic.strand', 'requirement']);
+
                 try {
-                    Mail::to($student->email)->send(new StudentApplication($student));
+                    Mail::to($student->email)->queue(new StudentApplication($student));
                 } catch (\Throwable $e) {
-                    Log::warning('Email Failed to Send: '.$e->getMessage());
+                    Log::warning('Email Failed to Queue in store: '.$e->getMessage());
                 }
 
                 return response()->json([
                     'message' => 'Application submitted successfully!',
-                    'student' => $student->load(['academic.section', 'academic.strand']),
+                    'student' => $student,
                 ], 201);
             });
 
@@ -565,9 +567,9 @@ class StudentController extends Controller
 
                 if (! empty($changesArray)) {
                     try {
-                        Mail::to($student->email)->send(new StudentUpdated($student, $changesArray));
+                        Mail::to($student->email)->queue(new StudentUpdated($student, $changesArray));
                     } catch (\Throwable $e) {
-                        Log::warning('Email Failed to Send: '.$e->getMessage());
+                        Log::warning('Email Failed to Queue in update: '.$e->getMessage());
                     }
                 }
 
@@ -711,9 +713,9 @@ class StudentController extends Controller
 
                 if (strtolower($request->status) !== 'reset') {
                     try {
-                        Mail::to($student->email)->send(new StudentUpdated($student, $mailChanges));
+                        Mail::to($student->email)->queue(new StudentUpdated($student, $mailChanges));
                     } catch (\Throwable $e) {
-                        Log::warning('Email Failed to Send in changeStatus: '.$e->getMessage());
+                        Log::warning('Email Failed to Queue in changeStatus: '.$e->getMessage());
                     }
                 }
 

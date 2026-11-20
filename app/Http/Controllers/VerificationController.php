@@ -13,9 +13,10 @@ class VerificationController extends Controller
     /** Verify Account */
     public function verify(Request $request, $id, $hash)
     {
+        $frontendUrl = rtrim(config('app.frontend_url'), '/');
+
         try {
             $user = User::find($id);
-            $frontendUrl = env('FRONTEND_URL', 'http://127.0.0.1:8000');
 
             if (! $user) {
                 return redirect($frontendUrl.'/login?status=invalid');
@@ -37,8 +38,6 @@ class VerificationController extends Controller
 
         } catch (Exception $e) {
             Log::error('VerificationController verify Error: '.$e->getMessage().' on line '.$e->getLine().' in '.$e->getFile());
-
-            $frontendUrl = env('FRONTEND_URL', 'http://127.0.0.1:8000');
 
             return redirect($frontendUrl.'/login?status=error');
         }

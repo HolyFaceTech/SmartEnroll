@@ -2,8 +2,8 @@
 
 namespace App\Models;
 
-use App\Mail\ResetPasswordMail;
-use App\Mail\VerifyEmailMail;
+use App\Mail\ResetPassword;
+use App\Mail\VerifyEmail;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -88,16 +88,16 @@ class User extends Authenticatable implements MustVerifyEmail
             ]
         );
 
-        Mail::to($this->email)->send(new VerifyEmailMail($this, $verificationUrl));
+        Mail::to($this->email)->queue(new VerifyEmail($this, $verificationUrl));
     }
 
     /** Custom Reset Password */
     public function sendPasswordResetNotification($token)
     {
-        $frontendUrl = env('FRONTEND_URL', 'http://127.0.0.1:8000');
+        $frontendUrl = rtrim(config('app.frontend_url'), '/');
         $resetUrl = $frontendUrl.'/password-reset/'.$token.'?email='.urlencode($this->email);
 
-        Mail::to($this->email)->send(new ResetPasswordMail($this, $resetUrl));
+        Mail::to($this->email)->queue(new ResetPassword($this, $resetUrl));
     }
 
     /** Get Fullname */

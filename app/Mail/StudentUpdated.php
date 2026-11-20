@@ -4,14 +4,23 @@ namespace App\Mail;
 
 use App\Models\Student;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
-class StudentUpdated extends Mailable
+class StudentUpdated extends Mailable implements ShouldQueue
 {
     use Queueable, SerializesModels;
+
+    public int $tries = 3;
+
+    public array $backoff = [10, 30, 60];
+
+    public bool $deleteWhenMissingModels = true;
 
     public $student;
 
@@ -24,6 +33,7 @@ class StudentUpdated extends Mailable
     {
         $this->student = $student;
         $this->changes = $changes;
+        $this->afterCommit();
     }
 
     /**
@@ -32,7 +42,7 @@ class StudentUpdated extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Student Information Updated - SmartEnroll Academy',
+            subject: 'Student Information Updated | SmartEnroll',
         );
     }
 
@@ -52,5 +62,14 @@ class StudentUpdated extends Mailable
     public function attachments(): array
     {
         return [];
+    }
+
+    /**
+     * Handle a job failure.
+     */
+    public function failed(Throwable $exception): void
+    {
+        $email = $this->student?->email ?? 'unknown';
+        Log::error("StudentUpdated Queue Failed for {$email}: ".$exception->getMessage());
     }
 }
