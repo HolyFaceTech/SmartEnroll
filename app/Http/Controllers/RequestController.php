@@ -18,7 +18,7 @@ class RequestController extends Controller
     private function checkAccess($authUser)
     {
         if (! in_array($authUser->role, ['head', 'staff'])) {
-            abort(403, 'Unauthorized Access. You do not have permission to perform this action.');
+            abort(403, 'Unauthorized Access. You do not have permission to manage Requests.');
         }
     }
 
@@ -112,12 +112,13 @@ class RequestController extends Controller
             $docRequest->save();
 
             $studentName = trim("{$docRequest->student->first_name} {$docRequest->student->last_name}");
+            $docType = strtoupper($docRequest->type);
             $actionWord = strtolower($request->status) === 'reset' ? 'RESET' : strtoupper($request->status);
 
             ActivityLog::create([
                 'user_id' => $authUser->id,
                 'action' => 'update',
-                'description' => "Changed document request status to {$actionWord} for student: {$studentName}",
+                'description' => "Updated document request ({$docType}) status to {$actionWord}: {$studentName}",
                 'ip_address' => $request->ip(),
             ]);
 
@@ -167,7 +168,7 @@ class RequestController extends Controller
             ActivityLog::create([
                 'user_id' => $authUser->id,
                 'action' => 'delete',
-                'description' => "Deleted document request ({$docType}) for student: {$studentName}",
+                'description' => "Deleted document request ({$docType}): {$studentName}",
                 'ip_address' => request()->ip(),
             ]);
 
@@ -200,8 +201,8 @@ class RequestController extends Controller
             if ($deletedCount > 0) {
                 ActivityLog::create([
                     'user_id' => $authUser->id,
-                    'action' => 'delete',
-                    'description' => "Bulk Deleted {$deletedCount} document request(s).",
+                    'action' => 'bulk_delete',
+                    'description' => "Bulk deleted {$deletedCount} document request(s)",
                     'ip_address' => $request->ip(),
                 ]);
             }

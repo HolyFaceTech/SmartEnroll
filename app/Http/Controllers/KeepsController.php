@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ActivityLog;
 use App\Models\Student;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -122,7 +123,7 @@ class KeepsController extends Controller
             }
 
             if ($zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) === true) {
-                $hasFiles = false;
+                $zippedCount = 0;
 
                 if ($student->requirement) {
                     foreach ($requestedFiles as $col) {
@@ -133,20 +134,29 @@ class KeepsController extends Controller
                             if (file_exists($fullPath)) {
                                 $cleanFileName = preg_replace('/^[0-9]+_/', '', basename($fullPath));
                                 $zip->addFile($fullPath, $cleanFileName);
-                                $hasFiles = true;
+                                $zippedCount++;
                             }
                         }
                     }
                 }
                 $zip->close();
 
-                if (! $hasFiles) {
+                if ($zippedCount === 0) {
                     if (file_exists($zipPath)) {
                         @unlink($zipPath);
                     }
 
                     return response()->json(['message' => 'No physical files found to ZIP.'], 404);
                 }
+
+                $studentName = trim("{$student->first_name} {$student->last_name}");
+
+                ActivityLog::create([
+                    'user_id' => Auth::id(),
+                    'action' => 'export_zip',
+                    'description' => "Exported ZIP ({$zippedCount} file(s)) for student: {$studentName} (LRN: {$lrn})",
+                    'ip_address' => $request->ip(),
+                ]);
 
                 return response()->download($zipPath)->deleteFileAfterSend(true);
             }
@@ -201,6 +211,18 @@ class KeepsController extends Controller
             if ($deletedCount === 0) {
                 return response()->json(['message' => 'No files were deleted. They might have been removed already.'], 404);
             }
+
+            $studentName = trim("{$student->first_name} {$student->last_name}");
+            $lrn = trim($student->lrn);
+
+            ActivityLog::create([
+                'user_id' => Auth::id(),
+                'action' => $deletedCount > 1 ? 'bulk_delete' : 'delete',
+                'description' => $deletedCount > 1
+                    ? "Bulk deleted {$deletedCount} keep file(s) for student: {$studentName} (LRN: {$lrn})"
+                    : "Deleted keep file for student: {$studentName} (LRN: {$lrn})",
+                'ip_address' => $request->ip(),
+            ]);
 
             return response()->json(['message' => "Successfully deleted {$deletedCount} file(s)."]);
 

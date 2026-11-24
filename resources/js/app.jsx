@@ -41,6 +41,7 @@ const HeadStaffRequests = lazy(() => import("./pages/head_staff/Requests"));
 // Admin, Head & Staff Shared
 const AllUsersKeeps = lazy(() => import("./pages/all_users/Keeps"));
 const AllUsersRecycleBin = lazy(() => import("./pages/all_users/RecycleBin"));
+const AllUsersActivityLog = lazy(() => import("./pages/all_users/ActivityLog"));
 
 // Not Done for Updates
 const Reports = lazy(() => import("./pages/admin/Reports"));
@@ -129,7 +130,9 @@ function App() {
                         />
                         <Route
                             path="activity-logs"
-                            element={<Placeholder title="Activity Logs" />}
+                            element={
+                                <AllUsersActivityLog title="Activity Logs" />
+                            }
                         />
                         <Route
                             path="system-status"
@@ -208,6 +211,12 @@ function App() {
                             element={<Settings title="System Settings" />}
                         />
                         <Route
+                            path="activity-logs"
+                            element={
+                                <AllUsersActivityLog title="Activity Logs" />
+                            }
+                        />
+                        <Route
                             path="recycle-bin"
                             element={<AllUsersRecycleBin title="Recycle Bin" />}
                         />
@@ -258,6 +267,12 @@ function App() {
                         <Route
                             path="reports"
                             element={<StaffReports title="System Reports" />}
+                        />
+                        <Route
+                            path="activity-logs"
+                            element={
+                                <AllUsersActivityLog title="Activity Logs" />
+                            }
                         />
                         <Route
                             path="recycle-bin"

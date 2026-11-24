@@ -19,7 +19,7 @@ class SubjectController extends Controller
     private function checkAccess($authUser)
     {
         if (! in_array($authUser->role, ['head', 'staff'])) {
-            abort(403, 'Unauthorized Access. You do not have permission to perform this action.');
+            abort(403, 'Unauthorized Access. You do not have permission to manage Subjects.');
         }
     }
 
@@ -84,7 +84,7 @@ class SubjectController extends Controller
             ActivityLog::create([
                 'user_id' => $authUser->id,
                 'action' => 'create',
-                'description' => "Created new subject: {$subject->code}",
+                'description' => "Created subject: {$subject->code}",
                 'ip_address' => $request->ip(),
             ]);
 
@@ -120,7 +120,7 @@ class SubjectController extends Controller
             ActivityLog::create([
                 'user_id' => $authUser->id,
                 'action' => 'update',
-                'description' => "Updated subject details: {$subject->code}",
+                'description' => "Updated subject: {$subject->code}",
                 'ip_address' => $request->ip(),
             ]);
 
@@ -175,17 +175,18 @@ class SubjectController extends Controller
                 'ids.max' => 'You can only delete up to 50 subjects at a single time.',
             ]);
 
-            $count = count($request->ids);
-            Subject::whereIn('id', $request->ids)->delete();
+            $deletedCount = Subject::whereIn('id', $request->ids)->delete();
 
-            ActivityLog::create([
-                'user_id' => $authUser->id,
-                'action' => 'bulk_delete',
-                'description' => "Bulk deleted {$count} subjects",
-                'ip_address' => $request->ip(),
-            ]);
+            if ($deletedCount > 0) {
+                ActivityLog::create([
+                    'user_id' => $authUser->id,
+                    'action' => 'bulk_delete',
+                    'description' => "Bulk deleted {$deletedCount} subject(s)",
+                    'ip_address' => $request->ip(),
+                ]);
+            }
 
-            return response()->json(['message' => "Successfully deleted {$count} subjects."]);
+            return response()->json(['message' => "Successfully deleted {$deletedCount} subjects."]);
         } catch (ValidationException $e) {
             throw $e;
         } catch (Exception $e) {
@@ -277,8 +278,8 @@ class SubjectController extends Controller
                 if ($importedCount > 0) {
                     ActivityLog::create([
                         'user_id' => $authUser->id,
-                        'action' => 'import',
-                        'description' => "Imported {$importedCount} subjects via CSV",
+                        'action' => 'import_csv',
+                        'description' => "Imported {$importedCount} subject(s) via CSV",
                         'ip_address' => $request->ip(),
                     ]);
                 }

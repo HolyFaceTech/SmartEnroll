@@ -19,7 +19,7 @@ class StrandController extends Controller
     private function checkAccess($authUser)
     {
         if (! in_array($authUser->role, ['head', 'staff'])) {
-            abort(403, 'Unauthorized Access. You do not have permission to perform this action.');
+            abort(403, 'Unauthorized Access. You do not have permission to manage Strands.');
         }
     }
 
@@ -73,7 +73,7 @@ class StrandController extends Controller
             ActivityLog::create([
                 'user_id' => $authUser->id,
                 'action' => 'create',
-                'description' => "Created new strand: {$strand->code}",
+                'description' => "Created strand: {$strand->code}",
                 'ip_address' => $request->ip(),
             ]);
 
@@ -116,7 +116,7 @@ class StrandController extends Controller
             ActivityLog::create([
                 'user_id' => $authUser->id,
                 'action' => 'update',
-                'description' => "Updated strand details: {$strand->code}",
+                'description' => "Updated strand: {$strand->code}",
                 'ip_address' => $request->ip(),
             ]);
 
@@ -184,18 +184,16 @@ class StrandController extends Controller
                 'ids.max' => 'You can only delete up to 50 strands at a single time.',
             ]);
 
-            $strands = Strand::whereIn('id', $request->ids)->get();
-            $codes = $strands->pluck('code')->toArray();
+            $deletedCount = Strand::whereIn('id', $request->ids)->delete();
 
-            Strand::whereIn('id', $request->ids)->delete();
-
-            $codesString = implode(', ', $codes);
-            ActivityLog::create([
-                'user_id' => $authUser->id,
-                'action' => 'bulk_delete',
-                'description' => "Bulk deleted strands: {$codesString}",
-                'ip_address' => $request->ip(),
-            ]);
+            if ($deletedCount > 0) {
+                ActivityLog::create([
+                    'user_id' => $authUser->id,
+                    'action' => 'bulk_delete',
+                    'description' => "Bulk deleted {$deletedCount} strand(s)",
+                    'ip_address' => $request->ip(),
+                ]);
+            }
 
             Cache::forget('public_strands');
 
@@ -232,7 +230,7 @@ class StrandController extends Controller
             ActivityLog::create([
                 'user_id' => $authUser->id,
                 'action' => 'export_csv',
-                'description' => "Exported CSV Full Data for strand: {$strand->code}",
+                'description' => "Exported CSV masterlist for strand: {$strand->code}",
                 'ip_address' => $request->ip(),
             ]);
 
@@ -262,7 +260,7 @@ class StrandController extends Controller
                 ActivityLog::create([
                     'user_id' => $authUser->id,
                     'action' => 'export_pdf',
-                    'description' => "Exported PDF Masterlist for strand: {$strand->code}",
+                    'description' => "Exported PDF masterlist for strand: {$strand->code}",
                     'ip_address' => $request->ip(),
                 ]);
 

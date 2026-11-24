@@ -22,6 +22,7 @@ class DatabaseSeeder extends Seeder
             StudentSeeder::class,
             RequestSeeder::class,
             StatusSeeder::class,
+            ActivityLogSeeder::class,
         ]);
     }
 }

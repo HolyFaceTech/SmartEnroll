@@ -338,6 +338,11 @@ export default function StaffLayout() {
                                 icon: "bi-file-earmark-bar-graph-fill",
                                 label: "Reports",
                             },
+                            {
+                                path: "/staff/activity-logs",
+                                icon: "bi-journal-text",
+                                label: "Activity Logs",
+                            },
                         ].map((item) => {
                             const active = isActive(item.path);
                             return (

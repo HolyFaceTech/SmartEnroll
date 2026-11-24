@@ -26,7 +26,7 @@ class UserController extends Controller
     private function checkAccess($authUser)
     {
         if (! in_array($authUser->role, ['admin', 'head'])) {
-            abort(403, 'Unauthorized Access. You do not have permission to manage users.');
+            abort(403, 'Unauthorized Access. You do not have permission to manage Users.');
         }
     }
 
@@ -116,7 +116,7 @@ class UserController extends Controller
             ActivityLog::create([
                 'user_id' => $authUser->id,
                 'action' => 'create',
-                'description' => "Created new user account: {$fullName} ({$user->role})",
+                'description' => "Created user account: {$fullName} ({$user->role})",
                 'ip_address' => $request->ip(),
             ]);
 
@@ -225,7 +225,7 @@ class UserController extends Controller
             ActivityLog::create([
                 'user_id' => $authUser->id,
                 'action' => 'update',
-                'description' => "Updated user account details for: {$fullName}",
+                'description' => "Updated user account: {$fullName}",
                 'ip_address' => $request->ip(),
             ]);
 
@@ -322,21 +322,20 @@ class UserController extends Controller
                     continue;
                 }
 
-                $fullName = trim("{$user->first_name} {$user->last_name}");
                 $user->delete();
                 $deletedCount++;
-
-                ActivityLog::create([
-                    'user_id' => $authUser->id,
-                    'action' => 'delete',
-                    'description' => "Bulk Deleted user account: {$fullName}",
-                    'ip_address' => $request->ip(),
-                ]);
             }
 
             if ($deletedCount === 0) {
                 return response()->json(['message' => 'No accounts were deleted. You may lack permission for the selected users.'], 403);
             }
+
+            ActivityLog::create([
+                'user_id' => $authUser->id,
+                'action' => 'bulk_delete',
+                'description' => "Bulk deleted {$deletedCount} user account(s)",
+                'ip_address' => $request->ip(),
+            ]);
 
             return response()->json(['message' => "Successfully deleted {$deletedCount} selected user(s)."]);
 
@@ -484,8 +483,8 @@ class UserController extends Controller
             if ($importedCount > 0) {
                 ActivityLog::create([
                     'user_id' => $authUser->id,
-                    'action' => 'import',
-                    'description' => "Imported {$importedCount} user account(s) via CSV file.",
+                    'action' => 'import_csv',
+                    'description' => "Imported {$importedCount} user account(s) via CSV",
                     'ip_address' => $request->ip(),
                 ]);
             }

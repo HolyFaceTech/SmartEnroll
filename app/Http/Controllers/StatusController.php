@@ -16,7 +16,7 @@ class StatusController extends Controller
     private function checkAccess($authUser)
     {
         if ($authUser->role !== 'admin') {
-            abort(403, 'Unauthorized Access. Only administrators have permission to manage system statuses.');
+            abort(403, 'Unauthorized Access. Only administrators have permission to manage System Statuses.');
         }
     }
 
@@ -70,7 +70,7 @@ class StatusController extends Controller
             ActivityLog::create([
                 'user_id' => $authUser->id,
                 'action' => 'create',
-                'description' => "Created new system status: {$status->name}",
+                'description' => "Created system status: {$status->name}",
                 'ip_address' => $request->ip(),
             ]);
 
@@ -111,7 +111,7 @@ class StatusController extends Controller
                 ActivityLog::create([
                     'user_id' => $authUser->id,
                     'action' => 'update',
-                    'description' => "Updated system status details for: {$statusRecord->name}",
+                    'description' => "Updated system status: {$statusRecord->name}",
                     'ip_address' => $request->ip(),
                 ]);
 
@@ -175,7 +175,7 @@ class StatusController extends Controller
             ActivityLog::create([
                 'user_id' => $authUser->id,
                 'action' => 'update',
-                'description' => "Changed system status to {$actionWord} for: {$statusRecord->name}",
+                'description' => "Updated system status to {$actionWord}: {$statusRecord->name}",
                 'ip_address' => $request->ip(),
             ]);
 
@@ -240,21 +240,20 @@ class StatusController extends Controller
             ]);
 
             $ids = $request->ids;
-            $statuses = Status::whereIn('id', $ids)->get();
             $deletedCount = 0;
 
-            foreach ($statuses as $statusRecord) {
-                $name = $statusRecord->name;
-                $statusRecord->delete();
-                $deletedCount++;
+            $deletedCount = Status::whereIn('id', $request->ids)->delete();
 
-                ActivityLog::create([
-                    'user_id' => $authUser->id,
-                    'action' => 'delete',
-                    'description' => "Bulk Deleted system status: {$name}",
-                    'ip_address' => $request->ip(),
-                ]);
+            if ($deletedCount === 0) {
+                return response()->json(['message' => 'No statuses were deleted.'], 404);
             }
+
+            ActivityLog::create([
+                'user_id' => $authUser->id,
+                'action' => 'bulk_delete',
+                'description' => "Bulk deleted {$deletedCount} system status(es)",
+                'ip_address' => $request->ip(),
+            ]);
 
             if ($deletedCount === 0) {
                 return response()->json(['message' => 'No statuses were deleted.'], 404);

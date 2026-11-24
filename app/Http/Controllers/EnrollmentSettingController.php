@@ -16,7 +16,7 @@ class EnrollmentSettingController extends Controller
     private function checkAccess($authUser)
     {
         if ($authUser->role !== 'head') {
-            abort(403, 'Unauthorized Access. You do not have permission to perform this action.');
+            abort(403, 'Unauthorized Access. You do not have permission to manage Enrollment Setting.');
         }
     }
 
@@ -24,9 +24,6 @@ class EnrollmentSettingController extends Controller
     public function index()
     {
         try {
-            // $authUser = Auth::user();
-            // $this->checkAccess($authUser);
-
             return response()->json(EnrollmentSetting::first(), 200);
         } catch (Exception $e) {
             Log::error('EnrollmentSettingController index Error: '.$e->getMessage().' on line '.$e->getLine());
@@ -58,7 +55,7 @@ class EnrollmentSettingController extends Controller
             ActivityLog::create([
                 'user_id' => $authUser->id,
                 'action' => 'create',
-                'description' => "Created new Enrollment Schedule for SY {$setting->school_year} - {$setting->term}",
+                'description' => "Created enrollment schedule: SY {$setting->school_year} ({$setting->term} Term)",
                 'ip_address' => $request->ip(),
             ]);
 
@@ -98,7 +95,7 @@ class EnrollmentSettingController extends Controller
             ActivityLog::create([
                 'user_id' => $authUser->id,
                 'action' => 'update',
-                'description' => "Updated Enrollment Schedule for SY {$setting->school_year} - {$setting->term}",
+                'description' => "Updated enrollment schedule: SY {$setting->school_year} ({$setting->term} Term)",
                 'ip_address' => $request->ip(),
             ]);
 
@@ -124,12 +121,13 @@ class EnrollmentSettingController extends Controller
 
             if ($setting) {
                 $sy = $setting->school_year;
+                $term = $setting->term;
                 $setting->delete();
 
                 ActivityLog::create([
                     'user_id' => $authUser->id,
                     'action' => 'delete',
-                    'description' => "Reset Enrollment Schedule (Previously: SY $sy)",
+                    'description' => "Deleted enrollment schedule: SY {$sy} ({$term} Term)",
                     'ip_address' => request()->ip(),
                 ]);
 

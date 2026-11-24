@@ -4,10 +4,11 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class ActivityLog extends Model
 {
-    use HasFactory;
+    use HasFactory, SoftDeletes;
 
     /** Fillable */
     protected $fillable = [
@@ -20,9 +21,11 @@ class ActivityLog extends Model
     /** Relationship for User */
     public function user()
     {
-        return $this->belongsTo(User::class)->withDefault([
-            'first_name' => 'Deleted',
-            'last_name' => 'User',
-        ]);
+        return $this->belongsTo(User::class)
+            ->withTrashed()
+            ->withDefault([
+                'first_name' => 'Deleted',
+                'last_name' => 'User',
+            ]);
     }
 }

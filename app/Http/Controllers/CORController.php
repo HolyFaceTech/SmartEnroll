@@ -83,10 +83,13 @@ class CORController extends Controller
                 ['id' => $tempId]
             );
 
+            $studentName = $request->input('info.name');
+            $lrn = $request->input('info.lrn');
+
             ActivityLog::create([
                 'user_id' => Auth::id(),
-                'action' => 'read',
-                'description' => "Generated COR preview for LRN: {$request->input('info.lrn')}",
+                'action' => 'export_pdf',
+                'description' => "Exported PDF COR for student: {$studentName} (LRN: {$lrn})",
                 'ip_address' => $request->ip(),
             ]);
 

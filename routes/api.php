@@ -144,8 +144,12 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('/settings/maintenance', [MaintenanceController::class, 'toggleMaintenance']);
     });
 
-    // --- ACTIVITY LOGS ---
-    Route::get('/activity-logs', [ActivityLogController::class, 'index']);
+    /** Activity Logs */
+    Route::middleware('throttle:60,1')->group(function () {
+        Route::get('/activity-logs', [ActivityLogController::class, 'index']);
+        Route::post('/activity-logs/export-csv', [ActivityLogController::class, 'exportCsv']);
+        Route::post('/activity-logs/bulk-delete', [ActivityLogController::class, 'bulkDelete']);
+    });
 
     /** Recycle Bin */
     Route::middleware(['throttle:60,1'])->group(function () {

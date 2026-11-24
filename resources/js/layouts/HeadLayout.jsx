@@ -151,6 +151,11 @@ export default function HeadLayout() {
         },
         { path: "/head/settings", icon: "bi-gear-fill", label: "Settings" },
         {
+            path: "/head/activity-logs",
+            icon: "bi-journal-text",
+            label: "Activity Logs",
+        },
+        {
             path: "/head/recycle-bin",
             icon: "bi-trash-fill",
             label: "Recycle Bin",

@@ -24,7 +24,7 @@ class StudentController extends Controller
     private function checkAccess($authUser)
     {
         if (! in_array($authUser->role, ['head', 'staff'])) {
-            abort(403, 'Unauthorized Access. You do not have permission to manage students.');
+            abort(403, 'Unauthorized Access. You do not have permission to manage Students.');
         }
     }
 
@@ -221,10 +221,12 @@ class StudentController extends Controller
                 $reqData = ['hard_copies' => json_decode($request->requirements, true) ?? []];
                 $student->requirement()->create(array_merge($reqData, $filePaths));
 
+                $studentName = trim("{$student->first_name} {$student->last_name}");
+
                 ActivityLog::create([
                     'user_id' => Auth::id(),
                     'action' => 'create',
-                    'description' => "Enrolled new student: {$student->last_name}, {$student->first_name}",
+                    'description' => "Created student: {$studentName} (LRN: {$student->lrn})",
                     'ip_address' => $request->ip(),
                 ]);
 
@@ -558,10 +560,12 @@ class StudentController extends Controller
                 $student->refresh();
                 $student->load(['profile', 'academic.section', 'academic.strand', 'family', 'requirement']);
 
+                $studentName = trim("{$student->first_name} {$student->last_name}");
+
                 ActivityLog::create([
                     'user_id' => Auth::id(),
                     'action' => 'update',
-                    'description' => "Updated record of: {$student->last_name}",
+                    'description' => "Updated student: {$studentName} (LRN: {$student->lrn})",
                     'ip_address' => $request->ip(),
                 ]);
 
@@ -704,10 +708,12 @@ class StudentController extends Controller
                 $student->refresh();
                 $student->load(['academic.section', 'academic.strand']);
 
+                $studentName = trim("{$student->first_name} {$student->last_name}");
+
                 ActivityLog::create([
                     'user_id' => Auth::id(),
                     'action' => 'update',
-                    'description' => "Changed status of {$student->last_name} to ".strtoupper($newStatus),
+                    'description' => 'Updated student status to '.strtoupper($newStatus).": {$studentName} (LRN: {$student->lrn})",
                     'ip_address' => $request->ip(),
                 ]);
 
@@ -742,13 +748,14 @@ class StudentController extends Controller
                 return response()->json(['message' => 'Deletion Failed: Student record not found or was already removed.'], 404);
             }
 
-            $name = trim("{$student->last_name}, {$student->first_name}");
+            $studentName = trim("{$student->first_name} {$student->last_name}");
+            $lrn = $student->lrn;
             $student->delete();
 
             ActivityLog::create([
                 'user_id' => Auth::id(),
                 'action' => 'delete',
-                'description' => "Deleted student record: {$name}",
+                'description' => "Deleted student: {$studentName} (LRN: {$lrn})",
                 'ip_address' => request()->ip(),
             ]);
 
@@ -767,17 +774,13 @@ class StudentController extends Controller
             $this->checkAccess(Auth::user());
             $request->validate(['ids' => 'required|array|max:50', 'ids.*' => 'exists:students,id']);
 
-            $students = Student::whereIn('id', $request->ids)->get();
-            $deletedCount = 0;
+            $deletedCount = Student::whereIn('id', $request->ids)->delete();
 
-            foreach ($students as $student) {
-                $name = "{$student->last_name}, {$student->first_name}";
-                $student->delete();
-                $deletedCount++;
+            if ($deletedCount > 0) {
                 ActivityLog::create([
                     'user_id' => Auth::id(),
-                    'action' => 'delete',
-                    'description' => "Bulk Deleted student: {$name}",
+                    'action' => 'bulk_delete',
+                    'description' => "Bulk deleted {$deletedCount} student(s)",
                     'ip_address' => $request->ip(),
                 ]);
             }
@@ -984,8 +987,8 @@ class StudentController extends Controller
             if ($importedCount > 0) {
                 ActivityLog::create([
                     'user_id' => Auth::id(),
-                    'action' => 'import',
-                    'description' => "Imported {$importedCount} student record(s) via CSV file.",
+                    'action' => 'import_csv',
+                    'description' => "Imported {$importedCount} student(s) via CSV",
                     'ip_address' => $request->ip(),
                 ]);
             }

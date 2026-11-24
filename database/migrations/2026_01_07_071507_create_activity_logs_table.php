@@ -18,6 +18,7 @@ return new class extends Migration
             $table->text('description');
             $table->ipAddress('ip_address')->nullable();
             $table->timestamps();
+            $table->softDeletes();
         });
     }
 

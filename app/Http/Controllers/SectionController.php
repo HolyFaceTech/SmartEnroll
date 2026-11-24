@@ -19,7 +19,7 @@ class SectionController extends Controller
     private function checkAccess($authUser)
     {
         if (! in_array($authUser->role, ['head', 'staff'])) {
-            abort(403, 'Unauthorized Access. You do not have permission to perform this action.');
+            abort(403, 'Unauthorized Access. You do not have permission to manage Sections.');
         }
     }
 
@@ -72,7 +72,7 @@ class SectionController extends Controller
             ActivityLog::create([
                 'user_id' => $authUser->id,
                 'action' => 'create',
-                'description' => "Created new section: {$section->name}",
+                'description' => "Created section: {$section->name}",
                 'ip_address' => $request->ip(),
             ]);
 
@@ -107,7 +107,7 @@ class SectionController extends Controller
             ActivityLog::create([
                 'user_id' => $authUser->id,
                 'action' => 'update',
-                'description' => "Updated section details: {$section->name}",
+                'description' => "Updated section: {$section->name}",
                 'ip_address' => $request->ip(),
             ]);
 
@@ -162,18 +162,16 @@ class SectionController extends Controller
                 'ids.max' => 'You can only delete up to 50 sections at a single time.',
             ]);
 
-            $sections = Section::whereIn('id', $request->ids)->get();
-            $names = $sections->pluck('name')->toArray();
+            $deletedCount = Section::whereIn('id', $request->ids)->delete();
 
-            Section::whereIn('id', $request->ids)->delete();
-
-            $namesString = implode(', ', $names);
-            ActivityLog::create([
-                'user_id' => $authUser->id,
-                'action' => 'bulk_delete',
-                'description' => "Bulk deleted sections: {$namesString}",
-                'ip_address' => $request->ip(),
-            ]);
+            if ($deletedCount > 0) {
+                ActivityLog::create([
+                    'user_id' => $authUser->id,
+                    'action' => 'bulk_delete',
+                    'description' => "Bulk deleted {$deletedCount} section(s)",
+                    'ip_address' => $request->ip(),
+                ]);
+            }
 
             return response()->json(['message' => 'Sections deleted successfully.']);
         } catch (ValidationException $e) {
@@ -205,7 +203,7 @@ class SectionController extends Controller
             ActivityLog::create([
                 'user_id' => $authUser->id,
                 'action' => 'export_csv',
-                'description' => "Exported CSV Full Data for section: {$section->name}",
+                'description' => "Exported CSV masterlist for section: {$section->name}",
                 'ip_address' => $request->ip(),
             ]);
 
@@ -234,7 +232,7 @@ class SectionController extends Controller
                 ActivityLog::create([
                     'user_id' => $authUser->id,
                     'action' => 'export_pdf',
-                    'description' => "Exported PDF Masterlist for section: {$section->name}",
+                    'description' => "Exported PDF masterlist for section: {$section->name}",
                     'ip_address' => $request->ip(),
                 ]);
 
