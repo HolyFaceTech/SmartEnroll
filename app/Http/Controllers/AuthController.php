@@ -58,14 +58,20 @@ class AuthController extends Controller
                 return response()->json(['message' => 'Invalid credentials. Please try again.'], 401);
             }
 
-            if (! $user->hasVerifiedEmail()) {
-                return response()->json(['message' => 'Email is not verified.', 'needs_verification' => true], 403);
-            }
-
             if (! in_array($user->role, ['admin', 'head', 'staff'])) {
                 RateLimiter::hit($throttleKey);
 
                 return response()->json(['message' => 'Unauthorized access.'], 403);
+            }
+
+            if (! $user->hasVerifiedEmail()) {
+                return response()->json(['message' => 'Email is not verified.', 'needs_verification' => true], 403);
+            }
+
+            if (strtolower((string) $user->status) !== 'active') {
+                return response()->json([
+                    'message' => 'Your account is currently inactive. Please contact the administrator.',
+                ], 403);
             }
 
             RateLimiter::clear($throttleKey);
@@ -222,13 +228,13 @@ class AuthController extends Controller
             if ($status === PasswordBroker::PASSWORD_RESET) {
                 $user = User::where('email', $request->email)->first();
 
-                // Revoke all old Sanctum tokens across all devices
                 $user->tokens()->delete();
 
                 $isVerified = $user->hasVerifiedEmail();
+                $isActive = strtolower((string) $user->status) === 'active';
                 $token = null;
 
-                if ($isVerified) {
+                if ($isVerified && $isActive && in_array($user->role, ['admin', 'head', 'staff'])) {
                     $token = $user->createToken('auth_token')->plainTextToken;
                     $user->login_at = now();
                     $user->save();
@@ -245,6 +251,8 @@ class AuthController extends Controller
                     'message' => 'Password reset success',
                     'role' => $user->role,
                     'verified' => $isVerified,
+                    'is_active' => $isActive,
+                    'status' => $user->status,
                     'token' => $token,
                     'user' => $user,
                 ]);

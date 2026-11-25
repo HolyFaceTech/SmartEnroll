@@ -38,30 +38,56 @@ export default function Login() {
         const verificationNeeded = searchParams.get("needs_verification");
         const emailParam = searchParams.get("email");
 
-        if (status === "verified")
+        if (status === "verified") {
             Toast.fire({
                 icon: "success",
                 title: "Email successfully verified! You may now login.",
                 timer: 5000,
             });
-        else if (status === "already_verified")
+            window.history.replaceState({}, document.title, "/login");
+        } else if (status === "already_verified") {
             Toast.fire({
                 icon: "info",
                 title: "Email is already verified. Login to continue.",
             });
-        else if (status === "invalid")
+            window.history.replaceState({}, document.title, "/login");
+        } else if (status === "invalid") {
             Toast.fire({
                 icon: "error",
                 title: "Invalid or expired verification link.",
             });
-        else if (status === "error")
+            window.history.replaceState({}, document.title, "/login");
+        } else if (status === "error") {
             Toast.fire({
                 icon: "error",
-                title: "An unexpected error occurred during verification. Please try again later.",
+                title: "Unable to process your verification due to a server error. Please try again.",
             });
+            window.history.replaceState({}, document.title, "/login");
+        } else if (status === "reset_inactive") {
+            Toast.fire({
+                icon: "warning",
+                title: "Password updated! However, your account is currently inactive. Please contact the administrator.",
+                timer: 6000,
+            });
+            window.history.replaceState({}, document.title, "/login");
+        } else if (status === "verified_inactive") {
+            Toast.fire({
+                icon: "warning",
+                title: "Email verified! However, your account is currently inactive. Please contact the administrator.",
+                timer: 6000,
+            });
+            window.history.replaceState({}, document.title, "/login");
+        } else if (status === "session_expired") {
+            Toast.fire({
+                icon: "info",
+                title: "Your session has expired or was logged out. Please sign in again.",
+                timer: 5000,
+            });
+            window.history.replaceState({}, document.title, "/login");
+        }
 
         if (verificationNeeded === "1" && emailParam) {
-            navigate(`/verify-email?email=${emailParam}`);
+            navigate(`/verify-email?email=${encodeURIComponent(emailParam)}`);
         }
     }, [searchParams, navigate]);
 
@@ -88,6 +114,11 @@ export default function Login() {
             });
 
             if (response.status === 200) {
+                localStorage.removeItem("token");
+                localStorage.removeItem("user");
+                sessionStorage.removeItem("token");
+                sessionStorage.removeItem("user");
+
                 if (remember) {
                     localStorage.setItem("token", response.data.access_token);
                     localStorage.setItem(
@@ -125,7 +156,7 @@ export default function Login() {
                 error.response?.status === 403 &&
                 error.response?.data?.needs_verification
             ) {
-                navigate(`/verify-email?email=${email}`);
+                navigate(`/verify-email?email=${encodeURIComponent(email)}`);
             } else {
                 Toast.fire({
                     icon: "error",

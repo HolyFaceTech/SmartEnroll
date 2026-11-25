@@ -129,10 +129,6 @@ class UserController extends Controller
             $userData = $validated;
             $userData['password'] = Hash::make($validated['password']);
 
-            if ($userData['status'] === 'active') {
-                $userData['email_verified_at'] = now();
-            }
-
             $user = User::create($userData);
             $fullName = trim("{$user->first_name} {$user->last_name}");
 
@@ -226,15 +222,8 @@ class UserController extends Controller
 
             $user->fill($validated);
 
-            if ($request->status === 'inactive') {
-                $user->email_verified_at = null;
-            } elseif ($request->status === 'active' && is_null($user->email_verified_at)) {
-                $user->email_verified_at = now();
-            }
-
             $changes = $user->getDirty();
             unset($changes['updated_at']);
-            unset($changes['email_verified_at']);
 
             if (array_key_exists('birthday', $changes)) {
                 $changes['birthday'] = Carbon::parse($changes['birthday'])->format('Y-m-d');
@@ -245,6 +234,11 @@ class UserController extends Controller
             }
 
             $user->save();
+
+            if (strtolower((string) $user->status) === 'inactive' || $plainPassword) {
+                $user->tokens()->delete();
+            }
+
             $fullName = trim("{$user->first_name} {$user->last_name}");
 
             ActivityLog::create([
@@ -303,6 +297,7 @@ class UserController extends Controller
                 }
 
                 $fullName = trim("{$user->first_name} {$user->last_name}");
+                $user->tokens()->delete();
                 $user->delete();
 
                 ActivityLog::create([
@@ -351,6 +346,7 @@ class UserController extends Controller
                     continue;
                 }
 
+                $user->tokens()->delete();
                 $user->delete();
                 $deletedCount++;
             }
@@ -469,8 +465,6 @@ class UserController extends Controller
                         strtolower(Str::random(1))
                     );
 
-                    $verifiedAt = $data['status'] === 'active' ? now() : null;
-
                     $user = User::create([
                         'first_name' => $data['first_name'],
                         'last_name' => $data['last_name'],
@@ -483,7 +477,6 @@ class UserController extends Controller
                         'contact_number' => $data['contact_number'],
                         'birthday' => $data['birthday'],
                         'gender' => $data['gender'],
-                        'email_verified_at' => $verifiedAt,
                     ]);
 
                     $verificationUrl = URL::temporarySignedRoute(

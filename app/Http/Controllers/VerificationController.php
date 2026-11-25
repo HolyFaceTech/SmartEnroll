@@ -16,6 +16,10 @@ class VerificationController extends Controller
         $frontendUrl = rtrim(config('app.frontend_url'), '/');
 
         try {
+            if (! $request->hasValidSignature()) {
+                return redirect($frontendUrl.'/login?status=invalid');
+            }
+
             $user = User::find($id);
 
             if (! $user) {
@@ -32,6 +36,10 @@ class VerificationController extends Controller
 
             if ($user->markEmailAsVerified()) {
                 event(new Verified($user));
+            }
+
+            if (strtolower((string) $user->status) !== 'active') {
+                return redirect($frontendUrl.'/login?status=verified_inactive');
             }
 
             return redirect($frontendUrl.'/login?status=verified');

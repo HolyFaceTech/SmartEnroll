@@ -67,15 +67,6 @@ class User extends Authenticatable implements MustVerifyEmail
         ];
     }
 
-    /** Make Active when verified. */
-    public function markEmailAsVerified()
-    {
-        return $this->forceFill([
-            'email_verified_at' => $this->freshTimestamp(),
-            'status' => 'active',
-        ])->save();
-    }
-
     /** Custom Email Verification */
     public function sendEmailVerificationNotification()
     {

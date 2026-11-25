@@ -3,22 +3,40 @@ window.axios = axios;
 
 window.axios.defaults.headers.common["X-Requested-With"] = "XMLHttpRequest";
 
-// 1. AUTO-ATTACH TOKEN (Para makilala kung sino ang naka-login)
-const token = localStorage.getItem("token");
-if (token) {
-    window.axios.defaults.headers.common["Authorization"] = `Bearer ${token}`;
-}
+window.axios.interceptors.request.use(
+    (config) => {
+        const token =
+            localStorage.getItem("token") || sessionStorage.getItem("token");
 
-// 2. GLOBAL ERROR INTERCEPTOR
+        if (token) {
+            config.headers.Authorization = `Bearer ${token}`;
+        } else {
+            delete config.headers.Authorization;
+        }
+
+        return config;
+    },
+    (error) => Promise.reject(error),
+);
+
 window.axios.interceptors.response.use(
     (response) => response,
     (error) => {
-        // CASE A: 401 UNAUTHORIZED (Expired Session / Invalid Token)
         if (error.response && error.response.status === 401) {
-            localStorage.removeItem("token");
-            // Iwasan ang infinite loop kung nasa login page na
-            if (window.location.pathname !== "/login") {
-                window.location.href = "/login";
+            const currentPath = window.location.pathname;
+            const authPaths = ["/login", "/forgot-password", "/verify-email"];
+            const isAuthPage =
+                authPaths.includes(currentPath) ||
+                currentPath.startsWith("/password-reset");
+
+            if (!isAuthPage) {
+                localStorage.removeItem("token");
+                localStorage.removeItem("user");
+                sessionStorage.removeItem("token");
+                sessionStorage.removeItem("user");
+                delete window.axios.defaults.headers.common["Authorization"];
+
+                window.location.href = "/login?status=session_expired";
             }
         }
 

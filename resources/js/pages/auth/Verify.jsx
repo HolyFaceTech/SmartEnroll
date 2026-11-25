@@ -15,10 +15,12 @@ export default function Verify() {
             return Toast.fire({ icon: "error", title: "No email provided." });
         setIsResending(true);
         try {
-            await axios.post("/api/email/resend", { email });
+            const response = await axios.post("/api/email/resend", { email });
             Toast.fire({
                 icon: "success",
-                title: "Verification link sent! Check your inbox.",
+                title:
+                    response.data?.message ||
+                    "Verification link sent! Check your inbox.",
             });
         } catch (error) {
             Toast.fire({

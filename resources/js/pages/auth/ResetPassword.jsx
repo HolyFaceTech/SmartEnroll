@@ -62,12 +62,25 @@ export default function ResetPassword() {
             });
 
             if (response.status === 200) {
-                const { token, user, role, verified } = response.data;
-                if (verified && token) {
-                    localStorage.setItem("token", token);
+                const {
+                    token: newToken,
+                    user,
+                    role,
+                    verified,
+                    is_active,
+                } = response.data;
+
+                localStorage.removeItem("token");
+                localStorage.removeItem("user");
+                sessionStorage.removeItem("token");
+                sessionStorage.removeItem("user");
+                delete axios.defaults.headers.common["Authorization"];
+
+                if (verified && is_active && newToken) {
+                    localStorage.setItem("token", newToken);
                     localStorage.setItem("user", JSON.stringify(user));
                     axios.defaults.headers.common["Authorization"] =
-                        `Bearer ${token}`;
+                        `Bearer ${newToken}`;
 
                     Toast.fire({
                         icon: "success",
@@ -83,15 +96,22 @@ export default function ResetPassword() {
                             window.location.href = "/staff/dashboard";
                         else window.location.href = "/login";
                     }, 2000);
-                } else {
+                } else if (!verified) {
                     Toast.fire({
                         icon: "warning",
-                        title: "Password updated. Please verify email first.",
+                        title: "Password updated. Please verify your email first.",
+                        timer: 2500,
                     });
                     setTimeout(
-                        () => navigate(`/verify-email?email=${email}`),
+                        () =>
+                            navigate(
+                                `/verify-email?email=${encodeURIComponent(email)}`,
+                                { replace: true },
+                            ),
                         2000,
                     );
+                } else {
+                    navigate("/login?status=reset_inactive", { replace: true });
                 }
             }
         } catch (error) {
