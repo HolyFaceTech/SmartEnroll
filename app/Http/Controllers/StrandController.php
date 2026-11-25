@@ -296,6 +296,7 @@ class StrandController extends Controller
                 'HOME ADDRESS',
                 'PROVINCIAL ADDRESS',
                 'CURRENT SCHOOL ATTENDED',
+                'STRAND',
                 'SECTION',
                 'GRADE LEVEL',
                 'MODALITY',
@@ -311,7 +312,7 @@ class StrandController extends Controller
                 "GUARDIAN'S CONTACT",
             ];
 
-            return response()->streamDownload(function () use ($grouped, $headers) {
+            return response()->streamDownload(function () use ($grouped, $headers, $strand) {
                 $handle = fopen('php://output', 'w');
 
                 fwrite($handle, "\xEF\xBB\xBF");
@@ -358,6 +359,7 @@ class StrandController extends Controller
                                 $this->sanitizeCsvCell(filled($s->profile?->home_address) ? $s->profile->home_address : 'N/A'),
                                 $this->sanitizeCsvCell(filled($s->profile?->provincial_address) ? $s->profile->provincial_address : 'N/A'),
                                 $this->sanitizeCsvCell(filled($s->academic?->current_school_attended) ? $s->academic->current_school_attended : 'N/A'),
+                                $this->sanitizeCsvCell(filled($strand->code) ? $strand->code : 'N/A'),
                                 $this->sanitizeCsvCell(filled($s->academic?->section?->name) ? $s->academic->section->name : 'N/A'),
                                 $this->sanitizeCsvCell(filled($s->academic?->grade_level) ? $s->academic->grade_level : 'N/A'),
                                 $this->sanitizeCsvCell(filled($s->academic?->learning_modality) ? $s->academic->learning_modality : 'N/A'),
