@@ -210,7 +210,7 @@ class SectionController extends Controller
         }
     }
 
-    /** Export CSV Master List (Backend Streamed + Sanitized) */
+    /** Export CSV Master List */
     public function exportCsv(Request $request)
     {
         try {
@@ -221,7 +221,7 @@ class SectionController extends Controller
                 'section_id' => 'required|exists:sections,id',
             ]);
 
-            $section = Section::findOrFail($validated['section_id']);
+            $section = Section::with('strand')->findOrFail($validated['section_id']);
 
             $students = $section->students()
                 ->where('students.status', 'enrolled')
@@ -244,8 +244,9 @@ class SectionController extends Controller
             ]);
 
             $fileName = strtoupper($section->name).'MasterList'.date('Y').'.csv';
+            $strandCode = $section->strand?->code ?? 'N/A';
 
-            return response()->streamDownload(function () use ($section, $students) {
+            return response()->streamDownload(function () use ($section, $strandCode, $students) {
                 $handle = fopen('php://output', 'w');
 
                 fwrite($handle, "\xEF\xBB\xBF");
@@ -268,6 +269,7 @@ class SectionController extends Controller
                     'CONTACT NUMBER',
                     'HOME ADDRESS',
                     'PROVINCIAL ADDRESS',
+                    'STRAND',
                     'SECTION',
                     'GRADE LEVEL',
                     'MODALITY',
@@ -286,6 +288,7 @@ class SectionController extends Controller
 
                 fputcsv($handle, [
                     $this->sanitizeCsvCell("SECTION: {$section->name}"),
+                    $this->sanitizeCsvCell("STRAND: {$strandCode}"),
                     $this->sanitizeCsvCell("TOTAL ENROLLED: {$students->count()}"),
                 ]);
                 fputcsv($handle, $headers);
@@ -293,7 +296,7 @@ class SectionController extends Controller
                 $males = $students->filter(fn ($s) => $s->profile?->gender !== 'Female')->values();
                 $females = $students->filter(fn ($s) => $s->profile?->gender === 'Female')->values();
 
-                $writeGroup = function ($label, $group) use ($handle, $section) {
+                $writeGroup = function ($label, $group) use ($handle, $section, $strandCode) {
                     fputcsv($handle, [$label]);
 
                     foreach ($group as $index => $s) {
@@ -315,6 +318,7 @@ class SectionController extends Controller
                             $this->sanitizeCsvCell($s->contact_number ?? 'N/A'),
                             $this->sanitizeCsvCell($s->profile?->home_address ?? 'N/A'),
                             $this->sanitizeCsvCell($s->profile?->provincial_address ?? 'N/A'),
+                            $this->sanitizeCsvCell($strandCode),
                             $this->sanitizeCsvCell($section->name),
                             $this->sanitizeCsvCell($s->academic?->grade_level ?? 'N/A'),
                             $this->sanitizeCsvCell($s->academic?->learning_modality ?? 'N/A'),
