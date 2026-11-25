@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class SectionController extends Controller
 {
@@ -21,6 +22,18 @@ class SectionController extends Controller
         if (! in_array($authUser->role, ['head', 'staff'])) {
             abort(403, 'Unauthorized Access. You do not have permission to manage Sections.');
         }
+    }
+
+    /** Sanitize CSV Cell to prevent CSV Formula Injection */
+    private function sanitizeCsvCell($value): string
+    {
+        $stringValue = (string) ($value ?? '');
+
+        if ($stringValue !== '' && in_array($stringValue[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
+            return "'".$stringValue;
+        }
+
+        return $stringValue;
     }
 
     /** Data Cards */
@@ -41,11 +54,15 @@ class SectionController extends Controller
                 $query->where('students.status', 'enrolled');
             }]);
 
-            $perPage = $request->input('per_page', 10);
+            $perPage = min(max((int) $request->input('per_page', 10), 1), 100);
             $sections = $query->latest()->paginate($perPage);
 
             return response()->json($sections);
 
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
+        } catch (ValidationException $e) {
+            throw $e;
         } catch (Exception $e) {
             Log::error('SectionController index Error: '.$e->getMessage().' on line '.$e->getLine());
 
@@ -77,6 +94,8 @@ class SectionController extends Controller
             ]);
 
             return response()->json(['message' => 'Section Created successfully', 'section' => $section], 201);
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (ValidationException $e) {
             throw $e;
         } catch (Exception $e) {
@@ -112,6 +131,8 @@ class SectionController extends Controller
             ]);
 
             return response()->json(['message' => 'Section Updated successfully', 'section' => $section]);
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (ValidationException $e) {
             throw $e;
         } catch (Exception $e) {
@@ -141,6 +162,10 @@ class SectionController extends Controller
             ]);
 
             return response()->json(['message' => 'Section Deleted successfully']);
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
+        } catch (ValidationException $e) {
+            throw $e;
         } catch (Exception $e) {
             Log::error('SectionController destroy Error: '.$e->getMessage().' on line '.$e->getLine());
 
@@ -174,6 +199,8 @@ class SectionController extends Controller
             }
 
             return response()->json(['message' => 'Sections deleted successfully.']);
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (ValidationException $e) {
             throw $e;
         } catch (Exception $e) {
@@ -183,15 +210,18 @@ class SectionController extends Controller
         }
     }
 
-    /** Export CSV Master List */
+    /** Export CSV Master List (Backend Streamed + Sanitized) */
     public function exportCsv(Request $request)
     {
         try {
             $authUser = Auth::user();
             $this->checkAccess($authUser);
 
-            $sectionId = $request->input('section_id');
-            $section = Section::findOrFail($sectionId);
+            $validated = $request->validate([
+                'section_id' => 'required|exists:sections,id',
+            ]);
+
+            $section = Section::findOrFail($validated['section_id']);
 
             $students = $section->students()
                 ->where('students.status', 'enrolled')
@@ -200,6 +230,12 @@ class SectionController extends Controller
                 ->sortBy('last_name')
                 ->values();
 
+            if ($students->isEmpty()) {
+                return response()->json([
+                    'message' => 'No enrolled students found in this section.',
+                ], 422);
+            }
+
             ActivityLog::create([
                 'user_id' => $authUser->id,
                 'action' => 'export_csv',
@@ -207,14 +243,111 @@ class SectionController extends Controller
                 'ip_address' => $request->ip(),
             ]);
 
-            return response()->json([
-                'section_name' => $section->name,
-                'students' => $students,
+            $fileName = strtoupper($section->name).'MasterList'.date('Y').'.csv';
+
+            return response()->streamDownload(function () use ($section, $students) {
+                $handle = fopen('php://output', 'w');
+
+                fwrite($handle, "\xEF\xBB\xBF");
+
+                $headers = [
+                    'NO.',
+                    'STUDENT NUMBER',
+                    'LRN',
+                    'LAST NAME',
+                    'FIRST NAME',
+                    'MIDDLE NAME',
+                    'SUFFIX',
+                    'GENDER',
+                    'DOB',
+                    'PLACE OF BIRTH',
+                    'CITIZENSHIP',
+                    'CIVIL STATUS',
+                    'RELIGION',
+                    'EMAIL',
+                    'CONTACT NUMBER',
+                    'HOME ADDRESS',
+                    'PROVINCIAL ADDRESS',
+                    'SECTION',
+                    'GRADE LEVEL',
+                    'MODALITY',
+                    'CURRENT SCHOOL ATTENDED',
+                    'GEN AVE',
+                    "FATHER'S NAME",
+                    "FATHER'S OCCUPATION",
+                    "FATHER'S CONTACT",
+                    "MOTHER'S NAME",
+                    "MOTHER'S OCCUPATION",
+                    "MOTHER'S CONTACT",
+                    "GUARDIAN'S NAME",
+                    "GUARDIAN'S OCCUPATION",
+                    "GUARDIAN'S CONTACT",
+                ];
+
+                fputcsv($handle, [
+                    $this->sanitizeCsvCell("SECTION: {$section->name}"),
+                    $this->sanitizeCsvCell("TOTAL ENROLLED: {$students->count()}"),
+                ]);
+                fputcsv($handle, $headers);
+
+                $males = $students->filter(fn ($s) => $s->profile?->gender !== 'Female')->values();
+                $females = $students->filter(fn ($s) => $s->profile?->gender === 'Female')->values();
+
+                $writeGroup = function ($label, $group) use ($handle, $section) {
+                    fputcsv($handle, [$label]);
+
+                    foreach ($group as $index => $s) {
+                        fputcsv($handle, [
+                            $index + 1,
+                            $this->sanitizeCsvCell($s->student_number ?? 'N/A'),
+                            $this->sanitizeCsvCell($s->lrn ?? 'N/A'),
+                            $this->sanitizeCsvCell($s->last_name ?? 'N/A'),
+                            $this->sanitizeCsvCell($s->first_name ?? 'N/A'),
+                            $this->sanitizeCsvCell($s->middle_name ?? ''),
+                            $this->sanitizeCsvCell($s->suffix ?? ''),
+                            $this->sanitizeCsvCell($s->profile?->gender ?? 'N/A'),
+                            $this->sanitizeCsvCell($s->profile?->date_of_birth ? $s->profile->date_of_birth->format('Y-m-d') : 'N/A'),
+                            $this->sanitizeCsvCell($s->profile?->place_of_birth ?? 'N/A'),
+                            $this->sanitizeCsvCell($s->profile?->citizenship ?? 'N/A'),
+                            $this->sanitizeCsvCell($s->profile?->civil_status ?? 'N/A'),
+                            $this->sanitizeCsvCell($s->profile?->religion ?? 'N/A'),
+                            $this->sanitizeCsvCell($s->email ?? 'N/A'),
+                            $this->sanitizeCsvCell($s->contact_number ?? 'N/A'),
+                            $this->sanitizeCsvCell($s->profile?->home_address ?? 'N/A'),
+                            $this->sanitizeCsvCell($s->profile?->provincial_address ?? 'N/A'),
+                            $this->sanitizeCsvCell($section->name),
+                            $this->sanitizeCsvCell($s->academic?->grade_level ?? 'N/A'),
+                            $this->sanitizeCsvCell($s->academic?->learning_modality ?? 'N/A'),
+                            $this->sanitizeCsvCell($s->academic?->current_school_attended ?? 'N/A'),
+                            $this->sanitizeCsvCell($s->academic?->general_average ?? 'N/A'),
+                            $this->sanitizeCsvCell($s->family?->father_name ?? 'N/A'),
+                            $this->sanitizeCsvCell($s->family?->father_occupation ?? 'N/A'),
+                            $this->sanitizeCsvCell($s->family?->father_contact ?? 'N/A'),
+                            $this->sanitizeCsvCell($s->family?->mother_name ?? 'N/A'),
+                            $this->sanitizeCsvCell($s->family?->mother_occupation ?? 'N/A'),
+                            $this->sanitizeCsvCell($s->family?->mother_contact ?? 'N/A'),
+                            $this->sanitizeCsvCell($s->family?->guardian_name ?? 'N/A'),
+                            $this->sanitizeCsvCell($s->family?->guardian_occupation ?? 'N/A'),
+                            $this->sanitizeCsvCell($s->family?->guardian_contact ?? 'N/A'),
+                        ]);
+                    }
+                };
+
+                $writeGroup('MALE', $males);
+                $writeGroup('FEMALE', $females);
+
+                fclose($handle);
+            }, $fileName, [
+                'Content-Type' => 'text/csv; charset=UTF-8',
             ]);
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
+        } catch (ValidationException $e) {
+            throw $e;
         } catch (Exception $e) {
             Log::error('SectionController exportCsv Error: '.$e->getMessage().' on line '.$e->getLine());
 
-            return response()->json(['message' => 'Failed to prepare CSV data.'], 500);
+            return response()->json(['message' => 'Failed to export CSV data.'], 500);
         }
     }
 
@@ -270,6 +403,10 @@ class SectionController extends Controller
                 'students' => $students,
             ]);
 
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
+        } catch (ValidationException $e) {
+            throw $e;
         } catch (Exception $e) {
             Log::error('SectionController exportPdf Error: '.$e->getMessage().' on line '.$e->getLine());
 

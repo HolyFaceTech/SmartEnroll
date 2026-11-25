@@ -4,11 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Models\ActivityLog;
 use App\Models\Student;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use ZipArchive;
 
 class KeepsController extends Controller
@@ -29,23 +31,49 @@ class KeepsController extends Controller
 
             $query = Student::with('requirement');
 
-            if ($search = $request->search) {
-                $query->where(function ($q) use ($search) {
-                    $q->where('first_name', 'like', "%{$search}%")
-                        ->orWhere('last_name', 'like', "%{$search}%")
-                        ->orWhere('lrn', 'like', "%{$search}%")
-                        ->orWhere('student_number', 'like', "%{$search}%");
+            if ($request->filled('search')) {
+                $searchTerm = trim($request->input('search'));
+                $like = '%'.$searchTerm.'%';
+
+                $query->where(function ($q) use ($like) {
+                    $q->where('first_name', 'LIKE', $like)
+                        ->orWhere('last_name', 'LIKE', $like)
+                        ->orWhere('middle_name', 'LIKE', $like)
+                        ->orWhere('suffix', 'LIKE', $like)
+                        ->orWhere('lrn', 'LIKE', $like)
+                        ->orWhere('student_number', 'LIKE', $like)
+                        ->orWhereRaw(
+                            "CONCAT_WS(' ', first_name, NULLIF(middle_name, ''), last_name, NULLIF(suffix, '')) LIKE ?",
+                            [$like]
+                        )
+                        ->orWhereRaw(
+                            "CONCAT(first_name, ' ', last_name) LIKE ?",
+                            [$like]
+                        )
+                        ->orWhereRaw(
+                            "CONCAT(last_name, ', ', first_name) LIKE ?",
+                            [$like]
+                        )
+                        ->orWhereRaw(
+                            "CONCAT_WS(' ', last_name, first_name) LIKE ?",
+                            [$like]
+                        );
                 });
             }
 
-            $perPage = $request->per_page ?? 10;
+            // Pagination guardrail (1 to 100 entries only)
+            $perPage = min(max((int) $request->input('per_page', 10), 1), 100);
 
             return response()->json($query->latest()->paginate($perPage));
 
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
+        } catch (ValidationException $e) {
+            throw $e;
         } catch (\Throwable $e) {
-            Log::error('KeepsController index Error: '.$e->getMessage());
+            Log::error('KeepsController index Error: '.$e->getMessage().' on line '.$e->getLine());
 
-            return response()->json(['message' => 'Failed to load folders: '.$e->getMessage()], 500);
+            return response()->json(['message' => 'Failed to load student folders.'], 500);
         }
     }
 
@@ -95,10 +123,16 @@ class KeepsController extends Controller
                 'files' => $files,
             ]);
 
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
+        } catch (ValidationException $e) {
+            throw $e;
+        } catch (ModelNotFoundException $e) {
+            return response()->json(['message' => 'Student folder not found.'], 404);
         } catch (\Throwable $e) {
-            Log::error('KeepsController show Error: '.$e->getMessage());
+            Log::error('KeepsController show Error: '.$e->getMessage().' on line '.$e->getLine());
 
-            return response()->json(['message' => 'Failed to load files: '.$e->getMessage()], 500);
+            return response()->json(['message' => 'Failed to load folder files.'], 500);
         }
     }
 
@@ -163,12 +197,16 @@ class KeepsController extends Controller
 
             return response()->json(['message' => 'Failed to create ZIP file on the server.'], 500);
 
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (ValidationException $e) {
             throw $e;
+        } catch (ModelNotFoundException $e) {
+            return response()->json(['message' => 'Student folder not found.'], 404);
         } catch (\Throwable $e) {
-            Log::error('KeepsController downloadZip Error: '.$e->getMessage());
+            Log::error('KeepsController downloadZip Error: '.$e->getMessage().' on line '.$e->getLine());
 
-            return response()->json(['message' => 'Backend Error: '.$e->getMessage()], 500);
+            return response()->json(['message' => 'Failed to generate ZIP archive due to a server error.'], 500);
         }
     }
 
@@ -226,12 +264,16 @@ class KeepsController extends Controller
 
             return response()->json(['message' => "Successfully deleted {$deletedCount} file(s)."]);
 
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (ValidationException $e) {
             throw $e;
+        } catch (ModelNotFoundException $e) {
+            return response()->json(['message' => 'Student folder not found.'], 404);
         } catch (\Throwable $e) {
-            Log::error('KeepsController deleteFiles Error: '.$e->getMessage());
+            Log::error('KeepsController deleteFiles Error: '.$e->getMessage().' on line '.$e->getLine());
 
-            return response()->json(['message' => 'Backend Error: '.$e->getMessage()], 500);
+            return response()->json(['message' => 'Unable to delete file(s) due to a server error.'], 500);
         }
     }
 }

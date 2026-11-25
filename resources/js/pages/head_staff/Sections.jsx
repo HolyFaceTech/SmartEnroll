@@ -282,130 +282,46 @@ export default function Sections() {
             const res = await axios.get("/api/sections/export-csv", {
                 params: { section_id: sectionId },
                 headers: { Authorization: `Bearer ${getToken()}` },
+                responseType: "blob",
             });
-            const students = res.data.students;
 
-            if (students.length === 0) {
-                Toast.fire({
-                    icon: "info",
-                    title: "No enrolled students found.",
-                });
-                return;
-            }
-
-            const males = students.filter(
-                (s) => s.profile?.gender !== "Female",
-            );
-            const females = students.filter(
-                (s) => s.profile?.gender === "Female",
-            );
-
-            let csvRows = [];
-            const headers = [
-                "NO.",
-                "STUDENT NUMBER",
-                "LRN",
-                "LAST NAME",
-                "FIRST NAME",
-                "MIDDLE NAME",
-                "SUFFIX",
-                "GENDER",
-                "DOB",
-                "PLACE OF BIRTH",
-                "CITIZENSHIP",
-                "CIVIL STATUS",
-                "RELIGION",
-                "EMAIL",
-                "CONTACT NUMBER",
-                "HOME ADDRESS",
-                "PROVINCIAL ADDRESS",
-                "SECTION",
-                "GRADE LEVEL",
-                "MODALITY",
-                "CURRENT SCHOOL ATTENDED",
-                "GEN AVE",
-                "FATHER'S NAME",
-                "FATHER'S OCCUPATION",
-                "FATHER'S CONTACT",
-                "MOTHER'S NAME",
-                "MOTHER'S OCCUPATION",
-                "MOTHER'S CONTACT",
-                "GUARDIAN'S NAME",
-                "GUARDIAN'S OCCUPATION",
-                "GUARDIAN'S CONTACT",
-            ];
-
-            csvRows.push([
-                `SECTION: ${sectionName}`,
-                `TOTAL ENROLLED: ${students.length}`,
-                ...Array(29).fill(""),
-            ]);
-            csvRows.push(headers);
-
-            const mapStudentRow = (s, i) => [
-                i + 1,
-                s.student_number || "N/A",
-                s.lrn || "N/A",
-                s.last_name || "N/A",
-                s.first_name || "N/A",
-                s.middle_name || "",
-                s.suffix || "",
-                s.profile?.gender || "N/A",
-                s.profile?.date_of_birth || "N/A",
-                s.profile?.place_of_birth || "N/A",
-                s.profile?.citizenship || "N/A",
-                s.profile?.civil_status || "N/A",
-                s.profile?.religion || "N/A",
-                s.email || "N/A",
-                s.contact_number || "N/A",
-                s.profile?.home_address || "N/A",
-                s.profile?.provincial_address || "N/A",
-                sectionName,
-                s.academic?.grade_level || "N/A",
-                s.academic?.learning_modality || "N/A",
-                s.academic?.current_school_attended || "N/A",
-                s.academic?.general_average || "N/A",
-                s.family?.father_name || "N/A",
-                s.family?.father_occupation || "N/A",
-                s.family?.father_contact || "N/A",
-                s.family?.mother_name || "N/A",
-                s.family?.mother_occupation || "N/A",
-                s.family?.mother_contact || "N/A",
-                s.family?.guardian_name || "N/A",
-                s.family?.guardian_occupation || "N/A",
-                s.family?.guardian_contact || "N/A",
-            ];
-
-            csvRows.push(["MALE", ...Array(29).fill("")]);
-            males.forEach((s, index) => csvRows.push(mapStudentRow(s, index)));
-
-            csvRows.push(["FEMALE", ...Array(29).fill("")]);
-            females.forEach((s, index) =>
-                csvRows.push(mapStudentRow(s, index)),
-            );
-
-            const csvContent =
-                "data:text/csv;charset=utf-8," +
-                csvRows
-                    .map((e) => e.map((item) => `"${item}"`).join(","))
-                    .join("\n");
-            const encodedUri = encodeURI(csvContent);
+            const blob = new Blob([res.data], {
+                type: "text/csv;charset=utf-8;",
+            });
+            const blobUrl = window.URL.createObjectURL(blob);
             const link = document.createElement("a");
-            link.setAttribute("href", encodedUri);
+            link.href = blobUrl;
             link.setAttribute(
                 "download",
-                `${sectionName}MasterList${new Date().getFullYear()}.csv`,
+                `${sectionName.toUpperCase()}MasterList${new Date().getFullYear()}.csv`,
             );
             document.body.appendChild(link);
             link.click();
             link.remove();
+            window.URL.revokeObjectURL(blobUrl);
 
             Toast.fire({
                 icon: "success",
                 title: "CSV Downloaded Successfully.",
             });
         } catch (error) {
-            Toast.fire({ icon: "error", title: "Failed to export CSV." });
+            let msg = "Failed to export CSV.";
+            if (error.response?.data instanceof Blob) {
+                try {
+                    const text = await error.response.data.text();
+                    const parsed = JSON.parse(text);
+                    if (parsed.message) msg = parsed.message;
+                } catch (_) {
+                    // Fallback sa default error message
+                }
+            } else if (error.response?.data?.message) {
+                msg = error.response.data.message;
+            }
+
+            Toast.fire({
+                icon: error.response?.status === 422 ? "info" : "error",
+                title: msg,
+            });
         } finally {
             setActionLoading(false);
         }

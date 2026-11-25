@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class StatusController extends Controller
 {
@@ -29,7 +30,9 @@ class StatusController extends Controller
 
             $query = Status::query();
 
-            if ($search = $request->search) {
+            if ($request->filled('search')) {
+                $search = trim($request->input('search'));
+
                 $query->where(function ($q) use ($search) {
                     $q->where('name', 'like', "%{$search}%")
                         ->orWhere('description', 'like', "%{$search}%")
@@ -39,11 +42,13 @@ class StatusController extends Controller
                 });
             }
 
-            $perPage = $request->per_page ?? 10;
+            $perPage = min(max((int) $request->input('per_page', 10), 1), 100);
             $statuses = $query->latest()->paginate($perPage);
 
             return response()->json($statuses);
 
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (Exception $e) {
             Log::error('StatusController index Error: '.$e->getMessage().' on line '.$e->getLine());
 
@@ -76,6 +81,8 @@ class StatusController extends Controller
 
             return response()->json(['message' => 'System status successfully created!'], 201);
 
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (ValidationException $e) {
             throw $e;
         } catch (Exception $e) {
@@ -120,6 +127,8 @@ class StatusController extends Controller
 
             return response()->json(['message' => 'Saved successfully (No changes were made).']);
 
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (ValidationException $e) {
             throw $e;
         } catch (Exception $e) {
@@ -184,9 +193,11 @@ class StatusController extends Controller
                 'new_status' => $statusRecord->status,
             ]);
 
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (ValidationException $e) {
             throw $e;
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             Log::error('StatusController changeStatus Error: '.$e->getMessage().' on line '.$e->getLine());
 
             return response()->json(['message' => 'An error occurred while updating status. Please try again.'], 500);
@@ -218,6 +229,8 @@ class StatusController extends Controller
 
             return response()->json(['message' => 'Deletion Failed: Status not found or was already removed.'], 404);
 
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (Exception $e) {
             Log::error('StatusController destroy Error: '.$e->getMessage().' on line '.$e->getLine());
 
@@ -239,9 +252,6 @@ class StatusController extends Controller
                 'ids.max' => 'You can only delete up to 50 statuses at a single time.',
             ]);
 
-            $ids = $request->ids;
-            $deletedCount = 0;
-
             $deletedCount = Status::whereIn('id', $request->ids)->delete();
 
             if ($deletedCount === 0) {
@@ -255,12 +265,10 @@ class StatusController extends Controller
                 'ip_address' => $request->ip(),
             ]);
 
-            if ($deletedCount === 0) {
-                return response()->json(['message' => 'No statuses were deleted.'], 404);
-            }
-
             return response()->json(['message' => "Successfully deleted {$deletedCount} selected statuses."]);
 
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (ValidationException $e) {
             throw $e;
         } catch (Exception $e) {

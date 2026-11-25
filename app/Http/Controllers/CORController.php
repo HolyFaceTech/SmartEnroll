@@ -6,6 +6,8 @@ use App\Models\ActivityLog;
 use App\Models\Student;
 use App\Models\Subject;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Exception;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
@@ -13,6 +15,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class CORController extends Controller
 {
@@ -32,14 +35,14 @@ class CORController extends Controller
 
             $student = Student::with(['academic.strand', 'academic.section', 'requirement', 'family'])->findOrFail($studentId);
 
-            $semKey = explode(' ', trim($student->academic?->term))[0];
+            $termKey = explode(' ', trim($student->academic?->term ?? ''))[0];
 
             $subjects = Subject::where(function ($q) use ($student) {
                 $q->where('strand_id', $student->academic?->strand_id)
                     ->orWhereNull('strand_id');
             })
                 ->where('grade_level', $student->academic?->grade_level)
-                ->where('term', 'LIKE', "%{$semKey}%")
+                ->where('term', 'LIKE', "%{$termKey}%")
                 ->get();
 
             $photoUrl = null;
@@ -61,10 +64,14 @@ class CORController extends Controller
                 'photo_url' => $photoUrl,
             ]);
 
-        } catch (\Exception $e) {
-            Log::error('CORController getCORData Error: '.$e->getMessage());
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
+        } catch (ModelNotFoundException $e) {
+            throw $e;
+        } catch (Exception $e) {
+            Log::error('CORController getCORData Error: '.$e->getMessage().' on line '.$e->getLine());
 
-            return response()->json(['message' => 'Backend Error: '.$e->getMessage()], 500);
+            return response()->json(['message' => 'Failed to load student COR data.'], 500);
         }
     }
 
@@ -95,63 +102,74 @@ class CORController extends Controller
 
             return response()->json(['url' => $url]);
 
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (ValidationException $e) {
             throw $e;
-        } catch (\Exception $e) {
-            Log::error('CORController generateUrl Error: '.$e->getMessage());
+        } catch (Exception $e) {
+            Log::error('CORController generateUrl Error: '.$e->getMessage().' on line '.$e->getLine());
 
-            return response()->json(['message' => 'Backend Error: '.$e->getMessage()], 500);
+            return response()->json(['message' => 'Failed to generate COR print URL.'], 500);
         }
     }
 
     /** Print COR */
     public function printCOR($tempId)
     {
-        $data = Cache::get('cor_data_'.$tempId);
-
-        if (! $data) {
-            abort(404, 'Link expired or invalid.');
-        }
-
-        $data['logo'] = null;
         try {
-            $path = public_path('images/logo.png');
-            if (file_exists($path)) {
-                $data['logo'] = 'data:image/png;base64,'.base64_encode(file_get_contents($path));
+            $data = Cache::get('cor_data_'.$tempId);
+
+            if (! $data) {
+                abort(404, 'Link expired or invalid.');
             }
-        } catch (\Exception $e) {
-        }
 
-        $student = Student::with('requirement')->where('lrn', $data['info']['lrn'])->first();
-        $data['photo_2x2'] = null;
-
-        if ($student && $student->requirement && $student->requirement->photo_2x2) {
+            $data['logo'] = null;
             try {
-                $photoPath = storage_path('app/public/'.$student->requirement->photo_2x2);
-                if (file_exists($photoPath)) {
-                    $ext = pathinfo($photoPath, PATHINFO_EXTENSION);
-                    $data['photo_2x2'] = 'data:image/'.$ext.';base64,'.base64_encode(file_get_contents($photoPath));
+                $path = public_path('images/logo.png');
+                if (file_exists($path)) {
+                    $data['logo'] = 'data:image/png;base64,'.base64_encode(file_get_contents($path));
                 }
-            } catch (\Exception $e) {
+            } catch (Exception $e) {
+                Log::warning('CORController printCOR Logo Warning: '.$e->getMessage());
             }
+
+            $student = Student::with('requirement')->where('lrn', $data['info']['lrn'] ?? null)->first();
+            $data['photo_2x2'] = null;
+
+            if ($student && $student->requirement && $student->requirement->photo_2x2) {
+                try {
+                    $photoPath = storage_path('app/public/'.$student->requirement->photo_2x2);
+                    if (file_exists($photoPath)) {
+                        $ext = pathinfo($photoPath, PATHINFO_EXTENSION);
+                        $data['photo_2x2'] = 'data:image/'.$ext.';base64,'.base64_encode(file_get_contents($photoPath));
+                    }
+                } catch (Exception $e) {
+                    Log::warning('CORController printCOR Photo Warning: '.$e->getMessage());
+                }
+            }
+
+            $data['printed_at'] = now()->format('F d, Y h:i A');
+
+            $grade = $data['info']['grade_level'] ?? 'N/A';
+            $section = $data['info']['section_name'] ?? 'TBA';
+            $data['info']['grade_section'] = "$grade / $section";
+
+            $pdf = Pdf::loadView('pdf.cor', $data);
+            $pdf->setPaper('legal', 'portrait');
+
+            $studentName = $data['info']['name'] ?? 'Student';
+            $studentGrade = $data['info']['grade_level'] ?? '';
+            $studentTerm = $data['info']['term'] ?? '';
+
+            $fileName = "COR - {$studentName} - {$studentGrade}{$studentTerm}.pdf";
+
+            return $pdf->stream($fileName);
+
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
+        } catch (Exception $e) {
+            Log::error('CORController printCOR Error: '.$e->getMessage().' on line '.$e->getLine());
+            abort(500, 'Failed to render Certificate of Registration PDF.');
         }
-
-        $data['printed_at'] = now()->format('F d, Y h:i A');
-
-        $grade = $data['info']['grade_level'] ?? 'N/A';
-        $section = $data['info']['section_name'] ?? 'TBA';
-        $data['info']['grade_section'] = "$grade / $section";
-
-        $pdf = Pdf::loadView('pdf.cor', $data);
-
-        $pdf->setPaper('legal', 'portrait');
-
-        $studentName = $data['info']['name'] ?? 'Student';
-        $studentGrade = $data['info']['grade_level'] ?? '';
-        $studentTerm = $data['info']['term'] ?? '';
-
-        $fileName = "COR - {$studentName} - {$studentGrade}{$studentTerm}.pdf";
-
-        return $pdf->stream($fileName);
     }
 }

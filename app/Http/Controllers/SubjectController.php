@@ -6,12 +6,14 @@ use App\Models\ActivityLog;
 use App\Models\Strand;
 use App\Models\Subject;
 use Exception;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class SubjectController extends Controller
 {
@@ -52,11 +54,15 @@ class SubjectController extends Controller
                 $query->where('term', $request->term);
             }
 
-            $perPage = $request->input('per_page', 10);
+            $perPage = min(max((int) $request->input('per_page', 10), 1), 100);
             $subjects = $query->latest()->paginate($perPage);
 
             return response()->json($subjects);
 
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
+        } catch (ValidationException $e) {
+            throw $e;
         } catch (Exception $e) {
             Log::error('SubjectController index Error: '.$e->getMessage().' on line '.$e->getLine());
 
@@ -89,6 +95,8 @@ class SubjectController extends Controller
             ]);
 
             return response()->json(['message' => 'Subject created successfully', 'subject' => $subject], 201);
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (ValidationException $e) {
             throw $e;
         } catch (Exception $e) {
@@ -125,8 +133,12 @@ class SubjectController extends Controller
             ]);
 
             return response()->json(['message' => 'Subject updated successfully', 'subject' => $subject]);
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (ValidationException $e) {
             throw $e;
+        } catch (ModelNotFoundException $e) {
+            return response()->json(['message' => 'Subject record not found or was already deleted.'], 404);
         } catch (Exception $e) {
             Log::error('SubjectController update Error: '.$e->getMessage().' on line '.$e->getLine());
 
@@ -154,6 +166,10 @@ class SubjectController extends Controller
             ]);
 
             return response()->json(['message' => 'Subject deleted successfully']);
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
+        } catch (ModelNotFoundException $e) {
+            return response()->json(['message' => 'Subject record not found or was already deleted.'], 404);
         } catch (Exception $e) {
             Log::error('SubjectController destroy Error: '.$e->getMessage().' on line '.$e->getLine());
 
@@ -187,6 +203,8 @@ class SubjectController extends Controller
             }
 
             return response()->json(['message' => "Successfully deleted {$deletedCount} subjects."]);
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (ValidationException $e) {
             throw $e;
         } catch (Exception $e) {
@@ -287,6 +305,8 @@ class SubjectController extends Controller
 
             return response()->json(['message' => "Success! {$importedCount} subject(s) imported without errors."]);
 
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (ValidationException $e) {
             throw $e;
         } catch (\Throwable $e) {

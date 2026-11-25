@@ -276,142 +276,49 @@ export default function Strands() {
             const res = await axios.get("/api/strands/export-csv", {
                 params: { strand_id: strandId },
                 headers: { Authorization: `Bearer ${getToken()}` },
-            });
-            const students = res.data.students;
-
-            if (students.length === 0) {
-                Toast.fire({
-                    icon: "info",
-                    title: "No enrolled students found.",
-                });
-                return;
-            }
-
-            const grouped = students.reduce((acc, s) => {
-                const sec = s.academic?.section?.name || "UNASSIGNED SECTION";
-                if (!acc[sec]) acc[sec] = { Male: [], Female: [] };
-                const g = s.profile?.gender === "Female" ? "Female" : "Male";
-                acc[sec][g].push(s);
-                return acc;
-            }, {});
-
-            let csvRows = [];
-            const headers = [
-                "NO.",
-                "STUDENT NUMBER",
-                "LRN",
-                "LAST NAME",
-                "FIRST NAME",
-                "MIDDLE NAME",
-                "SUFFIX",
-                "GENDER",
-                "DOB",
-                "PLACE OF BIRTH",
-                "CITIZENSHIP",
-                "CIVIL STATUS",
-                "RELIGION",
-                "EMAIL",
-                "CONTACT NUMBER",
-                "HOME ADDRESS",
-                "PROVINCIAL ADDRESS",
-                "CURRENT SCHOOL ATTENDED",
-                "SECTION",
-                "GRADE LEVEL",
-                "MODALITY",
-                "GEN AVE",
-                "FATHER'S NAME",
-                "FATHER'S OCCUPATION",
-                "FATHER'S CONTACT",
-                "MOTHER'S NAME",
-                "MOTHER'S OCCUPATION",
-                "MOTHER'S CONTACT",
-                "GUARDIAN'S NAME",
-                "GUARDIAN'S OCCUPATION",
-                "GUARDIAN'S CONTACT",
-            ];
-
-            Object.entries(grouped).forEach(([section, genders]) => {
-                const total = genders.Male.length + genders.Female.length;
-
-                csvRows.push([
-                    `SECTION: ${section}`,
-                    `TOTAL ENROLLED: ${total}`,
-                    ...Array(headers.length - 2).fill(""),
-                ]);
-                csvRows.push(headers);
-
-                let counter = 1;
-                ["Male", "Female"].forEach((gender) => {
-                    csvRows.push([
-                        `${gender.toUpperCase()}`,
-                        ...Array(headers.length - 1).fill(""),
-                    ]);
-
-                    genders[gender].forEach((s) => {
-                        csvRows.push([
-                            counter++,
-                            s.student_number || "N/A",
-                            s.lrn || "N/A",
-                            s.last_name || "N/A",
-                            s.first_name || "N/A",
-                            s.middle_name || "",
-                            s.suffix || "",
-                            s.profile?.gender || "N/A",
-                            s.profile?.date_of_birth || "N/A",
-                            s.profile?.place_of_birth || "N/A",
-                            s.profile?.citizenship || "N/A",
-                            s.profile?.civil_status || "N/A",
-                            s.profile?.religion || "N/A",
-                            s.email || "N/A",
-                            s.contact_number || "N/A",
-                            s.profile?.home_address || "N/A",
-                            s.profile?.provincial_address || "N/A",
-                            s.academic?.current_school_attended || "N/A",
-                            s.academic?.section?.name || "N/A",
-                            s.academic?.grade_level || "N/A",
-                            s.academic?.learning_modality || "N/A",
-                            s.academic?.general_average || "N/A",
-                            s.family?.father_name || "N/A",
-                            s.family?.father_occupation || "N/A",
-                            s.family?.father_contact || "N/A",
-                            s.family?.mother_name || "N/A",
-                            s.family?.mother_occupation || "N/A",
-                            s.family?.mother_contact || "N/A",
-                            s.family?.guardian_name || "N/A",
-                            s.family?.guardian_occupation || "N/A",
-                            s.family?.guardian_contact || "N/A",
-                        ]);
-                    });
-                });
-                csvRows.push([]);
+                responseType: "blob",
             });
 
-            const csvContent =
-                "data:text/csv;charset=utf-8," +
-                csvRows
-                    .map((e) => e.map((item) => `"${item}"`).join(","))
-                    .join("\n");
+            const blob = new Blob([res.data], {
+                type: "text/csv;charset=utf-8;",
+            });
+            const blobUrl = window.URL.createObjectURL(blob);
 
-            const encodedUri = encodeURI(csvContent);
             const link = document.createElement("a");
-            link.setAttribute("href", encodedUri);
+            link.href = blobUrl;
 
             const currentYear = new Date().getFullYear();
             link.setAttribute(
                 "download",
-                `${strandCode}MasterList${currentYear}.csv`,
+                `${strandCode.toUpperCase()}MasterList${currentYear}.csv`,
             );
 
             document.body.appendChild(link);
             link.click();
             link.remove();
 
+            window.URL.revokeObjectURL(blobUrl);
+
             Toast.fire({
                 icon: "success",
                 title: "CSV Downloaded & Logged Successfully.",
             });
         } catch (error) {
-            Toast.fire({ icon: "error", title: "Failed to export CSV." });
+            let msg = "Failed to export CSV.";
+            let icon = "error";
+
+            if (error.response?.data instanceof Blob) {
+                try {
+                    const text = await error.response.data.text();
+                    const json = JSON.parse(text);
+                    if (json.message) msg = json.message;
+                    if (error.response.status === 422) icon = "info";
+                } catch (_) {}
+            } else if (error.response?.data?.message) {
+                msg = error.response.data.message;
+            }
+
+            Toast.fire({ icon, title: msg });
         } finally {
             setActionLoading(false);
         }

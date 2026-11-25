@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class EnrollmentSettingController extends Controller
 {
@@ -25,6 +26,8 @@ class EnrollmentSettingController extends Controller
     {
         try {
             return response()->json(EnrollmentSetting::first(), 200);
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (Exception $e) {
             Log::error('EnrollmentSettingController index Error: '.$e->getMessage().' on line '.$e->getLine());
 
@@ -61,6 +64,8 @@ class EnrollmentSettingController extends Controller
 
             return response()->json(['message' => 'Settings created successfully!', 'data' => $setting], 201);
 
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (ValidationException $e) {
             throw $e;
         } catch (Exception $e) {
@@ -101,6 +106,8 @@ class EnrollmentSettingController extends Controller
 
             return response()->json(['message' => 'Settings updated successfully!', 'data' => $setting], 200);
 
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (ValidationException $e) {
             throw $e;
         } catch (Exception $e) {
@@ -136,6 +143,8 @@ class EnrollmentSettingController extends Controller
 
             return response()->json(['message' => 'Nothing to delete.'], 404);
 
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (Exception $e) {
             Log::error('EnrollmentSettingController destroy Error: '.$e->getMessage().' on line '.$e->getLine());
 

@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class UserController extends Controller
 {
@@ -43,24 +44,46 @@ class UserController extends Controller
                 $query->whereIn('role', ['head', 'staff']);
             }
 
-            if ($search = $request->search) {
-                $query->where(function ($q) use ($search) {
-                    $q->where('first_name', 'like', "%{$search}%")
-                        ->orWhere('last_name', 'like', "%{$search}%")
-                        ->orWhere('email', 'like', "%{$search}%")
-                        ->orWhere('role', 'like', "%{$search}%")
-                        ->orWhere('status', 'like', "%{$search}%")
-                        ->orWhere('contact_number', 'like', "%{$search}%")
-                        ->orWhere('birthday', 'like', "%{$search}%")
-                        ->orWhere('gender', 'like', "%{$search}%");
-                });
+            if ($request->filled('search')) {
+                $searchTerm = trim($request->input('search'));
+
+                if ($searchTerm !== '') {
+                    $like = '%'.$searchTerm.'%';
+
+                    $query->where(function ($q) use ($like) {
+                        $q->where('first_name', 'LIKE', $like)
+                            ->orWhere('middle_name', 'LIKE', $like)
+                            ->orWhere('last_name', 'LIKE', $like)
+                            ->orWhere('suffix', 'LIKE', $like)
+                            ->orWhere('email', 'LIKE', $like)
+                            ->orWhere('role', 'LIKE', $like)
+                            ->orWhere('status', 'LIKE', $like)
+                            ->orWhere('contact_number', 'LIKE', $like)
+                            ->orWhere('birthday', 'LIKE', $like)
+                            ->orWhere('gender', 'LIKE', $like)
+                            ->orWhereRaw(
+                                "CONCAT_WS(' ', first_name, NULLIF(middle_name, ''), last_name, NULLIF(suffix, '')) LIKE ?",
+                                [$like]
+                            )
+                            ->orWhereRaw(
+                                "CONCAT_WS(' ', first_name, IF(middle_name IS NOT NULL AND middle_name != '', CONCAT(LEFT(middle_name, 1), '.'), NULL), last_name, NULLIF(suffix, '')) LIKE ?",
+                                [$like]
+                            )
+                            ->orWhereRaw(
+                                "CONCAT(first_name, ' ', last_name) LIKE ?",
+                                [$like]
+                            );
+                    });
+                }
             }
 
-            $perPage = $request->per_page ?? 10;
+            $perPage = min(max((int) $request->input('per_page', 10), 1), 100);
             $users = $query->latest()->paginate($perPage);
 
             return response()->json($users);
 
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (Exception $e) {
             Log::error('UserController index Error: '.$e->getMessage().' on line '.$e->getLine());
 
@@ -133,6 +156,8 @@ class UserController extends Controller
 
             return response()->json(['message' => 'User account successfully created!'], 201);
 
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (ValidationException $e) {
             throw $e;
         } catch (Exception $e) {
@@ -248,6 +273,8 @@ class UserController extends Controller
                 'user' => $user,
             ]);
 
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (ValidationException $e) {
             throw $e;
         } catch (Exception $e) {
@@ -290,6 +317,8 @@ class UserController extends Controller
 
             return response()->json(['message' => 'Deletion Failed: User not found or was already removed.'], 404);
 
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (Exception $e) {
             Log::error('UserController destroy Error: '.$e->getMessage().' on line '.$e->getLine());
 
@@ -339,6 +368,8 @@ class UserController extends Controller
 
             return response()->json(['message' => "Successfully deleted {$deletedCount} selected user(s)."]);
 
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (ValidationException $e) {
             throw $e;
         } catch (Exception $e) {
@@ -491,6 +522,8 @@ class UserController extends Controller
 
             return response()->json(['message' => "Successfully imported {$importedCount} valid user records."]);
 
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (ValidationException $e) {
             throw $e;
         } catch (\Throwable $e) {

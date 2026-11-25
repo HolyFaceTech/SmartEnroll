@@ -13,19 +13,21 @@ use Illuminate\Support\Facades\Password as PasswordBroker;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class AuthController extends Controller
 {
     /** Log-in */
     public function login(Request $request)
     {
-        $request->validate([
-            'email' => 'required|email',
-            'password' => 'required',
-            'recaptcha_token' => 'required',
-        ]);
-
         try {
+            $request->validate([
+                'email' => 'required|email',
+                'password' => 'required',
+                'recaptcha_token' => 'required',
+            ]);
+
             $throttleKey = Str::transliterate(Str::lower($request->email).'|login');
 
             if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
@@ -87,6 +89,10 @@ class AuthController extends Controller
                 'token_type' => 'Bearer',
             ]);
 
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
+        } catch (ValidationException $e) {
+            throw $e;
         } catch (Exception $e) {
             Log::error('AuthController login Error: '.$e->getMessage().' on line '.$e->getLine().' in '.$e->getFile());
 
@@ -111,6 +117,10 @@ class AuthController extends Controller
 
             return response()->json(['message' => 'Logged out successfully']);
 
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
+        } catch (ValidationException $e) {
+            throw $e;
         } catch (Exception $e) {
             Log::error('AuthController logout Error: '.$e->getMessage().' on line '.$e->getLine().' in '.$e->getFile());
 
@@ -121,12 +131,12 @@ class AuthController extends Controller
     /** Forgot Password */
     public function sendResetLinkEmail(Request $request)
     {
-        $request->validate([
-            'email' => 'required|email',
-            'recaptcha_token' => 'required',
-        ]);
-
         try {
+            $request->validate([
+                'email' => 'required|email',
+                'recaptcha_token' => 'required',
+            ]);
+
             $throttleKey = Str::transliterate(Str::lower($request->email).'|forgot-password');
 
             if (RateLimiter::tooManyAttempts($throttleKey, 3)) {
@@ -171,6 +181,10 @@ class AuthController extends Controller
 
             return response()->json(['message' => 'Unable to send reset link.'], 400);
 
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
+        } catch (ValidationException $e) {
+            throw $e;
         } catch (Exception $e) {
             Log::error('AuthController sendResetLinkEmail Error: '.$e->getMessage().' on line '.$e->getLine().' in '.$e->getFile());
 
@@ -181,20 +195,20 @@ class AuthController extends Controller
     /** Reset Password */
     public function resetPassword(Request $request)
     {
-        $request->validate([
-            'token' => 'required',
-            'email' => 'required|email',
-            'password' => [
-                'required',
-                'confirmed',
-                Password::min(8)
-                    ->mixedCase()
-                    ->numbers()
-                    ->symbols(),
-            ],
-        ]);
-
         try {
+            $request->validate([
+                'token' => 'required',
+                'email' => 'required|email',
+                'password' => [
+                    'required',
+                    'confirmed',
+                    Password::min(8)
+                        ->mixedCase()
+                        ->numbers()
+                        ->symbols(),
+                ],
+            ]);
+
             $status = PasswordBroker::reset(
                 $request->only('email', 'password', 'password_confirmation', 'token'),
                 function ($user, $password) {
@@ -238,6 +252,10 @@ class AuthController extends Controller
 
             return response()->json(['message' => 'Invalid token or email.'], 400);
 
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
+        } catch (ValidationException $e) {
+            throw $e;
         } catch (Exception $e) {
             Log::error('AuthController resetPassword Error: '.$e->getMessage().' on line '.$e->getLine().' in '.$e->getFile());
 
@@ -248,9 +266,9 @@ class AuthController extends Controller
     /** Verification */
     public function resendVerification(Request $request)
     {
-        $request->validate(['email' => 'required|email']);
-
         try {
+            $request->validate(['email' => 'required|email']);
+
             $throttleKey = Str::transliterate(Str::lower($request->email).'|resend-verification');
 
             if (RateLimiter::tooManyAttempts($throttleKey, 3)) {
@@ -285,6 +303,10 @@ class AuthController extends Controller
 
             return response()->json(['message' => 'Verification link sent to your email!']);
 
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
+        } catch (ValidationException $e) {
+            throw $e;
         } catch (Exception $e) {
             Log::error('AuthController resendVerification Error: '.$e->getMessage().' on line '.$e->getLine().' in '.$e->getFile());
 

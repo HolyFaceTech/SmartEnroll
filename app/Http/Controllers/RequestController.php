@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class RequestController extends Controller
 {
@@ -36,26 +37,45 @@ class RequestController extends Controller
                 'user',
             ]);
 
-            if ($search = $request->search) {
-                $query->where(function ($q) use ($search) {
-                    $q->where('type', 'like', "%{$search}%")
-                        ->orWhere('purpose', 'like', "%{$search}%")
-                        ->orWhere('status', 'like', "%{$search}%")
-                        ->orWhere('claimed_by', 'like', "%{$search}%")
-                        ->orWhereHas('student', function ($studentQuery) use ($search) {
-                            $studentQuery->where('first_name', 'like', "%{$search}%")
-                                ->orWhere('last_name', 'like', "%{$search}%")
-                                ->orWhere('lrn', 'like', "%{$search}%")
-                                ->orWhere('student_number', 'like', "%{$search}%");
+            if ($request->filled('search')) {
+                $searchTerm = trim($request->input('search'));
+                $like = '%'.$searchTerm.'%';
+
+                $query->where(function ($q) use ($like) {
+                    $q->where('type', 'LIKE', $like)
+                        ->orWhere('purpose', 'LIKE', $like)
+                        ->orWhere('status', 'LIKE', $like)
+                        ->orWhere('claimed_by', 'LIKE', $like)
+                        ->orWhereHas('student', function ($studentQuery) use ($like) {
+                            $studentQuery->where(function ($sq) use ($like) {
+                                $sq->where('first_name', 'LIKE', $like)
+                                    ->orWhere('middle_name', 'LIKE', $like)
+                                    ->orWhere('last_name', 'LIKE', $like)
+                                    ->orWhere('suffix', 'LIKE', $like)
+                                    ->orWhere('lrn', 'LIKE', $like)
+                                    ->orWhere('student_number', 'LIKE', $like)
+                                    ->orWhereRaw(
+                                        "CONCAT_WS(' ', first_name, NULLIF(middle_name, ''), last_name, NULLIF(suffix, '')) LIKE ?",
+                                        [$like]
+                                    )
+                                    ->orWhereRaw(
+                                        "CONCAT(first_name, ' ', last_name) LIKE ?",
+                                        [$like]
+                                    );
+                            });
                         });
                 });
             }
 
-            $perPage = $request->per_page ?? 10;
+            $perPage = min(max((int) $request->input('per_page', 10), 1), 100);
             $requests = $query->latest()->paginate($perPage);
 
             return response()->json($requests);
 
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
+        } catch (ValidationException $e) {
+            throw $e;
         } catch (Exception $e) {
             Log::error('RequestController index Error: '.$e->getMessage().' on line '.$e->getLine());
 
@@ -138,9 +158,11 @@ class RequestController extends Controller
                 'new_status' => $docRequest->status,
             ]);
 
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (ValidationException $e) {
             throw $e;
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             Log::error('RequestController changeStatus Error: '.$e->getMessage().' on line '.$e->getLine());
 
             return response()->json(['message' => 'An error occurred while updating status. Please try again.'], 500);
@@ -174,6 +196,8 @@ class RequestController extends Controller
 
             return response()->json(['message' => 'Document request has been successfully deleted.']);
 
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (Exception $e) {
             Log::error('RequestController destroy Error: '.$e->getMessage().' on line '.$e->getLine());
 
@@ -209,6 +233,8 @@ class RequestController extends Controller
 
             return response()->json(['message' => "Successfully deleted {$deletedCount} selected request(s)."]);
 
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (ValidationException $e) {
             throw $e;
         } catch (Exception $e) {

@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class StudentController extends Controller
 {
@@ -69,24 +70,43 @@ class StudentController extends Controller
             $this->checkAccess(Auth::user());
             $query = Student::with(['academic.strand', 'academic.section', 'profile', 'family', 'requirement']);
 
-            if ($search = $request->search) {
-                $query->where(function ($q) use ($search) {
-                    $q->where('first_name', 'like', "%{$search}%")
-                        ->orWhere('last_name', 'like', "%{$search}%")
-                        ->orWhere('lrn', 'like', "%{$search}%")
-                        ->orWhere('student_number', 'like', "%{$search}%")
-                        ->orWhere('email', 'like', "%{$search}%");
+            if ($request->filled('search')) {
+                $searchTerm = trim($request->input('search'));
+                $like = '%'.$searchTerm.'%';
+
+                $query->where(function ($q) use ($like) {
+                    $q->where('first_name', 'LIKE', $like)
+                        ->orWhere('last_name', 'LIKE', $like)
+                        ->orWhere('middle_name', 'LIKE', $like)
+                        ->orWhere('suffix', 'LIKE', $like)
+                        ->orWhere('lrn', 'LIKE', $like)
+                        ->orWhere('student_number', 'LIKE', $like)
+                        ->orWhere('email', 'LIKE', $like)
+                        ->orWhereRaw(
+                            "CONCAT_WS(' ', first_name, NULLIF(middle_name, ''), last_name, NULLIF(suffix, '')) LIKE ?",
+                            [$like]
+                        )
+                        ->orWhereRaw(
+                            "CONCAT(first_name, ' ', last_name) LIKE ?",
+                            [$like]
+                        )
+                        ->orWhereRaw(
+                            "CONCAT(last_name, ', ', first_name) LIKE ?",
+                            [$like]
+                        );
                 });
             }
 
-            $perPage = $request->per_page ?? 10;
+            $perPage = min(max((int) $request->input('per_page', 10), 1), 100);
 
             return response()->json($query->latest()->paginate($perPage));
 
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (\Throwable $e) {
-            Log::error('StudentController index Error: '.$e->getMessage());
+            Log::error('StudentController index Error: '.$e->getMessage().' on line '.$e->getLine());
 
-            return response()->json(['message' => 'Failed to load students: '.$e->getMessage()], 500);
+            return response()->json(['message' => 'Failed to load students.'], 500);
         }
     }
 
@@ -244,6 +264,8 @@ class StudentController extends Controller
                 ], 201);
             });
 
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (ValidationException $e) {
             throw $e;
         } catch (\Throwable $e) {
@@ -583,6 +605,8 @@ class StudentController extends Controller
                 ]);
             });
 
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (ValidationException $e) {
             throw $e;
         } catch (\Throwable $e) {
@@ -731,6 +755,8 @@ class StudentController extends Controller
                 ]);
             });
 
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (\Throwable $e) {
             Log::error('StudentController changeStatus Error: '.$e->getMessage());
 
@@ -760,6 +786,8 @@ class StudentController extends Controller
             ]);
 
             return response()->json(['message' => 'Student record has been successfully deleted.']);
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (\Throwable $e) {
             Log::error('StudentController destroy Error: '.$e->getMessage());
 
@@ -786,6 +814,8 @@ class StudentController extends Controller
             }
 
             return response()->json(['message' => "Successfully deleted {$deletedCount} student(s)."]);
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (ValidationException $e) {
             throw $e;
         } catch (\Throwable $e) {
@@ -995,6 +1025,8 @@ class StudentController extends Controller
 
             return response()->json(['message' => "Successfully imported {$importedCount} valid student records."]);
 
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (ValidationException $e) {
             throw $e;
         } catch (\Throwable $e) {

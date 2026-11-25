@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class PublicController extends Controller
 {
@@ -26,8 +27,10 @@ class PublicController extends Controller
             $settings = EnrollmentSetting::latest()->first();
 
             return response()->json($settings);
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (Exception $e) {
-            Log::error('PublicController getSettings Error: '.$e->getMessage());
+            Log::error('PublicController getSettings Error: '.$e->getMessage().' on line '.$e->getLine());
 
             return response()->json(['message' => 'Failed to load settings.'], 500);
         }
@@ -40,8 +43,10 @@ class PublicController extends Controller
             $strands = Strand::select('id', 'code', 'description')->get();
 
             return response()->json($strands);
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (Exception $e) {
-            Log::error('PublicController getStrands Error: '.$e->getMessage());
+            Log::error('PublicController getStrands Error: '.$e->getMessage().' on line '.$e->getLine());
 
             return response()->json(['message' => 'Failed to load strands.'], 500);
         }
@@ -75,10 +80,12 @@ class PublicController extends Controller
                 'is_freshman' => false,
             ], 403);
 
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (ValidationException $e) {
             throw $e;
         } catch (Exception $e) {
-            Log::error('PublicController checkLrn Error: '.$e->getMessage());
+            Log::error('PublicController checkLrn Error: '.$e->getMessage().' on line '.$e->getLine());
 
             return response()->json(['message' => 'An error occurred while verifying LRN. Please try again later.'], 500);
         }
@@ -119,10 +126,12 @@ class PublicController extends Controller
                 'photo_2x2' => $student->requirement->photo_2x2 ?? null,
             ], 200);
 
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (ValidationException $e) {
             throw $e;
         } catch (Exception $e) {
-            Log::error('PublicController checkStatus Error: '.$e->getMessage());
+            Log::error('PublicController checkStatus Error: '.$e->getMessage().' on line '.$e->getLine());
 
             return response()->json(['message' => 'Failed to check status. Please try again later.'], 500);
         }
@@ -255,6 +264,8 @@ class PublicController extends Controller
                 ], 201);
             });
 
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (ValidationException $e) {
             throw $e;
         } catch (Exception $e) {
@@ -305,10 +316,12 @@ class PublicController extends Controller
                 'strand_code' => $student->strand->code ?? 'N/A',
             ], 200);
 
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (ValidationException $e) {
             throw $e;
         } catch (Exception $e) {
-            Log::error('PublicController verifyForRequest Error: '.$e->getMessage());
+            Log::error('PublicController verifyForRequest Error: '.$e->getMessage().' on line '.$e->getLine());
 
             return response()->json(['message' => 'An error occurred during verification. Please try again later.'], 500);
         }
@@ -351,6 +364,8 @@ class PublicController extends Controller
                 'message' => 'Request submitted successfully! We will process it shortly.',
             ], 201);
 
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (ValidationException $e) {
             throw $e;
         } catch (Exception $e) {

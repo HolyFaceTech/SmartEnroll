@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class StrandController extends Controller
 {
@@ -21,6 +22,18 @@ class StrandController extends Controller
         if (! in_array($authUser->role, ['head', 'staff'])) {
             abort(403, 'Unauthorized Access. You do not have permission to manage Strands.');
         }
+    }
+
+    /** Sanitize CSV Cell to prevent CSV Formula Injection */
+    private function sanitizeCsvCell($value): string
+    {
+        $stringValue = (string) ($value ?? '');
+
+        if ($stringValue !== '' && in_array($stringValue[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
+            return "'".$stringValue;
+        }
+
+        return $stringValue;
     }
 
     /** Data Cards */
@@ -44,11 +57,15 @@ class StrandController extends Controller
                 $query->where('status', 'enrolled');
             }]);
 
-            $perPage = $request->input('per_page', 10);
+            $perPage = min(max((int) $request->input('per_page', 10), 1), 100);
             $strands = $query->latest()->paginate($perPage);
 
             return response()->json($strands);
 
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
+        } catch (ValidationException $e) {
+            throw $e;
         } catch (Exception $e) {
             Log::error('StrandController index Error: '.$e->getMessage().' on line '.$e->getLine());
 
@@ -84,6 +101,8 @@ class StrandController extends Controller
                 'strand' => $strand,
             ], 201);
 
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (ValidationException $e) {
             throw $e;
         } catch (Exception $e) {
@@ -127,6 +146,8 @@ class StrandController extends Controller
                 'strand' => $strand,
             ]);
 
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (ValidationException $e) {
             throw $e;
         } catch (Exception $e) {
@@ -163,6 +184,8 @@ class StrandController extends Controller
 
             return response()->json(['message' => 'Deletion Failed: Strand not found or was already removed.'], 404);
 
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (Exception $e) {
             Log::error('StrandController destroy Error: '.$e->getMessage().' on line '.$e->getLine());
 
@@ -199,6 +222,8 @@ class StrandController extends Controller
 
             return response()->json(['message' => 'Strands deleted successfully']);
 
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (ValidationException $e) {
             throw $e;
         } catch (Exception $e) {
@@ -215,17 +240,32 @@ class StrandController extends Controller
             $authUser = Auth::user();
             $this->checkAccess($authUser);
 
-            $strandId = $request->input('strand_id');
-            $strand = Strand::findOrFail($strandId);
+            $validated = $request->validate([
+                'strand_id' => 'required|exists:strands,id',
+            ]);
+
+            $strand = Strand::findOrFail($validated['strand_id']);
 
             $students = $strand->students()
                 ->where('students.status', 'enrolled')
                 ->with(['profile', 'family', 'academic.section'])
                 ->get()
                 ->sortBy(function ($student) {
-                    return $student->academic?->section?->name.'-'.$student->last_name;
+                    $sectionName = $student->academic?->section?->name ?? 'UNASSIGNED SECTION';
+
+                    return strtolower($sectionName.'-'.$student->last_name);
                 })
                 ->values();
+
+            if ($students->isEmpty()) {
+                return response()->json([
+                    'message' => 'No enrolled students found for this strand.',
+                ], 422);
+            }
+
+            $grouped = $students->groupBy(function ($student) {
+                return $student->academic?->section?->name ?: 'UNASSIGNED SECTION';
+            });
 
             ActivityLog::create([
                 'user_id' => $authUser->id,
@@ -234,15 +274,123 @@ class StrandController extends Controller
                 'ip_address' => $request->ip(),
             ]);
 
-            return response()->json([
-                'strand_code' => $strand->code,
-                'students' => $students,
+            $currentYear = date('Y');
+            $fileName = strtoupper($strand->code).'MasterList'.$currentYear.'.csv';
+
+            $headers = [
+                'NO.',
+                'STUDENT NUMBER',
+                'LRN',
+                'LAST NAME',
+                'FIRST NAME',
+                'MIDDLE NAME',
+                'SUFFIX',
+                'GENDER',
+                'DOB',
+                'PLACE OF BIRTH',
+                'CITIZENSHIP',
+                'CIVIL STATUS',
+                'RELIGION',
+                'EMAIL',
+                'CONTACT NUMBER',
+                'HOME ADDRESS',
+                'PROVINCIAL ADDRESS',
+                'CURRENT SCHOOL ATTENDED',
+                'SECTION',
+                'GRADE LEVEL',
+                'MODALITY',
+                'GEN AVE',
+                "FATHER'S NAME",
+                "FATHER'S OCCUPATION",
+                "FATHER'S CONTACT",
+                "MOTHER'S NAME",
+                "MOTHER'S OCCUPATION",
+                "MOTHER'S CONTACT",
+                "GUARDIAN'S NAME",
+                "GUARDIAN'S OCCUPATION",
+                "GUARDIAN'S CONTACT",
+            ];
+
+            return response()->streamDownload(function () use ($grouped, $headers) {
+                $handle = fopen('php://output', 'w');
+
+                fwrite($handle, "\xEF\xBB\xBF");
+
+                $columnCount = count($headers);
+
+                foreach ($grouped as $sectionName => $sectionStudents) {
+                    $males = $sectionStudents->filter(fn ($s) => $s->profile?->gender !== 'Female');
+                    $females = $sectionStudents->filter(fn ($s) => $s->profile?->gender === 'Female');
+                    $total = $males->count() + $females->count();
+
+                    fputcsv($handle, array_merge([
+                        $this->sanitizeCsvCell("SECTION: {$sectionName}"),
+                        "TOTAL ENROLLED: {$total}",
+                    ], array_fill(0, $columnCount - 2, '')));
+
+                    fputcsv($handle, $headers);
+
+                    $counter = 1;
+
+                    foreach (['MALE' => $males, 'FEMALE' => $females] as $genderLabel => $list) {
+                        fputcsv($handle, array_merge(
+                            [$genderLabel],
+                            array_fill(0, $columnCount - 1, '')
+                        ));
+
+                        foreach ($list as $s) {
+                            fputcsv($handle, [
+                                $counter++,
+                                $this->sanitizeCsvCell(filled($s->student_number) ? $s->student_number : 'N/A'),
+                                $this->sanitizeCsvCell(filled($s->lrn) ? $s->lrn : 'N/A'),
+                                $this->sanitizeCsvCell(filled($s->last_name) ? $s->last_name : 'N/A'),
+                                $this->sanitizeCsvCell(filled($s->first_name) ? $s->first_name : 'N/A'),
+                                $this->sanitizeCsvCell($s->middle_name ?? ''),
+                                $this->sanitizeCsvCell($s->suffix ?? ''),
+                                $this->sanitizeCsvCell(filled($s->profile?->gender) ? $s->profile->gender : 'N/A'),
+                                $this->sanitizeCsvCell(filled($s->profile?->date_of_birth) ? $s->profile->date_of_birth : 'N/A'),
+                                $this->sanitizeCsvCell(filled($s->profile?->place_of_birth) ? $s->profile->place_of_birth : 'N/A'),
+                                $this->sanitizeCsvCell(filled($s->profile?->citizenship) ? $s->profile->citizenship : 'N/A'),
+                                $this->sanitizeCsvCell(filled($s->profile?->civil_status) ? $s->profile->civil_status : 'N/A'),
+                                $this->sanitizeCsvCell(filled($s->profile?->religion) ? $s->profile->religion : 'N/A'),
+                                $this->sanitizeCsvCell(filled($s->email) ? $s->email : 'N/A'),
+                                $this->sanitizeCsvCell(filled($s->contact_number) ? $s->contact_number : 'N/A'),
+                                $this->sanitizeCsvCell(filled($s->profile?->home_address) ? $s->profile->home_address : 'N/A'),
+                                $this->sanitizeCsvCell(filled($s->profile?->provincial_address) ? $s->profile->provincial_address : 'N/A'),
+                                $this->sanitizeCsvCell(filled($s->academic?->current_school_attended) ? $s->academic->current_school_attended : 'N/A'),
+                                $this->sanitizeCsvCell(filled($s->academic?->section?->name) ? $s->academic->section->name : 'N/A'),
+                                $this->sanitizeCsvCell(filled($s->academic?->grade_level) ? $s->academic->grade_level : 'N/A'),
+                                $this->sanitizeCsvCell(filled($s->academic?->learning_modality) ? $s->academic->learning_modality : 'N/A'),
+                                $this->sanitizeCsvCell(filled($s->academic?->general_average) ? $s->academic->general_average : 'N/A'),
+                                $this->sanitizeCsvCell(filled($s->family?->father_name) ? $s->family->father_name : 'N/A'),
+                                $this->sanitizeCsvCell(filled($s->family?->father_occupation) ? $s->family->father_occupation : 'N/A'),
+                                $this->sanitizeCsvCell(filled($s->family?->father_contact) ? $s->family->father_contact : 'N/A'),
+                                $this->sanitizeCsvCell(filled($s->family?->mother_name) ? $s->family->mother_name : 'N/A'),
+                                $this->sanitizeCsvCell(filled($s->family?->mother_occupation) ? $s->family->mother_occupation : 'N/A'),
+                                $this->sanitizeCsvCell(filled($s->family?->mother_contact) ? $s->family->mother_contact : 'N/A'),
+                                $this->sanitizeCsvCell(filled($s->family?->guardian_name) ? $s->family->guardian_name : 'N/A'),
+                                $this->sanitizeCsvCell(filled($s->family?->guardian_occupation) ? $s->family->guardian_occupation : 'N/A'),
+                                $this->sanitizeCsvCell(filled($s->family?->guardian_contact) ? $s->family->guardian_contact : 'N/A'),
+                            ]);
+                        }
+                    }
+
+                    fputcsv($handle, []);
+                }
+
+                fclose($handle);
+            }, $fileName, [
+                'Content-Type' => 'text/csv; charset=UTF-8',
             ]);
 
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
+        } catch (ValidationException $e) {
+            throw $e;
         } catch (Exception $e) {
             Log::error('StrandController exportCsv Error: '.$e->getMessage().' on line '.$e->getLine());
 
-            return response()->json(['message' => 'Failed to prepare CSV data. Please try again.'], 500);
+            return response()->json(['message' => 'Failed to export CSV masterlist due to server error.'], 500);
         }
     }
 
@@ -300,6 +448,8 @@ class StrandController extends Controller
                 'students' => $students,
             ]);
 
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (Exception $e) {
             Log::error('StrandController exportPdf Error: '.$e->getMessage().' on line '.$e->getLine());
 
