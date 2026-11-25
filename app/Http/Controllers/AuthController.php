@@ -75,6 +75,11 @@ class AuthController extends Controller
             }
 
             RateLimiter::clear($throttleKey);
+
+            if (Hash::needsRehash($user->password)) {
+                $user->password = Hash::make($request->password);
+            }
+
             $token = $user->createToken('auth_token')->plainTextToken;
 
             $user->login_at = now();
