@@ -120,6 +120,8 @@ export default function UserImport({ show, onClose, onSuccess }) {
             onSuccess();
             onClose();
         } catch (error) {
+            if (error.response?.status === 401) return;
+
             Toast.fire({
                 icon: "error",
                 title:
@@ -168,6 +170,10 @@ export default function UserImport({ show, onClose, onSuccess }) {
                                 <ul className="small font-monospace mb-2 ps-3 text-muted">
                                     <li className="mb-1">
                                         <strong>Max Size:</strong> 2MB per file.
+                                    </li>
+                                    <li className="mb-1">
+                                        <strong>Max Rows:</strong> Up to 100
+                                        user records per CSV file.
                                     </li>
                                     <li className="mb-1">
                                         <strong>File Type:</strong> Strictly{" "}

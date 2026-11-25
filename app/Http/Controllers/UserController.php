@@ -23,6 +23,8 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class UserController extends Controller
 {
+    private const MAX_IMPORT_ROWS = 100;
+
     /** Security Role */
     private function checkAccess($authUser)
     {
@@ -85,7 +87,7 @@ class UserController extends Controller
         } catch (HttpExceptionInterface $e) {
             throw $e;
         } catch (Exception $e) {
-            Log::error('UserController index Error: '.$e->getMessage().' on line '.$e->getLine());
+            Log::error('UserController index Error: '.$e->getMessage().' on line '.$e->getLine().' in '.$e->getFile());
 
             return response()->json(['message' => 'Failed to load user records. Please check your connection and try again.'], 500);
         }
@@ -107,6 +109,7 @@ class UserController extends Controller
                 'password.min' => 'The password is too short. It must be at least 8 characters long.',
                 'role.in' => 'Please select a valid user role (Admin, Head, or Staff).',
                 'gender.in' => 'Please select a valid gender option.',
+                'contact_number.digits' => 'Contact number must be exactly 11 digits.',
             ];
 
             $validated = $request->validate([
@@ -121,7 +124,7 @@ class UserController extends Controller
                 ],
                 'role' => 'required|in:admin,head,staff',
                 'status' => 'required|in:active,inactive',
-                'contact_number' => 'required',
+                'contact_number' => 'required|digits:11',
                 'birthday' => 'required|date',
                 'gender' => 'required|in:Male,Female',
             ], $customMessages);
@@ -146,7 +149,7 @@ class UserController extends Controller
                     ['id' => $user->id, 'hash' => sha1($user->email)]
                 );
                 Mail::to($user->email)->queue(new UserCredentials($user, $validated['password'], $verificationUrl));
-            } catch (Exception $mailError) {
+            } catch (\Throwable $mailError) {
                 Log::warning('UserController store Mail Error: '.$mailError->getMessage());
             }
 
@@ -157,7 +160,7 @@ class UserController extends Controller
         } catch (ValidationException $e) {
             throw $e;
         } catch (Exception $e) {
-            Log::error('UserController store Error: '.$e->getMessage().' on line '.$e->getLine());
+            Log::error('UserController store Error: '.$e->getMessage().' on line '.$e->getLine().' in '.$e->getFile());
 
             return response()->json(['message' => 'Unable to create user account due to a server error. Please try again later.'], 500);
         }
@@ -187,6 +190,7 @@ class UserController extends Controller
             $customMessages = [
                 'email.unique' => 'This email address is already in use by another user account.',
                 'password.min' => 'The new password must be at least 8 characters long.',
+                'contact_number.digits' => 'Contact number must be exactly 11 digits.',
             ];
 
             $validated = $request->validate([
@@ -197,10 +201,24 @@ class UserController extends Controller
                 'email' => 'required|email|unique:users,email,'.$id,
                 'role' => 'required|in:admin,head,staff',
                 'status' => 'required|in:active,inactive',
-                'contact_number' => 'required',
+                'contact_number' => 'required|digits:11',
                 'birthday' => 'required|date',
                 'gender' => 'required|in:Male,Female',
             ], $customMessages);
+
+            if ($authUser->id == $user->id) {
+                if ($validated['role'] !== $user->role) {
+                    return response()->json([
+                        'message' => 'Action Blocked: You cannot change your own account role.',
+                    ], 403);
+                }
+
+                if (strtolower((string) $validated['status']) !== 'active') {
+                    return response()->json([
+                        'message' => 'Action Blocked: You cannot deactivate your currently active account.',
+                    ], 403);
+                }
+            }
 
             $plainPassword = null;
             if ($request->filled('password')) {
@@ -220,10 +238,17 @@ class UserController extends Controller
                 $validated['birthday'] = $incomingBirthday;
             }
 
+            $emailChanged = strtolower((string) $user->email) !== strtolower((string) $validated['email']);
+            $roleChanged = $user->role !== $validated['role'];
+
             $user->fill($validated);
 
+            if ($emailChanged) {
+                $user->email_verified_at = null;
+            }
+
             $changes = $user->getDirty();
-            unset($changes['updated_at']);
+            unset($changes['updated_at'], $changes['email_verified_at']);
 
             if (array_key_exists('birthday', $changes)) {
                 $changes['birthday'] = Carbon::parse($changes['birthday'])->format('Y-m-d');
@@ -235,7 +260,7 @@ class UserController extends Controller
 
             $user->save();
 
-            if (strtolower((string) $user->status) === 'inactive' || $plainPassword) {
+            if (strtolower((string) $user->status) === 'inactive' || $plainPassword || $roleChanged || $emailChanged) {
                 $user->tokens()->delete();
             }
 
@@ -249,15 +274,34 @@ class UserController extends Controller
             ]);
 
             $emailStatusMessage = '';
+            $mailFailed = false;
 
             if (! empty($changes)) {
                 try {
                     Mail::to($user->email)->queue(new UserUpdated($user, $changes));
-                    $emailStatusMessage = 'User successfully updated & notification email sent!';
-                } catch (Exception $mailError) {
+                } catch (\Throwable $mailError) {
+                    $mailFailed = true;
                     Log::warning('UserController update Mail Error: '.$mailError->getMessage());
-                    $emailStatusMessage = 'User successfully updated, but the notification email failed to send.';
                 }
+            }
+
+            if ($emailChanged) {
+                try {
+                    $user->sendEmailVerificationNotification();
+                } catch (\Throwable $verifyError) {
+                    $mailFailed = true;
+                    Log::warning('UserController update Verification Mail Error: '.$verifyError->getMessage());
+                }
+            }
+
+            if ($emailChanged) {
+                $emailStatusMessage = $mailFailed
+                    ? 'User successfully updated, but one or more notification emails failed to send.'
+                    : 'User updated! Notification & new email verification link sent.';
+            } elseif (! empty($changes)) {
+                $emailStatusMessage = $mailFailed
+                    ? 'User successfully updated, but the notification email failed to send.'
+                    : 'User successfully updated & notification email sent!';
             } else {
                 $emailStatusMessage = 'Saved successfully (No changes were made).';
             }
@@ -272,7 +316,7 @@ class UserController extends Controller
         } catch (ValidationException $e) {
             throw $e;
         } catch (Exception $e) {
-            Log::error('UserController update Error: '.$e->getMessage().' on line '.$e->getLine());
+            Log::error('UserController update Error: '.$e->getMessage().' on line '.$e->getLine().' in '.$e->getFile());
 
             return response()->json(['message' => 'Unable to update user account due to a server problem. Please try again.'], 500);
         }
@@ -315,7 +359,7 @@ class UserController extends Controller
         } catch (HttpExceptionInterface $e) {
             throw $e;
         } catch (Exception $e) {
-            Log::error('UserController destroy Error: '.$e->getMessage().' on line '.$e->getLine());
+            Log::error('UserController destroy Error: '.$e->getMessage().' on line '.$e->getLine().' in '.$e->getFile());
 
             return response()->json(['message' => 'An error occurred while deleting the user. Please check your network and try again.'], 500);
         }
@@ -369,7 +413,7 @@ class UserController extends Controller
         } catch (ValidationException $e) {
             throw $e;
         } catch (Exception $e) {
-            Log::error('UserController bulkDelete Error: '.$e->getMessage().' on line '.$e->getLine());
+            Log::error('UserController bulkDelete Error: '.$e->getMessage().' on line '.$e->getLine().' in '.$e->getFile());
 
             return response()->json(['message' => 'Unable to process bulk deletion due to a server error. Please try again.'], 500);
         }
@@ -391,13 +435,24 @@ class UserController extends Controller
 
             $file = $request->file('file');
             $csvData = file_get_contents($file);
-            $rows = array_map('str_getcsv', explode("\n", trim($csvData)));
+            $lines = array_values(array_filter(
+                preg_split('/\r\n|\r|\n/', trim($csvData)),
+                fn ($line) => trim($line) !== ''
+            ));
+            $rows = array_map('str_getcsv', $lines);
 
             if (count($rows) < 2) {
                 return response()->json(['message' => 'CSV is empty or missing headers.'], 422);
             }
 
             $header = array_map('trim', array_shift($rows));
+
+            if (count($rows) > self::MAX_IMPORT_ROWS) {
+                return response()->json([
+                    'message' => 'Import limit exceeded. You can only import up to '.self::MAX_IMPORT_ROWS.' users per CSV file.',
+                ], 422);
+            }
+
             $requiredHeaders = ['first_name', 'last_name', 'middle_name', 'suffix', 'email', 'role', 'status', 'contact_number', 'birthday', 'gender'];
 
             $missingHeaders = array_diff($requiredHeaders, $header);
@@ -418,7 +473,9 @@ class UserController extends Controller
 
                 foreach ($rows as $row) {
                     if (count($header) !== count($row)) {
-                        throw new \Exception("Row {$rowNumber}: Missing or extra columns in this row.");
+                        throw ValidationException::withMessages([
+                            'file' => ["Row {$rowNumber}: Missing or extra columns in this row."],
+                        ]);
                     }
 
                     $data = array_combine($header, array_map('trim', $row));
@@ -434,9 +491,11 @@ class UserController extends Controller
                         $data['role'] = strtolower($data['role']);
                     }
 
-                    $currentEmail = $data['email'] ?? null;
-                    if ($currentEmail && in_array($currentEmail, $processedEmails)) {
-                        throw new \Exception("Row {$rowNumber}: Duplicate email ('{$currentEmail}') found inside the CSV file.");
+                    $currentEmail = $data['email'] ? strtolower($data['email']) : null;
+                    if ($currentEmail && in_array($currentEmail, $processedEmails, true)) {
+                        throw ValidationException::withMessages([
+                            'file' => ["Row {$rowNumber}: Duplicate email ('{$data['email']}') found inside the CSV file."],
+                        ]);
                     }
                     if ($currentEmail) {
                         $processedEmails[] = $currentEmail;
@@ -454,7 +513,9 @@ class UserController extends Controller
                     ]);
 
                     if ($validator->fails()) {
-                        throw new \Exception("Row {$rowNumber}: ".implode(', ', $validator->errors()->all()));
+                        throw ValidationException::withMessages([
+                            'file' => ["Row {$rowNumber}: ".implode(', ', $validator->errors()->all())],
+                        ]);
                     }
 
                     $plainPassword = str_shuffle(
@@ -499,7 +560,7 @@ class UserController extends Controller
             foreach ($pendingEmails as $mailData) {
                 try {
                     Mail::to($mailData['user']->email)->queue(new UserCredentials($mailData['user'], $mailData['password'], $mailData['url']));
-                } catch (Exception $mailError) {
+                } catch (\Throwable $mailError) {
                     Log::warning('UserController importUsers Mail Error for '.$mailData['user']->email.': '.$mailError->getMessage());
                 }
             }
@@ -520,9 +581,9 @@ class UserController extends Controller
         } catch (ValidationException $e) {
             throw $e;
         } catch (\Throwable $e) {
-            Log::error('UserController import Error: '.$e->getMessage());
+            Log::error('UserController import Error: '.$e->getMessage().' on line '.$e->getLine().' in '.$e->getFile());
 
-            return response()->json(['message' => $e->getMessage()], 422);
+            return response()->json(['message' => 'Unable to import users due to a server error. Please try again later.'], 500);
         }
     }
 }

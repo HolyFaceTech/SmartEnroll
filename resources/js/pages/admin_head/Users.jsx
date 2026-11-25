@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef } from "react";
+import React, { useEffect, useState } from "react";
 import axios from "axios";
 import Toast from "../../utils/toast";
 import UserModal from "../../components/UserModal";
@@ -50,11 +50,13 @@ export default function Users() {
                 headers: { Authorization: `Bearer ${getToken()}` },
             });
             setUsers(res.data.data);
+            setSelectedIds([]);
             setTotalUsers(res.data.total);
             setFromItem(res.data.from || 0);
             setToItem(res.data.to || 0);
             setLastPage(res.data.last_page);
         } catch (error) {
+            if (error.response?.status === 401) return;
             Toast.fire({ icon: "error", title: "Failed to load users." });
         } finally {
             setLoading(false);
@@ -154,6 +156,7 @@ export default function Users() {
                 Toast.fire({ icon: "success", title: res.data.message });
             }
         } catch (error) {
+            if (error.response?.status === 401) return;
             Toast.fire({
                 icon: "error",
                 title: error.response?.data?.message || "Action failed.",
@@ -163,11 +166,18 @@ export default function Users() {
         }
     };
 
+    const isUserSelectable = (u) => {
+        const isSelf = currentUser && u.id === currentUser.id;
+        const isRestrictedForHead =
+            currentUser?.role === "head" &&
+            (u.role === "admin" || u.role === "head");
+        return !isSelf && !isRestrictedForHead;
+    };
+
+    const selectableUsers = users.filter(isUserSelectable);
+
     const handleSelectAll = (e) => {
         if (e.target.checked) {
-            const selectableUsers = users.filter(
-                (u) => !currentUser || u.id !== currentUser.id,
-            );
             const idsToSelect = selectableUsers
                 .slice(0, BULK_DELETE_LIMIT)
                 .map((u) => u.id);
@@ -334,16 +344,16 @@ export default function Users() {
                                                 type="checkbox"
                                                 className="form-check-input border-dark border-2 cursor-pointer"
                                                 onChange={handleSelectAll}
+                                                disabled={
+                                                    selectableUsers.length === 0
+                                                }
                                                 checked={
+                                                    selectableUsers.length >
+                                                        0 &&
                                                     selectedIds.length > 0 &&
                                                     selectedIds.length ===
                                                         Math.min(
-                                                            users.filter(
-                                                                (u) =>
-                                                                    !currentUser ||
-                                                                    u.id !==
-                                                                        currentUser.id,
-                                                            ).length,
+                                                            selectableUsers.length,
                                                             BULK_DELETE_LIMIT,
                                                         )
                                                 }

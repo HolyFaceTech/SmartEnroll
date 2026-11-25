@@ -16,6 +16,11 @@ export default function UserModal({
         localStorage.getItem("user") || sessionStorage.getItem("user");
     const currentUser = storedStr ? JSON.parse(storedStr) : null;
     const isAdmin = currentUser?.role === "admin";
+    const isSelfEdit =
+        type === "edit" &&
+        selectedUser &&
+        currentUser &&
+        selectedUser.id === currentUser.id;
 
     const initialForm = {
         first_name: "",
@@ -99,6 +104,14 @@ export default function UserModal({
 
     const handleChange = (e) => {
         const { name, value } = e.target;
+
+        if (name === "contact_number") {
+            const numericValue = value.replace(/\D/g, "");
+            if (numericValue.length > 11) return;
+            setFormData({ ...formData, contact_number: numericValue });
+            return;
+        }
+
         if (name === "birthday") {
             setFormData({
                 ...formData,
@@ -210,6 +223,8 @@ export default function UserModal({
             if (onSuccess) onSuccess();
             onClose();
         } catch (error) {
+            if (error.response?.status === 401) return;
+
             let msg = "Action Failed";
             if (error.response?.status === 422) {
                 msg = Object.values(error.response.data.errors)
@@ -439,6 +454,8 @@ export default function UserModal({
                                                 name="contact_number"
                                                 className="form-control border-dark"
                                                 placeholder="e.g., 09*********"
+                                                minLength="11"
+                                                maxLength="11"
                                                 value={formData.contact_number}
                                                 onChange={handleChange}
                                                 required
@@ -454,9 +471,12 @@ export default function UserModal({
                                             </label>
                                             <select
                                                 name="role"
-                                                className={`form-select fw-bold border-dark ${!isAdmin ? "bg-secondary bg-opacity-10" : ""}`}
+                                                className={`form-select fw-bold border-dark ${!isAdmin || isSelfEdit ? "bg-secondary bg-opacity-10" : ""}`}
                                                 value={formData.role}
                                                 onChange={handleChange}
+                                                disabled={
+                                                    isSelfEdit || isLoading
+                                                }
                                                 required
                                             >
                                                 <option value="">
@@ -490,6 +510,9 @@ export default function UserModal({
                                                 className={`form-select fw-bold border-dark ${formData.status === "active" ? "text-white bg-success" : formData.status === "inactive" ? "text-white bg-danger" : ""}`}
                                                 value={formData.status}
                                                 onChange={handleChange}
+                                                disabled={
+                                                    isSelfEdit || isLoading
+                                                }
                                                 required
                                             >
                                                 <option value="">
