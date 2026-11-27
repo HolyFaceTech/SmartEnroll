@@ -20,6 +20,8 @@ return new class extends Migration
             $table->timestamp('done_at')->nullable();
             $table->timestamps();
             $table->softDeletes();
+            $table->index(['deleted_at', 'created_at'], 'statuses_deleted_created_idx');
+            $table->index(['deleted_at', 'status', 'created_at'], 'statuses_deleted_status_created_idx');
         });
     }
 

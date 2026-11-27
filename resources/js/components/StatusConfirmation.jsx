@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useEffect } from "react";
+import { createPortal } from "react-dom";
 
 export default function StatusConfirmation({
     show,
@@ -9,10 +10,22 @@ export default function StatusConfirmation({
     confirmText,
     confirmColor,
     iconClass,
+    disabled = false,
 }) {
+    useEffect(() => {
+        if (!show) return;
+        const handleKeyDown = (e) => {
+            if (e.key === "Escape" && !disabled) {
+                onCancel?.();
+            }
+        };
+        document.addEventListener("keydown", handleKeyDown);
+        return () => document.removeEventListener("keydown", handleKeyDown);
+    }, [show, disabled, onCancel]);
+
     if (!show) return null;
 
-    return (
+    return createPortal(
         <>
             <div
                 className="modal-backdrop fade show"
@@ -21,9 +34,15 @@ export default function StatusConfirmation({
             <div
                 className="modal fade show d-block"
                 tabIndex="-1"
+                role="dialog"
+                aria-modal="true"
                 style={{ zIndex: 1065 }}
+                onClick={() => !disabled && onCancel?.()}
             >
-                <div className="modal-dialog modal-dialog-centered">
+                <div
+                    className="modal-dialog modal-dialog-centered"
+                    onClick={(e) => e.stopPropagation()}
+                >
                     <div
                         className="modal-content card-retro border-2 border-dark shadow-lg"
                         style={{ backgroundColor: "#FFE2AF" }}
@@ -39,9 +58,11 @@ export default function StatusConfirmation({
                                 type="button"
                                 className="btn-close"
                                 onClick={onCancel}
+                                disabled={disabled}
+                                aria-label="Close"
                             ></button>
                         </div>
-                        <div className="modal-body text-center py-5">
+                        <div className="modal-body text-center py-5 px-4">
                             {iconClass && (
                                 <i
                                     className={`bi ${iconClass} d-block mb-3`}
@@ -52,23 +73,25 @@ export default function StatusConfirmation({
                                     }}
                                 ></i>
                             )}
-                            <p className="fs-5 mb-0 font-monospace text-dark">
+                            <div className="fs-5 mb-0 font-monospace text-dark">
                                 {message}
-                            </p>
+                            </div>
                         </div>
-                        <div className="modal-footer border-top border-dark d-flex justify-content-center">
+                        <div className="modal-footer border-top border-dark d-flex justify-content-center gap-2">
                             <button
                                 type="button"
-                                className="btn btn-dark fw-bold px-4 btn-press-retro"
+                                className="btn btn-dark fw-bold px-4 btn-press-retro font-monospace"
                                 onClick={onCancel}
+                                disabled={disabled}
                             >
                                 CANCEL
                             </button>
                             <button
                                 type="button"
-                                className="btn border-dark border-2 fw-bold px-4 btn-press-retro text-dark"
+                                className="btn border-dark border-2 fw-bold px-4 btn-press-retro text-dark font-monospace"
                                 style={{ backgroundColor: confirmColor }}
                                 onClick={onConfirm}
+                                disabled={disabled}
                             >
                                 {confirmText}
                             </button>
@@ -76,6 +99,7 @@ export default function StatusConfirmation({
                     </div>
                 </div>
             </div>
-        </>
+        </>,
+        document.body,
     );
 }

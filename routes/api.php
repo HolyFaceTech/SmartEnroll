@@ -18,57 +18,72 @@ use App\Http\Controllers\StudentController;
 use App\Http\Controllers\SubjectController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\VerificationController;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 /** Public */
 Route::group(['prefix' => 'public'], function () {
-    Route::get('/settings', [PublicController::class, 'getSettings']);
-    Route::get('/strands', [PublicController::class, 'getStrands']);
-
-    /** About Enrollments */
-    Route::middleware('throttle:30,1')->group(function () {
-        Route::post('/check-lrn', [PublicController::class, 'checkLrn']);
-        Route::post('/check-status', [PublicController::class, 'checkStatus']);
-    });
-    Route::middleware('throttle:10,1')->group(function () {
-        Route::post('/enroll', [PublicController::class, 'enrollNew']);
+    // Always accessible (exempt from maintenance block)
+    Route::middleware('throttle:120,1')->group(function () {
+        Route::get('/maintenance-status', [MaintenanceController::class, 'getPublicStatus']);
     });
 
-    /** Request Form */
-    Route::middleware('throttle:30,1')->group(function () {
-        Route::post('/verify-request', [PublicController::class, 'verifyForRequest']);
+    Route::middleware('throttle:60,1')->group(function () {
+        Route::get('/settings', [PublicController::class, 'getSettings']);
+        Route::get('/strands', [PublicController::class, 'getStrands']);
     });
-    Route::middleware('throttle:10,1')->group(function () {
-        Route::post('/submit-request', [PublicController::class, 'submitRequest']);
+
+    // Blocked during maintenance mode
+    Route::middleware('maintenance')->group(function () {
+        /** About Enrollments */
+        Route::middleware('throttle:30,1')->group(function () {
+            Route::post('/check-lrn', [PublicController::class, 'checkLrn']);
+            Route::post('/check-status', [PublicController::class, 'checkStatus']);
+        });
+        Route::middleware('throttle:10,1')->group(function () {
+            Route::post('/enroll', [PublicController::class, 'enrollNew']);
+        });
+
+        /** Request Form */
+        Route::middleware('throttle:30,1')->group(function () {
+            Route::post('/verify-request', [PublicController::class, 'verifyForRequest']);
+        });
+        Route::middleware('throttle:10,1')->group(function () {
+            Route::post('/submit-request', [PublicController::class, 'submitRequest']);
+        });
     });
 });
 
-/** Authentication */
-Route::post('/login', [AuthController::class, 'login']);
-Route::post('/email/resend', [AuthController::class, 'resendVerification']);
-Route::post('/forgot-password', [AuthController::class, 'sendResetLinkEmail']);
-Route::post('/reset-password', [AuthController::class, 'resetPassword']);
+/** Authentication (Exempt from maintenance middleware; AuthController blocks non-admin logins) */
+Route::middleware('throttle:15,1')->post('/login', [AuthController::class, 'login']);
+Route::middleware('throttle:10,1')->group(function () {
+    Route::post('/email/resend', [AuthController::class, 'resendVerification']);
+    Route::post('/forgot-password', [AuthController::class, 'sendResetLinkEmail']);
+    Route::post('/reset-password', [AuthController::class, 'resetPassword']);
+});
 
-/** Private */
+/** Private — Always Accessible by Authenticated Users (Exempt from Maintenance Block) */
 Route::middleware('auth:sanctum')->group(function () {
-
-    // user info who login
-    Route::get('/user', function (Request $request) {
-        return $request->user();
-    });
-
     /** Log Out */
     Route::post('/logout', [AuthController::class, 'logout']);
 
+    /** Maintenance Mode Control (Admin Only in Controller) */
+    Route::middleware('throttle:60,1')->get('/maintenance', [MaintenanceController::class, 'index']);
+    Route::middleware('throttle:10,1')->put('/maintenance', [MaintenanceController::class, 'toggleMaintenance']);
+});
+
+/** Private — Blocked for Head/Staff During Maintenance (maintenance MUST run before auth:sanctum) */
+Route::middleware(['maintenance', 'auth:sanctum'])->group(function () {
+    // Logged-in user info
+    Route::get('/user', [AuthController::class, 'me']);
+
     // --- ADMIN DASHBOARD ---
-    Route::get('/admin/analytics', [AdminController::class, 'getAnalytics']);
+    Route::middleware('throttle:60,1')->get('/admin/analytics', [AdminController::class, 'getAnalytics']);
 
     /** User */
     Route::middleware('throttle:60,1')->group(function () {
         Route::post('users/import', [UserController::class, 'importUsers']);
         Route::post('users/bulk-delete', [UserController::class, 'bulkDelete']);
-        Route::resource('users', UserController::class);
+        Route::apiResource('users', UserController::class);
     });
 
     /** Strand */
@@ -95,7 +110,7 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 
     /** Student */
-    Route::middleware(['throttle:60,1'])->group(function () {
+    Route::middleware('throttle:60,1')->group(function () {
         Route::post('students/bulk-delete', [StudentController::class, 'bulkDelete']);
         Route::post('students/import', [StudentController::class, 'importStudents']);
         Route::apiResource('students', StudentController::class);
@@ -107,7 +122,7 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 
     /** Keeps */
-    Route::middleware(['throttle:60,1'])->group(function () {
+    Route::middleware('throttle:60,1')->group(function () {
         Route::get('keeps', [KeepsController::class, 'index']);
         Route::get('keeps/{id}', [KeepsController::class, 'show']);
         Route::post('keeps/{id}/download-zip', [KeepsController::class, 'downloadZip']);
@@ -115,33 +130,32 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 
     /** Requests */
-    Route::middleware(['throttle:60,1'])->group(function () {
+    Route::middleware('throttle:60,1')->group(function () {
         Route::post('staff/requests/bulk-delete', [RequestController::class, 'bulkDelete']);
         Route::get('staff/requests', [RequestController::class, 'index']);
         Route::delete('staff/requests/{id}', [RequestController::class, 'destroy']);
-        Route::put('staff/requests/{id}/status', [RequestController::class, 'changeStatus']); // BAGONG ROUTE
+        Route::put('staff/requests/{id}/status', [RequestController::class, 'changeStatus']);
     });
 
     /** System Statuses */
     Route::middleware('throttle:60,1')->group(function () {
         Route::post('statuses/bulk-delete', [StatusController::class, 'bulkDelete']);
-        Route::put('statuses/{id}/status', [StatusController::class, 'changeStatus']); // BAGONG ROUTE
+        Route::put('statuses/{id}/status', [StatusController::class, 'changeStatus']);
         Route::apiResource('statuses', StatusController::class);
     });
 
     // --- Reports ---
-    Route::get('/reports/summary', [ReportController::class, 'generateSummary']);
-    Route::get('/reports/masterlist', [ReportController::class, 'exportMasterlist']);
+    Route::middleware('throttle:30,1')->group(function () {
+        Route::get('/reports/summary', [ReportController::class, 'generateSummary']);
+        Route::get('/reports/masterlist', [ReportController::class, 'exportMasterlist']);
+    });
 
-    /** enrollment Setting */
-    Route::middleware(['throttle:60,1'])->group(function () {
+    /** Enrollment Setting */
+    Route::middleware('throttle:60,1')->group(function () {
         Route::get('/settings', [EnrollmentSettingController::class, 'index']);
         Route::post('/settings', [EnrollmentSettingController::class, 'store']);
         Route::put('/settings', [EnrollmentSettingController::class, 'update']);
         Route::delete('/settings/{id?}', [EnrollmentSettingController::class, 'destroy']);
-
-        /** Maintenance Mode */
-        Route::put('/settings/maintenance', [MaintenanceController::class, 'toggleMaintenance']);
     });
 
     /** Activity Logs */
@@ -152,39 +166,10 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 
     /** Recycle Bin */
-    Route::middleware(['throttle:60,1'])->group(function () {
+    Route::middleware('throttle:60,1')->group(function () {
         Route::get('/recycle-bin', [RecycleBinController::class, 'index']);
         Route::post('/recycle-bin/restore', [RecycleBinController::class, 'restore']);
         Route::delete('/recycle-bin/force-delete', [RecycleBinController::class, 'forceDelete']);
-    });
-
-    // --- MAINTENANCE MODE GROUP ---
-    Route::middleware(['auth:sanctum', \App\Http\Middleware\CheckMaintenanceMode::class])->group(function () {
-        // Staff specific routes that are blocked during maintenance
-        Route::get('/staff/analytics', [AdminController::class, 'getAnalytics']);
-
-        // Students
-        Route::apiResource('staff/students', StudentController::class);
-        Route::put('staff/students/{id}/status', [StudentController::class, 'changeStatus']);
-
-        // COR
-        Route::get('staff/students/{id}/cor-data', [CORController::class, 'getCORData']);
-        Route::post('staff/cor/generate-url', [CORController::class, 'generateUrl']);
-
-        // STRANDS
-        Route::apiResource('staff/strands', StrandController::class);
-
-        // SECTIONS
-        Route::apiResource('staff/sections', SectionController::class);
-        Route::get('staff/sections/{id}/masterlist', [SectionController::class, 'masterList']);
-        Route::get('staff/sections/{id}/masterlist/generate-url', [SectionController::class, 'generatePrintUrl']);
-
-        // SUBJECTS
-        Route::apiResource('staff/subjects', SubjectController::class);
-
-        // REPORTS
-        Route::get('staff/reports/summary', [ReportController::class, 'generateSummary']);
-        Route::get('staff/reports/masterlist', [ReportController::class, 'exportMasterlist']);
     });
 });
 
@@ -209,4 +194,5 @@ Route::get('/download/section-masterlist/{section}', [SectionController::class, 
 
 /** Email Verification */
 Route::get('/email/verify/{id}/{hash}', [VerificationController::class, 'verify'])
-    ->name('verification.verify.api');
+    ->name('verification.verify.api')
+    ->middleware(['signed', 'throttle:10,1']);

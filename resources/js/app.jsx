@@ -1,7 +1,7 @@
 import "./bootstrap";
 import "../css/app.scss";
 import { createRoot } from "react-dom/client";
-import React, { Suspense, lazy } from "react";
+import React, { Component, Suspense, lazy } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import Loading from "./utils/Loading";
 
@@ -45,16 +45,105 @@ const AllUsersActivityLog = lazy(() => import("./pages/all_users/ActivityLog"));
 
 // Not Done for Updates
 const Reports = lazy(() => import("./pages/admin/Reports"));
-const RecycleBin = lazy(() => import("./pages/admin/RecycleBin"));
 const StaffDashboard = lazy(() => import("./pages/staff/Dashboard"));
 const StaffReports = lazy(() => import("./pages/staff/Reports"));
+
+// Safe Auth Storage Reader
+const getStoredAuth = () => {
+    const token =
+        localStorage.getItem("token") || sessionStorage.getItem("token");
+    const rawUser =
+        localStorage.getItem("user") || sessionStorage.getItem("user");
+
+    if (!token || !rawUser) return { token: null, user: null };
+
+    try {
+        return { token, user: JSON.parse(rawUser) };
+    } catch {
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+        sessionStorage.removeItem("token");
+        sessionStorage.removeItem("user");
+        return { token: null, user: null };
+    }
+};
+
+// Role-Based Route Guard
+const ProtectedRoute = ({ allowedRoles, children }) => {
+    const { token, user } = getStoredAuth();
+
+    if (!token || !user) {
+        return <Navigate to="/login" replace />;
+    }
+
+    if (allowedRoles && !allowedRoles.includes(user.role)) {
+        const fallbackPaths = {
+            admin: "/admin/dashboard",
+            head: "/head/dashboard",
+            staff: "/staff/dashboard",
+        };
+        return <Navigate to={fallbackPaths[user.role] || "/login"} replace />;
+    }
+
+    return children;
+};
+
+// Error Boundary for Lazy Chunk Load Failures
+class RouteErrorBoundary extends Component {
+    constructor(props) {
+        super(props);
+        this.state = { hasError: false };
+    }
+
+    static getDerivedStateFromError() {
+        return { hasError: true };
+    }
+
+    render() {
+        if (this.state.hasError) {
+            return (
+                <div
+                    className="d-flex flex-column align-items-center justify-content-center vh-100 p-4 font-monospace"
+                    style={{ backgroundColor: "var(--color-bg)" }}
+                >
+                    <div
+                        className="card-retro p-5 text-center bg-white"
+                        style={{ maxWidth: "480px" }}
+                    >
+                        <i
+                            className="bi bi-exclamation-triangle-fill text-danger display-3 mb-3 d-block"
+                            style={{ textShadow: "2px 2px 0 #000" }}
+                        ></i>
+                        <h4 className="fw-bold text-dark mb-2">
+                            SOMETHING WENT WRONG
+                        </h4>
+                        <p className="small text-muted mb-4">
+                            A newer version of SmartEnroll may be available or a
+                            network interruption occurred while loading this
+                            page.
+                        </p>
+                        <button
+                            className="btn btn-retro btn-press-retro px-4 py-2 fw-bold"
+                            onClick={() => window.location.reload()}
+                        >
+                            <i className="bi bi-arrow-clockwise me-2"></i>
+                            RELOAD PAGE
+                        </button>
+                    </div>
+                </div>
+            );
+        }
+
+        return this.props.children;
+    }
+}
 
 // Placeholder Component
 const Placeholder = ({ title }) => (
     <div className="container-fluid p-4 fade-in font-monospace">
         <h2 className="fw-bold text-dark mb-3">{title}</h2>
         <div
-            className="card shadow-sm border-0"
+            className="card shadow-sm"
             style={{ backgroundColor: "#FFE2AF", border: "2px solid black" }}
         >
             <div className="card-body text-center py-5">
@@ -80,213 +169,269 @@ const PageLoader = () => (
 function App() {
     return (
         <BrowserRouter>
-            <Suspense fallback={<PageLoader />}>
-                <Routes>
-                    {/* Public Routes */}
-                    <Route element={<PublicLayout />}>
-                        <Route path="/" element={<Home />} />
+            <RouteErrorBoundary>
+                <Suspense fallback={<PageLoader />}>
+                    <Routes>
+                        {/* Standalone Maintenance Route */}
                         <Route path="/maintenance" element={<Maintenance />} />
-                    </Route>
 
-                    {/* Auth routes */}
-                    <Route element={<AuthLayout />}>
-                        <Route path="/login" element={<Login />} />
-                        <Route path="/verify-email" element={<Verify />} />
-                        <Route
-                            path="/forgot-password"
-                            element={<ForgotPassword />}
-                        />
-                        <Route
-                            path="/password-reset/:token"
-                            element={<ResetPassword />}
-                        />
-                    </Route>
+                        {/* Public Routes */}
+                        <Route element={<PublicLayout />}>
+                            <Route path="/" element={<Home />} />
+                        </Route>
 
-                    {/* Admin routes */}
-                    <Route path="/admin" element={<AdminLayout />}>
-                        <Route
-                            index
-                            element={<Navigate to="/admin/dashboard" replace />}
-                        />
-                        <Route
-                            path="dashboard"
-                            element={<Placeholder title="AdminDashboard" />}
-                        />
-                        <Route
-                            path="users"
-                            element={<AdminHeadUsers title="User Records" />}
-                        />
-                        <Route
-                            path="keeps"
-                            element={<AllUsersKeeps title="Keeps Management" />}
-                        />
-                        <Route
-                            path="reports"
-                            element={<Reports title="System Reports" />}
-                        />
-                        <Route
-                            path="backup"
-                            element={<Placeholder title="System Backup" />}
-                        />
-                        <Route
-                            path="activity-logs"
-                            element={
-                                <AllUsersActivityLog title="Activity Logs" />
-                            }
-                        />
-                        <Route
-                            path="system-status"
-                            element={<Status title="System Status" />}
-                        />
-                        <Route
-                            path="maintenance"
-                            element={<Placeholder title="Maintenance Mode" />}
-                        />
-                        <Route
-                            path="settings"
-                            element={
-                                <Placeholder title="Enrollment Settings" />
-                            }
-                        />
-                        <Route
-                            path="recycle-bin"
-                            element={<AllUsersRecycleBin title="Recycle Bin" />}
-                        />
-                    </Route>
+                        {/* Auth routes */}
+                        <Route element={<AuthLayout />}>
+                            <Route path="/login" element={<Login />} />
+                            <Route path="/verify-email" element={<Verify />} />
+                            <Route
+                                path="/forgot-password"
+                                element={<ForgotPassword />}
+                            />
+                            <Route
+                                path="/password-reset/:token"
+                                element={<ResetPassword />}
+                            />
+                        </Route>
 
-                    {/* Head routes */}
-                    <Route path="/head" element={<HeadLayout />}>
+                        {/* Admin routes */}
                         <Route
-                            index
-                            element={<Navigate to="/head/dashboard" replace />}
-                        />
-                        <Route
-                            path="dashboard"
-                            element={<Placeholder title="Head Dashboard" />}
-                        />
-                        <Route
-                            path="users"
-                            element={<AdminHeadUsers title="User Records" />}
-                        />
-                        <Route
-                            path="students"
+                            path="/admin"
                             element={
-                                <HeadStaffStudents title="Student Records" />
+                                <ProtectedRoute allowedRoles={["admin"]}>
+                                    <AdminLayout />
+                                </ProtectedRoute>
                             }
-                        />
-                        <Route
-                            path="keeps"
-                            element={<AllUsersKeeps title="Keeps Management" />}
-                        />
-                        <Route
-                            path="requests"
-                            element={
-                                <HeadStaffRequests title="Requests Management" />
-                            }
-                        />
-                        <Route
-                            path="strands"
-                            element={
-                                <HeadStaffStrands title="Strand Management" />
-                            }
-                        />
-                        <Route
-                            path="sections"
-                            element={
-                                <HeadStaffSections title="Section Management" />
-                            }
-                        />
-                        <Route
-                            path="subjects"
-                            element={
-                                <HeadStaffSubjects title="Subject Management" />
-                            }
-                        />
-                        <Route
-                            path="reports"
-                            element={<Placeholder title="System Reports" />}
-                        />
-                        <Route
-                            path="settings"
-                            element={<Settings title="System Settings" />}
-                        />
-                        <Route
-                            path="activity-logs"
-                            element={
-                                <AllUsersActivityLog title="Activity Logs" />
-                            }
-                        />
-                        <Route
-                            path="recycle-bin"
-                            element={<AllUsersRecycleBin title="Recycle Bin" />}
-                        />
-                    </Route>
+                        >
+                            <Route
+                                index
+                                element={
+                                    <Navigate to="/admin/dashboard" replace />
+                                }
+                            />
+                            <Route
+                                path="dashboard"
+                                element={
+                                    <Placeholder title="Admin Dashboard" />
+                                }
+                            />
+                            <Route
+                                path="users"
+                                element={
+                                    <AdminHeadUsers title="User Records" />
+                                }
+                            />
+                            <Route
+                                path="keeps"
+                                element={
+                                    <AllUsersKeeps title="Keeps Management" />
+                                }
+                            />
+                            <Route
+                                path="reports"
+                                element={<Reports title="System Reports" />}
+                            />
+                            <Route
+                                path="backup"
+                                element={<Placeholder title="System Backup" />}
+                            />
+                            <Route
+                                path="activity-logs"
+                                element={
+                                    <AllUsersActivityLog title="Activity Logs" />
+                                }
+                            />
+                            <Route
+                                path="system-status"
+                                element={<Status title="System Status" />}
+                            />
+                            {/* Redirect lumang bookmark patungong System Status */}
+                            <Route
+                                path="maintenance"
+                                element={
+                                    <Navigate
+                                        to="/admin/system-status"
+                                        replace
+                                    />
+                                }
+                            />
+                            <Route
+                                path="settings"
+                                element={
+                                    <Placeholder title="Enrollment Settings" />
+                                }
+                            />
+                            <Route
+                                path="recycle-bin"
+                                element={
+                                    <AllUsersRecycleBin title="Recycle Bin" />
+                                }
+                            />
+                        </Route>
 
-                    {/* Staff Routes */}
-                    <Route path="/staff" element={<StaffLayout />}>
+                        {/* Head routes */}
                         <Route
-                            index
-                            element={<Navigate to="/staff/dashboard" replace />}
-                        />
+                            path="/head"
+                            element={
+                                <ProtectedRoute allowedRoles={["head"]}>
+                                    <HeadLayout />
+                                </ProtectedRoute>
+                            }
+                        >
+                            <Route
+                                index
+                                element={
+                                    <Navigate to="/head/dashboard" replace />
+                                }
+                            />
+                            <Route
+                                path="dashboard"
+                                element={<Placeholder title="Head Dashboard" />}
+                            />
+                            <Route
+                                path="users"
+                                element={
+                                    <AdminHeadUsers title="User Records" />
+                                }
+                            />
+                            <Route
+                                path="students"
+                                element={
+                                    <HeadStaffStudents title="Student Records" />
+                                }
+                            />
+                            <Route
+                                path="keeps"
+                                element={
+                                    <AllUsersKeeps title="Keeps Management" />
+                                }
+                            />
+                            <Route
+                                path="requests"
+                                element={
+                                    <HeadStaffRequests title="Requests Management" />
+                                }
+                            />
+                            <Route
+                                path="strands"
+                                element={
+                                    <HeadStaffStrands title="Strand Management" />
+                                }
+                            />
+                            <Route
+                                path="sections"
+                                element={
+                                    <HeadStaffSections title="Section Management" />
+                                }
+                            />
+                            <Route
+                                path="subjects"
+                                element={
+                                    <HeadStaffSubjects title="Subject Management" />
+                                }
+                            />
+                            <Route
+                                path="reports"
+                                element={<Placeholder title="System Reports" />}
+                            />
+                            <Route
+                                path="settings"
+                                element={<Settings title="System Settings" />}
+                            />
+                            <Route
+                                path="activity-logs"
+                                element={
+                                    <AllUsersActivityLog title="Activity Logs" />
+                                }
+                            />
+                            <Route
+                                path="recycle-bin"
+                                element={
+                                    <AllUsersRecycleBin title="Recycle Bin" />
+                                }
+                            />
+                        </Route>
 
-                        <Route path="dashboard" element={<StaffDashboard />} />
+                        {/* Staff Routes */}
                         <Route
-                            path="students"
+                            path="/staff"
                             element={
-                                <HeadStaffStudents title="Student Records" />
+                                <ProtectedRoute allowedRoles={["staff"]}>
+                                    <StaffLayout />
+                                </ProtectedRoute>
                             }
-                        />
-                        <Route
-                            path="keeps"
-                            element={<AllUsersKeeps title="Keeps Management" />}
-                        />
-                        <Route
-                            path="requests"
-                            element={
-                                <HeadStaffRequests title="Requests Management" />
-                            }
-                        />
-                        <Route
-                            path="strands"
-                            element={
-                                <HeadStaffStrands title="Strands Management" />
-                            }
-                        />
-                        <Route
-                            path="sections"
-                            element={
-                                <HeadStaffSections title="Section Management" />
-                            }
-                        />
-                        <Route
-                            path="subjects"
-                            element={
-                                <HeadStaffSubjects title="Subject Management" />
-                            }
-                        />
-                        <Route
-                            path="reports"
-                            element={<StaffReports title="System Reports" />}
-                        />
-                        <Route
-                            path="activity-logs"
-                            element={
-                                <AllUsersActivityLog title="Activity Logs" />
-                            }
-                        />
-                        <Route
-                            path="recycle-bin"
-                            element={<AllUsersRecycleBin title="Recycle Bin" />}
-                        />
-                    </Route>
+                        >
+                            <Route
+                                index
+                                element={
+                                    <Navigate to="/staff/dashboard" replace />
+                                }
+                            />
+                            <Route
+                                path="dashboard"
+                                element={<StaffDashboard />}
+                            />
+                            <Route
+                                path="students"
+                                element={
+                                    <HeadStaffStudents title="Student Records" />
+                                }
+                            />
+                            <Route
+                                path="keeps"
+                                element={
+                                    <AllUsersKeeps title="Keeps Management" />
+                                }
+                            />
+                            <Route
+                                path="requests"
+                                element={
+                                    <HeadStaffRequests title="Requests Management" />
+                                }
+                            />
+                            <Route
+                                path="strands"
+                                element={
+                                    <HeadStaffStrands title="Strands Management" />
+                                }
+                            />
+                            <Route
+                                path="sections"
+                                element={
+                                    <HeadStaffSections title="Section Management" />
+                                }
+                            />
+                            <Route
+                                path="subjects"
+                                element={
+                                    <HeadStaffSubjects title="Subject Management" />
+                                }
+                            />
+                            <Route
+                                path="reports"
+                                element={
+                                    <StaffReports title="System Reports" />
+                                }
+                            />
+                            <Route
+                                path="activity-logs"
+                                element={
+                                    <AllUsersActivityLog title="Activity Logs" />
+                                }
+                            />
+                            <Route
+                                path="recycle-bin"
+                                element={
+                                    <AllUsersRecycleBin title="Recycle Bin" />
+                                }
+                            />
+                        </Route>
 
-                    {/* 404 */}
-                    <Route
-                        path="*"
-                        element={<Navigate to="/login" replace />}
-                    />
-                </Routes>
-            </Suspense>
+                        {/* 404 */}
+                        <Route path="*" element={<Navigate to="/" replace />} />
+                    </Routes>
+                </Suspense>
+            </RouteErrorBoundary>
         </BrowserRouter>
     );
 }

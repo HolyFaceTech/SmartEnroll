@@ -1,11 +1,9 @@
 import React, { useState, useEffect } from "react";
-import { Outlet, Link } from "react-router-dom";
+import { Outlet, Link, useNavigate } from "react-router-dom";
 import axios from "axios";
-import Swal from "sweetalert2";
 import TermsModal from "../components/TermsModal";
 import StatusCheckModal from "../components/StatusCheckModal";
 import PublicConfirmation from "../components/PublicConfirmation";
-import Maintenance from "../pages/Maintenance";
 import Toast from "../utils/toast";
 import Loading from "../utils/Loading";
 
@@ -15,7 +13,6 @@ export default function PublicLayout() {
     const [showStatus, setShowStatus] = useState(false);
     const [statusResult, setStatusResult] = useState(null);
     const [strands, setStrands] = useState([]);
-    const [isMaintenance, setIsMaintenance] = useState(false);
     const [loading, setLoading] = useState(true);
 
     const [activeSection, setActiveSection] = useState("home");
@@ -26,6 +23,8 @@ export default function PublicLayout() {
     const [isCheckingStatus, setIsCheckingStatus] = useState(false);
 
     const [showAnnexDropdown, setShowAnnexDropdown] = useState(false);
+
+    const navigate = useNavigate();
 
     useEffect(() => {
         const hasSeenTerms = sessionStorage.getItem("hasSeenTerms");
@@ -42,16 +41,14 @@ export default function PublicLayout() {
     useEffect(() => {
         const fetchInitialData = async () => {
             try {
-                const [settingsRes, strandsRes] = await Promise.all([
-                    axios.get("/api/public/settings"),
+                const [maintenanceRes, strandsRes] = await Promise.all([
+                    axios.get("/api/public/maintenance-status"),
                     axios.get("/api/public/strands"),
                 ]);
 
-                if (
-                    settingsRes.data &&
-                    settingsRes.data.maintenance_mode == 1
-                ) {
-                    setIsMaintenance(true);
+                if (maintenanceRes.data?.is_enabled) {
+                    navigate("/maintenance", { replace: true });
+                    return;
                 }
                 setStrands(strandsRes.data || []);
             } catch (error) {
@@ -62,7 +59,7 @@ export default function PublicLayout() {
         };
 
         fetchInitialData();
-    }, []);
+    }, [navigate]);
 
     useEffect(() => {
         const handleScroll = () => {
@@ -182,10 +179,6 @@ export default function PublicLayout() {
     const mapAddress =
         "Petron Gasoline Station, Block 04 Lot 18 Calavite St, Valentino Subdivision Near, Kasiglahan Village, Rodriguez, Rizal";
     const mapLink = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapAddress)}`;
-
-    if (!loading && isMaintenance) {
-        return <Maintenance />;
-    }
 
     return (
         <div

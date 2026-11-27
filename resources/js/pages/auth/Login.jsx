@@ -28,10 +28,17 @@ export default function Login() {
             localStorage.getItem("user") || sessionStorage.getItem("user");
 
         if (token && userStr) {
-            const user = JSON.parse(userStr);
-            if (user.role === "admin") return navigate("/admin/dashboard");
-            if (user.role === "head") return navigate("/head/dashboard");
-            if (user.role === "staff") return navigate("/staff/dashboard");
+            try {
+                const user = JSON.parse(userStr);
+                if (user.role === "admin") return navigate("/admin/dashboard");
+                if (user.role === "head") return navigate("/head/dashboard");
+                if (user.role === "staff") return navigate("/staff/dashboard");
+            } catch {
+                localStorage.removeItem("token");
+                localStorage.removeItem("user");
+                sessionStorage.removeItem("token");
+                sessionStorage.removeItem("user");
+            }
         }
 
         const status = searchParams.get("status");
@@ -67,6 +74,13 @@ export default function Login() {
             Toast.fire({
                 icon: "warning",
                 title: "Password updated! However, your account is currently inactive. Please contact the administrator.",
+                timer: 6000,
+            });
+            window.history.replaceState({}, document.title, "/login");
+        } else if (status === "reset_maintenance") {
+            Toast.fire({
+                icon: "warning",
+                title: "Password updated! However, the system is currently under maintenance. Please try logging in once access is restored.",
                 timer: 6000,
             });
             window.history.replaceState({}, document.title, "/login");
@@ -157,6 +171,15 @@ export default function Login() {
                 error.response?.data?.needs_verification
             ) {
                 navigate(`/verify-email?email=${encodeURIComponent(email)}`);
+            } else if (error.response?.status === 503) {
+                Toast.fire({
+                    icon: "warning",
+                    title:
+                        error.response?.data?.message ||
+                        "System is currently under maintenance. Only administrators can log in.",
+                    timer: 6000,
+                });
+                if (recaptchaRef.current) recaptchaRef.current.reset();
             } else {
                 Toast.fire({
                     icon: "error",

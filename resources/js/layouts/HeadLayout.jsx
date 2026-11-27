@@ -28,28 +28,6 @@ export default function HeadLayout() {
         semester: "",
     });
 
-    // 🚀 PERMANENT FIX: INTERCEPTOR (Patay ang Ghost Session)
-    useEffect(() => {
-        const interceptor = axios.interceptors.response.use(
-            (response) => response,
-            (error) => {
-                if (
-                    error.response &&
-                    (error.response.status === 401 ||
-                        error.response.status === 419)
-                ) {
-                    // Burahin lahat ng storage
-                    localStorage.clear();
-                    sessionStorage.clear();
-                    // Hard redirect para ma-reset ang buong browser state
-                    window.location.href = "/login";
-                }
-                return Promise.reject(error);
-            },
-        );
-        return () => axios.interceptors.response.eject(interceptor);
-    }, []);
-
     const fetchSettings = async () => {
         try {
             const token =
@@ -93,6 +71,38 @@ export default function HeadLayout() {
             );
     }, [navigate]);
 
+    useEffect(() => {
+        const verifyMaintenance = async () => {
+            try {
+                const res = await axios.get("/api/public/maintenance-status", {
+                    params: { page: 1, per_page: 1, t: Date.now() },
+                });
+                if (res.data?.is_enabled) {
+                    localStorage.removeItem("token");
+                    localStorage.removeItem("user");
+                    sessionStorage.removeItem("token");
+                    sessionStorage.removeItem("user");
+                    window.location.href = "/maintenance";
+                }
+            } catch {
+                // Handled silently; next poll or API call will retry
+            }
+        };
+
+        const interval = setInterval(verifyMaintenance, 30000);
+        const handleVisibility = () => {
+            if (document.visibilityState === "visible") {
+                verifyMaintenance();
+            }
+        };
+
+        document.addEventListener("visibilitychange", handleVisibility);
+        return () => {
+            clearInterval(interval);
+            document.removeEventListener("visibilitychange", handleVisibility);
+        };
+    }, []);
+
     const handleLogout = async () => {
         try {
             const token =
@@ -105,13 +115,17 @@ export default function HeadLayout() {
                     headers: { Authorization: `Bearer ${token}` },
                 },
             );
-            localStorage.clear();
-            sessionStorage.clear();
+            localStorage.removeItem("token");
+            localStorage.removeItem("user");
+            sessionStorage.removeItem("token");
+            sessionStorage.removeItem("user");
             Toast.fire({ icon: "success", title: "Logged out successfully" });
             navigate("/login");
         } catch (error) {
-            localStorage.clear();
-            sessionStorage.clear();
+            localStorage.removeItem("token");
+            localStorage.removeItem("user");
+            sessionStorage.removeItem("token");
+            sessionStorage.removeItem("user");
             navigate("/login");
         }
     };

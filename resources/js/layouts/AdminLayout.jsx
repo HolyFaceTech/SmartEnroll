@@ -28,28 +28,6 @@ export default function AdminLayout() {
         semester: "",
     });
 
-    // 🚀 PERMANENT FIX: INTERCEPTOR (Patay ang Ghost Session)
-    useEffect(() => {
-        const interceptor = axios.interceptors.response.use(
-            (response) => response,
-            (error) => {
-                if (
-                    error.response &&
-                    (error.response.status === 401 ||
-                        error.response.status === 419)
-                ) {
-                    // Burahin lahat ng storage
-                    localStorage.clear();
-                    sessionStorage.clear();
-                    // Hard redirect para ma-reset ang buong browser state
-                    window.location.href = "/login";
-                }
-                return Promise.reject(error);
-            },
-        );
-        return () => axios.interceptors.response.eject(interceptor);
-    }, []);
-
     const fetchSettings = async () => {
         try {
             const token =
@@ -105,13 +83,17 @@ export default function AdminLayout() {
                     headers: { Authorization: `Bearer ${token}` },
                 },
             );
-            localStorage.clear();
-            sessionStorage.clear();
+            localStorage.removeItem("token");
+            localStorage.removeItem("user");
+            sessionStorage.removeItem("token");
+            sessionStorage.removeItem("user");
             Toast.fire({ icon: "success", title: "Logged out successfully" });
             navigate("/login");
         } catch (error) {
-            localStorage.clear();
-            sessionStorage.clear();
+            localStorage.removeItem("token");
+            localStorage.removeItem("user");
+            sessionStorage.removeItem("token");
+            sessionStorage.removeItem("user");
             navigate("/login");
         }
     };
@@ -147,7 +129,6 @@ export default function AdminLayout() {
             icon: "bi-cpu-fill",
             label: "System Status",
         },
-        { path: "/admin/maintenance", icon: "bi-tools", label: "Maintenance" },
         {
             path: "/admin/recycle-bin",
             icon: "bi-trash-fill",

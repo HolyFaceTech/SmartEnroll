@@ -4,7 +4,6 @@ import axios from "axios";
 import Toast from "../utils/toast";
 import TermsModal from "../components/TermsModal";
 import StaffHelpModal from "../components/StaffHelpModal";
-import Maintenance from "../pages/Maintenance";
 
 export default function StaffLayout() {
     const navigate = useNavigate();
@@ -28,10 +27,6 @@ export default function StaffLayout() {
     const [showTerms, setShowTerms] = useState(false);
     const [showHelp, setShowHelp] = useState(false);
 
-    // 2. ADD MAINTENANCE STATE
-    const [isMaintenance, setIsMaintenance] = useState(false);
-
-    // FETCH SETTINGS
     const fetchSettings = async () => {
         try {
             const res = await axios.get("/api/settings");
@@ -42,16 +37,6 @@ export default function StaffLayout() {
                 });
             }
         } catch (error) {
-            // 3. CATCH 503 ERROR (MAINTENANCE MODE)
-            if (error.response && error.response.status === 503) {
-                setIsMaintenance(true);
-            }
-            // Handle Unauthorized (Session Expired)
-            else if (error.response && error.response.status === 401) {
-                localStorage.removeItem("token");
-                navigate("/login");
-            }
-
             console.error("Failed to load settings");
             setCurrentSem({ school_year: "N/A", semester: "Offline" });
         }
@@ -68,28 +53,55 @@ export default function StaffLayout() {
         fetchSettings();
     }, []);
 
+    useEffect(() => {
+        const verifyMaintenance = async () => {
+            try {
+                const res = await axios.get("/api/public/maintenance-status", {
+                    params: { page: 1, per_page: 1, t: Date.now() },
+                });
+                if (res.data?.is_enabled) {
+                    localStorage.removeItem("token");
+                    localStorage.removeItem("user");
+                    sessionStorage.removeItem("token");
+                    sessionStorage.removeItem("user");
+                    window.location.href = "/maintenance";
+                }
+            } catch {
+                // Handled silently; next poll or API call will retry
+            }
+        };
+
+        const interval = setInterval(verifyMaintenance, 30000);
+        const handleVisibility = () => {
+            if (document.visibilityState === "visible") {
+                verifyMaintenance();
+            }
+        };
+
+        document.addEventListener("visibilitychange", handleVisibility);
+        return () => {
+            clearInterval(interval);
+            document.removeEventListener("visibilitychange", handleVisibility);
+        };
+    }, []);
+
     const handleLogout = async () => {
         try {
             await axios.post("/api/logout");
-            localStorage.removeItem("token");
-            localStorage.removeItem("user");
             Toast.fire({ icon: "success", title: "Logged out successfully" });
-            navigate("/login");
         } catch (error) {
             console.error("Logout failed", error);
+        } finally {
             localStorage.removeItem("token");
+            localStorage.removeItem("user");
+            sessionStorage.removeItem("token");
+            sessionStorage.removeItem("user");
             navigate("/login");
         }
     };
 
     // Helper para sa Active Link style
     const isActive = (path) => location.pathname === path;
-
-    // 4. BLOCK EVERYTHING IF MAINTENANCE IS ACTIVE
-    // Ito ang magtatago ng Sidebar, Navbar, at Footer. Full screen maintenance lang ang lalabas.
-    if (isMaintenance) {
-        return <Maintenance />;
-    }
 
     return (
         // 1. FIXED HEIGHT CONTAINER (No Page Scroll)

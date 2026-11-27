@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback, useRef } from "react";
 import axios from "axios";
 import Toast from "../../utils/toast";
 import StatusModal from "../../components/StatusModal";
@@ -8,11 +8,17 @@ import Loading from "../../utils/Loading";
 
 const BULK_DELETE_LIMIT = 50;
 
+const TABLE_ACTION_BTN_STYLE = {
+    width: "35px",
+    height: "35px",
+    transition: "all 0.2s ease-in-out",
+    boxShadow: "2px 2px 0 #000",
+};
+
 export default function Status() {
     const [statuses, setStatuses] = useState([]);
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState("");
-    const [currentUser, setCurrentUser] = useState(null);
 
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage, setItemsPerPage] = useState(10);
@@ -20,6 +26,10 @@ export default function Status() {
     const [fromItem, setFromItem] = useState(0);
     const [toItem, setToItem] = useState(0);
     const [lastPage, setLastPage] = useState(1);
+
+    const [maintenanceEnabled, setMaintenanceEnabled] = useState(false);
+    const [activeStatusesCount, setActiveStatusesCount] = useState(0);
+    const [maintenanceHydrated, setMaintenanceHydrated] = useState(false);
 
     const [showModal, setShowModal] = useState(false);
     const [modalType, setModalType] = useState("create");
@@ -43,10 +53,33 @@ export default function Status() {
         bottom: "auto",
     });
 
-    const getToken = () =>
-        localStorage.getItem("token") || sessionStorage.getItem("token");
+    const isFirstFetchRef = useRef(true);
+    const abortControllerRef = useRef(null);
 
-    const fetchStatuses = async () => {
+    const fetchMaintenanceState = useCallback(async () => {
+        try {
+            const res = await axios.get("/api/maintenance");
+            setMaintenanceEnabled(Boolean(res.data.is_enabled));
+            setActiveStatusesCount(Number(res.data.active_statuses_count || 0));
+        } catch (error) {
+            Toast.fire({
+                icon: "error",
+                title:
+                    error.response?.data?.message ||
+                    "Failed to load maintenance mode status.",
+            });
+        } finally {
+            setMaintenanceHydrated(true);
+        }
+    }, []);
+
+    const fetchStatuses = useCallback(async () => {
+        if (abortControllerRef.current) {
+            abortControllerRef.current.abort();
+        }
+        const controller = new AbortController();
+        abortControllerRef.current = controller;
+
         setLoadingMessage("FETCHING RECORDS...");
         setLoading(true);
         try {
@@ -56,42 +89,64 @@ export default function Status() {
                     page: currentPage,
                     per_page: itemsPerPage,
                 },
-                headers: { Authorization: `Bearer ${getToken()}` },
+                signal: controller.signal,
             });
-            setStatuses(res.data.data);
-            setTotalStatuses(res.data.total);
+            setStatuses(res.data.data || []);
+            setTotalStatuses(res.data.total || 0);
             setFromItem(res.data.from || 0);
             setToItem(res.data.to || 0);
-            setLastPage(res.data.last_page);
+            setLastPage(res.data.last_page || 1);
         } catch (error) {
+            if (axios.isCancel(error) || error.code === "ERR_CANCELED") return;
             Toast.fire({
                 icon: "error",
-                title: "Failed to load system statuses.",
+                title:
+                    error.response?.data?.message ||
+                    "Failed to load system statuses.",
             });
         } finally {
-            setLoading(false);
+            if (!controller.signal.aborted) {
+                setLoading(false);
+            }
         }
-    };
+    }, [searchTerm, currentPage, itemsPerPage]);
 
     useEffect(() => {
-        const storedUser =
-            localStorage.getItem("user") || sessionStorage.getItem("user");
-        if (storedUser) setCurrentUser(JSON.parse(storedUser));
+        fetchMaintenanceState();
+    }, [fetchMaintenanceState]);
+
+    useEffect(() => {
+        setSelectedIds([]);
+
+        if (isFirstFetchRef.current) {
+            isFirstFetchRef.current = false;
+            fetchStatuses();
+            return;
+        }
+
+        const delayDebounceFn = setTimeout(() => {
+            fetchStatuses();
+        }, 400);
+
+        return () => clearTimeout(delayDebounceFn);
+    }, [fetchStatuses]);
+
+    useEffect(() => {
+        return () => {
+            if (abortControllerRef.current) {
+                abortControllerRef.current.abort();
+            }
+        };
     }, []);
 
     useEffect(() => {
-        const delayDebounceFn = setTimeout(() => fetchStatuses(), 500);
-        return () => clearTimeout(delayDebounceFn);
-    }, [searchTerm, currentPage, itemsPerPage]);
-
-    // Dropdown Handling
-    useEffect(() => {
         const handleClickOutside = (event) => {
-            if (!event.target.closest(".custom-dropdown-trigger"))
+            if (!event.target.closest(".custom-dropdown-trigger")) {
                 setOpenActionId(null);
+            }
         };
         const handleScroll = () => {
-            if (openActionId) setOpenActionId(null);
+            setOpenActionId(null);
         };
 
         document.addEventListener("click", handleClickOutside);
@@ -100,7 +155,7 @@ export default function Status() {
             document.removeEventListener("click", handleClickOutside);
             window.removeEventListener("scroll", handleScroll, true);
         };
-    }, [openActionId]);
+    }, []);
 
     const toggleDropdown = (id, e) => {
         e.stopPropagation();
@@ -143,6 +198,66 @@ export default function Status() {
         setViewModalState({ show: true, data: statusRecord });
     };
 
+    const handleOpenMaintenanceConfirm = (targetState) => {
+        setOpenActionId(null);
+
+        if (targetState) {
+            setConfirmConfig({
+                show: true,
+                type: "toggle_maintenance",
+                payload: { is_enabled: true },
+                title: "ACTIVATE MAINTENANCE MODE?",
+                message: (
+                    <>
+                        Are you sure you want to turn{" "}
+                        <strong className="text-danger">ON</strong> System
+                        Maintenance Mode?
+                        <div className="small text-muted mt-3 border-top border-dark pt-2">
+                            Public enrollment, requests, Head, and Staff portals
+                            will be temporarily locked.
+                            {activeStatusesCount === 0 ? (
+                                <span className="d-block text-danger fw-bold mt-2">
+                                    Note: No active &quot;PROCESSING&quot;
+                                    statuses found. Clients will only see the
+                                    &quot;Please wait&quot; advisory message.
+                                </span>
+                            ) : (
+                                <span className="d-block text-dark fw-bold mt-2">
+                                    Active processing updates to display:{" "}
+                                    {activeStatusesCount}
+                                </span>
+                            )}
+                        </div>
+                    </>
+                ),
+                confirmText: "YES, TURN ON",
+                confirmColor: "#F96E5B",
+                iconClass: "bi-cone-striped",
+            });
+        } else {
+            setConfirmConfig({
+                show: true,
+                type: "toggle_maintenance",
+                payload: { is_enabled: false },
+                title: "DEACTIVATE MAINTENANCE MODE?",
+                message: (
+                    <>
+                        Are you sure you want to turn{" "}
+                        <strong className="text-success">OFF</strong> System
+                        Maintenance Mode?
+                        <div className="small text-muted mt-3 border-top border-dark pt-2">
+                            Full access will be immediately restored for
+                            students, Head, and Staff users.
+                        </div>
+                    </>
+                ),
+                confirmText: "YES, TURN OFF",
+                confirmColor: "#55efc4",
+                iconClass: "bi-unlock-fill",
+            });
+        }
+    };
+
     const handleActionClick = (actionType, statusData = null) => {
         setOpenActionId(null);
 
@@ -177,7 +292,6 @@ export default function Status() {
                 iconClass: "bi-trash-fill",
             });
         } else {
-            // Status Change (Processing, Done, Reset)
             let icon = "bi-arrow-repeat";
             let iconColorClass = "text-info";
 
@@ -222,45 +336,88 @@ export default function Status() {
         setConfirmConfig({ show: false });
 
         setActionLoading(true);
-        setLoadingMessage(
-            type === "single_delete"
-                ? "DELETING STATUS..."
-                : type === "bulk_delete"
-                  ? "DELETING STATUSES..."
-                  : "UPDATING STATUS...",
-        );
+        if (type === "toggle_maintenance") {
+            setLoadingMessage(
+                payload.is_enabled
+                    ? "ACTIVATING MAINTENANCE MODE..."
+                    : "DEACTIVATING MAINTENANCE MODE...",
+            );
+        } else if (type === "single_delete") {
+            setLoadingMessage("DELETING STATUS...");
+        } else if (type === "bulk_delete") {
+            setLoadingMessage("DELETING STATUSES...");
+        } else {
+            setLoadingMessage("UPDATING STATUS...");
+        }
 
         try {
-            if (type === "single_delete") {
-                await axios.delete(`/api/statuses/${payload}`, {
-                    headers: { Authorization: `Bearer ${getToken()}` },
+            if (type === "toggle_maintenance") {
+                const res = await axios.put("/api/maintenance", {
+                    is_enabled: payload.is_enabled,
                 });
+                setMaintenanceEnabled(Boolean(res.data.is_enabled));
+                Toast.fire({
+                    icon: "success",
+                    title: res.data.message,
+                });
+                await fetchMaintenanceState();
+                return;
+            }
+
+            if (type === "single_delete") {
+                await axios.delete(`/api/statuses/${payload}`);
                 Toast.fire({
                     icon: "success",
                     title: "System status removed successfully.",
                 });
             } else if (type === "bulk_delete") {
-                const res = await axios.post(
-                    "/api/statuses/bulk-delete",
-                    { ids: payload },
-                    { headers: { Authorization: `Bearer ${getToken()}` } },
-                );
+                const res = await axios.post("/api/statuses/bulk-delete", {
+                    ids: payload,
+                });
                 setSelectedIds([]);
                 Toast.fire({ icon: "success", title: res.data.message });
             } else if (type === "status_change") {
                 const res = await axios.put(
                     `/api/statuses/${payload.id}/status`,
                     { status: payload.status },
-                    { headers: { Authorization: `Bearer ${getToken()}` } },
                 );
                 Toast.fire({ icon: "success", title: res.data.message });
             }
-            await fetchStatuses();
+
+            await Promise.all([fetchStatuses(), fetchMaintenanceState()]);
         } catch (error) {
-            Toast.fire({
-                icon: "error",
-                title: error.response?.data?.message || "Action failed.",
-            });
+            const status = error.response?.status;
+            const serverMsg = error.response?.data?.message;
+
+            if (type === "toggle_maintenance" && status === 409) {
+                setMaintenanceEnabled(
+                    Boolean(error.response?.data?.is_enabled),
+                );
+                Toast.fire({
+                    icon: "info",
+                    title: serverMsg || "Maintenance state is already updated.",
+                });
+            } else if (status === 422 && error.response?.data?.errors) {
+                const firstErr = Object.values(
+                    error.response.data.errors,
+                )[0]?.[0];
+                Toast.fire({
+                    icon: "warning",
+                    title: firstErr || serverMsg || "Invalid input provided.",
+                });
+            } else if (status === 429) {
+                Toast.fire({
+                    icon: "warning",
+                    title:
+                        serverMsg ||
+                        "Too many requests. Please wait a moment before trying again.",
+                });
+            } else {
+                Toast.fire({
+                    icon: "error",
+                    title: serverMsg || "Action failed. Please try again.",
+                });
+            }
         } finally {
             setActionLoading(false);
         }
@@ -272,11 +429,12 @@ export default function Status() {
                 .slice(0, BULK_DELETE_LIMIT)
                 .map((s) => s.id);
             setSelectedIds(idsToSelect);
-            if (statuses.length > BULK_DELETE_LIMIT)
+            if (statuses.length > BULK_DELETE_LIMIT) {
                 Toast.fire({
                     icon: "info",
-                    title: `Selection limited to ${BULK_DELETE_LIMIT} requests only for bulk delete.`,
+                    title: `Selection limited to ${BULK_DELETE_LIMIT} statuses only for bulk delete.`,
                 });
+            }
         } else {
             setSelectedIds([]);
         }
@@ -287,7 +445,7 @@ export default function Status() {
             if (selectedIds.length >= BULK_DELETE_LIMIT) {
                 Toast.fire({
                     icon: "warning",
-                    title: `Limit reached! You can only select up to ${BULK_DELETE_LIMIT} requests at a time.`,
+                    title: `Limit reached! You can only select up to ${BULK_DELETE_LIMIT} statuses at a time.`,
                 });
                 return;
             }
@@ -297,46 +455,102 @@ export default function Status() {
         }
     };
 
-    const tableActionBtnStyle = {
-        width: "35px",
-        height: "35px",
-        transition: "all 0.2s ease-in-out",
-        boxShadow: "2px 2px 0 #000",
-    };
-
     return (
         <>
             <div className="container-fluid fade-in mb-5">
                 <div
-                    className="d-flex justify-content-between align-items-center mb-4 pb-3"
+                    className="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4 pb-3"
                     style={{ borderBottom: "2px solid black" }}
                 >
                     <div>
-                        <h2
-                            className="fw-bold text-dark mb-0 font-monospace"
-                            style={{ textShadow: "2px 2px 0 #fff" }}
-                        >
-                            SYSTEM STATUSES
-                        </h2>
+                        <div className="d-flex align-items-center gap-2 flex-wrap">
+                            <h2
+                                className="fw-bold text-dark mb-0 font-monospace"
+                                style={{ textShadow: "2px 2px 0 #fff" }}
+                            >
+                                SYSTEM STATUSES
+                            </h2>
+                            {maintenanceHydrated && (
+                                <span
+                                    className={`badge rounded-0 border border-2 border-dark font-monospace px-2 py-1 d-inline-flex align-items-center gap-1 ${
+                                        maintenanceEnabled
+                                            ? "bg-danger text-white"
+                                            : "bg-success text-white"
+                                    }`}
+                                >
+                                    <span
+                                        className={`rounded-circle d-inline-block ${
+                                            maintenanceEnabled
+                                                ? "bg-warning blink-animation"
+                                                : "bg-light"
+                                        }`}
+                                        style={{
+                                            width: "8px",
+                                            height: "8px",
+                                        }}
+                                    ></span>
+                                    {maintenanceEnabled
+                                        ? "MAINTENANCE: ON"
+                                        : "SYSTEM: ONLINE"}
+                                </span>
+                            )}
+                        </div>
                         <p className="text-muted small mb-0 font-monospace">
-                            Manage enrollment & request process statuses
+                            Manage system update statuses &amp; maintenance mode
                         </p>
                     </div>
 
-                    <div className="d-flex gap-2">
+                    <div className="d-flex flex-wrap gap-2">
                         {selectedIds.length > 0 && (
                             <button
-                                className="btn btn-danger btn-press-retro border-2 border-dark fw-bold px-4 py-2 d-flex align-items-center justify-content-center gap-2 text-white"
+                                className="btn btn-danger btn-press-retro border-2 border-dark fw-bold px-4 py-2 d-flex align-items-center justify-content-center gap-2 text-white font-monospace"
                                 style={{ backgroundColor: "#F96E5B" }}
                                 onClick={() => handleActionClick("delete_bulk")}
+                                disabled={actionLoading}
                             >
                                 <i className="bi bi-trash-fill"></i> DELETE (
                                 {selectedIds.length})
                             </button>
                         )}
+
+                        {maintenanceHydrated && (
+                            <button
+                                className="btn btn-press-retro border-2 border-dark fw-bold px-4 py-2 d-flex align-items-center justify-content-center gap-2 font-monospace"
+                                style={{
+                                    backgroundColor: maintenanceEnabled
+                                        ? "#55efc4"
+                                        : "#F4D03F",
+                                    color: "#000",
+                                }}
+                                onClick={() =>
+                                    handleOpenMaintenanceConfirm(
+                                        !maintenanceEnabled,
+                                    )
+                                }
+                                disabled={actionLoading}
+                                title={
+                                    maintenanceEnabled
+                                        ? "Deactivate Maintenance Mode"
+                                        : "Activate Maintenance Mode"
+                                }
+                            >
+                                <i
+                                    className={`bi ${
+                                        maintenanceEnabled
+                                            ? "bi-unlock-fill"
+                                            : "bi-cone-striped"
+                                    }`}
+                                ></i>
+                                {maintenanceEnabled
+                                    ? "TURN OFF MAINTENANCE"
+                                    : "TURN ON MAINTENANCE"}
+                            </button>
+                        )}
+
                         <button
-                            className="btn btn-retro btn-press-retro border-2 border-dark fw-bold px-4 py-2 d-flex align-items-center justify-content-center gap-2"
+                            className="btn btn-retro btn-press-retro border-2 border-dark fw-bold px-4 py-2 d-flex align-items-center justify-content-center gap-2 font-monospace"
                             onClick={handleOpenCreate}
+                            disabled={actionLoading}
                         >
                             <i className="bi bi-plus-square-fill"></i> NEW
                             STATUS
@@ -469,9 +683,9 @@ export default function Status() {
                                                         NO STATUSES FOUND
                                                     </h5>
                                                     <p className="text-muted small mb-4">
-                                                        We couldn't find any
-                                                        records matching your
-                                                        criteria in the
+                                                        We couldn&apos;t find
+                                                        any records matching
+                                                        your criteria in the
                                                         database.
                                                     </p>
                                                     <button
@@ -529,7 +743,12 @@ export default function Status() {
                                                 </td>
                                                 <td className="py-3 text-center">
                                                     <span
-                                                        className={`badge rounded-0 border border-dark text-dark px-3 py-2 btn-action-retro ${statusRecord.status === "done" ? "bg-success text-white" : "bg-warning"}`}
+                                                        className={`badge rounded-0 border border-dark px-3 py-2 btn-action-retro ${
+                                                            statusRecord.status ===
+                                                            "done"
+                                                                ? "bg-success text-white"
+                                                                : "bg-warning text-dark"
+                                                        }`}
                                                         style={{
                                                             display:
                                                                 "inline-block",
@@ -579,7 +798,7 @@ export default function Status() {
                                                         <button
                                                             className="btn btn-sm rounded-circle border-2 border-dark fw-bold bg-white btn-action-retro d-flex align-items-center justify-content-center"
                                                             style={
-                                                                tableActionBtnStyle
+                                                                TABLE_ACTION_BTN_STYLE
                                                             }
                                                             onClick={() =>
                                                                 handleOpenView(
@@ -593,7 +812,7 @@ export default function Status() {
                                                         <button
                                                             className="btn btn-sm rounded-circle border-2 border-dark fw-bold btn-action-retro d-flex align-items-center justify-content-center"
                                                             style={{
-                                                                ...tableActionBtnStyle,
+                                                                ...TABLE_ACTION_BTN_STYLE,
                                                                 backgroundColor:
                                                                     "#F4D03F",
                                                             }}
@@ -609,7 +828,7 @@ export default function Status() {
                                                         <button
                                                             className="btn btn-sm rounded-circle border-2 border-dark fw-bold btn-action-retro d-flex align-items-center justify-content-center"
                                                             style={{
-                                                                ...tableActionBtnStyle,
+                                                                ...TABLE_ACTION_BTN_STYLE,
                                                                 backgroundColor:
                                                                     "#F96E5B",
                                                             }}
@@ -626,7 +845,7 @@ export default function Status() {
                                                         <button
                                                             className="btn btn-sm rounded-circle border-2 border-dark fw-bold btn-action-retro custom-dropdown-trigger d-flex align-items-center justify-content-center"
                                                             style={{
-                                                                ...tableActionBtnStyle,
+                                                                ...TABLE_ACTION_BTN_STYLE,
                                                                 backgroundColor:
                                                                     "#34495e",
                                                             }}
@@ -815,7 +1034,10 @@ export default function Status() {
                 type={modalType}
                 selectedStatus={selectedStatus}
                 onClose={() => setShowModal(false)}
-                onSuccess={fetchStatuses}
+                onSuccess={() => {
+                    fetchStatuses();
+                    fetchMaintenanceState();
+                }}
                 apiPrefix="/api"
             />
             <StatusViewModal
@@ -825,10 +1047,14 @@ export default function Status() {
             />
             <StatusConfirmation
                 {...confirmConfig}
+                disabled={actionLoading}
                 onCancel={() => setConfirmConfig({ show: false })}
                 onConfirm={handleConfirmAction}
             />
-            <Loading show={loading || actionLoading} message={loadingMessage} />
+            <Loading
+                show={loading || actionLoading || !maintenanceHydrated}
+                message={loadingMessage}
+            />
         </>
     );
 }

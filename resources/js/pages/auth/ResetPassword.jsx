@@ -68,19 +68,17 @@ export default function ResetPassword() {
                     role,
                     verified,
                     is_active,
+                    maintenance,
                 } = response.data;
 
                 localStorage.removeItem("token");
                 localStorage.removeItem("user");
                 sessionStorage.removeItem("token");
                 sessionStorage.removeItem("user");
-                delete axios.defaults.headers.common["Authorization"];
 
-                if (verified && is_active && newToken) {
+                if (verified && is_active && !maintenance && newToken) {
                     localStorage.setItem("token", newToken);
                     localStorage.setItem("user", JSON.stringify(user));
-                    axios.defaults.headers.common["Authorization"] =
-                        `Bearer ${newToken}`;
 
                     Toast.fire({
                         icon: "success",
@@ -110,8 +108,14 @@ export default function ResetPassword() {
                             ),
                         2000,
                     );
-                } else {
+                } else if (!is_active) {
                     navigate("/login?status=reset_inactive", { replace: true });
+                } else if (maintenance) {
+                    navigate("/login?status=reset_maintenance", {
+                        replace: true,
+                    });
+                } else {
+                    navigate("/login", { replace: true });
                 }
             }
         } catch (error) {

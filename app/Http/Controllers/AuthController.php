@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Middleware\CheckMaintenanceMode;
 use App\Models\ActivityLog;
 use App\Models\User;
 use Exception;
@@ -74,6 +75,13 @@ class AuthController extends Controller
                 ], 403);
             }
 
+            if (CheckMaintenanceMode::isEnabled() && $user->role !== 'admin') {
+                return response()->json([
+                    'message' => 'System is currently under maintenance. Only administrators can log in at this time.',
+                    'maintenance' => true,
+                ], 503);
+            }
+
             RateLimiter::clear($throttleKey);
 
             if (Hash::needsRehash($user->password)) {
@@ -137,6 +145,12 @@ class AuthController extends Controller
 
             return response()->json(['message' => 'Unable to complete logout due to a server problem. Please try again.'], 500);
         }
+    }
+
+    /** Authenticated User Profile */
+    public function me(Request $request)
+    {
+        return response()->json($request->user(), 200);
     }
 
     /** Forgot Password */
@@ -238,8 +252,9 @@ class AuthController extends Controller
                 $isVerified = $user->hasVerifiedEmail();
                 $isActive = strtolower((string) $user->status) === 'active';
                 $token = null;
+                $canAutoLogin = ! CheckMaintenanceMode::isEnabled() || $user->role === 'admin';
 
-                if ($isVerified && $isActive && in_array($user->role, ['admin', 'head', 'staff'])) {
+                if ($isVerified && $isActive && $canAutoLogin && in_array($user->role, ['admin', 'head', 'staff'])) {
                     $token = $user->createToken('auth_token')->plainTextToken;
                     $user->login_at = now();
                     $user->save();
@@ -257,6 +272,7 @@ class AuthController extends Controller
                     'role' => $user->role,
                     'verified' => $isVerified,
                     'is_active' => $isActive,
+                    'maintenance' => ! $canAutoLogin,
                     'status' => $user->status,
                     'token' => $token,
                     'user' => $user,
