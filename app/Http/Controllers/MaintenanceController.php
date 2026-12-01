@@ -158,7 +158,8 @@ class MaintenanceController extends Controller
 
     /**
      * Admin: Activate or deactivate maintenance mode on the single-row record.
-     * Activating automatically revokes all active Head & Staff Sanctum tokens.
+     * Activating requires at least one active "processing" status and
+     * automatically revokes all active Head & Staff Sanctum tokens.
      */
     public function toggleMaintenance(Request $request)
     {
@@ -182,6 +183,16 @@ class MaintenanceController extends Controller
                 if ($maintenance && (bool) $maintenance->is_enabled === $targetState) {
                     return [
                         'conflict' => true,
+                        'no_processing' => false,
+                        'maintenance' => $maintenance,
+                        'revoked_sessions' => 0,
+                    ];
+                }
+
+                if ($targetState && ! Status::query()->where('status', 'processing')->exists()) {
+                    return [
+                        'conflict' => false,
+                        'no_processing' => true,
                         'maintenance' => $maintenance,
                         'revoked_sessions' => 0,
                     ];
@@ -224,10 +235,19 @@ class MaintenanceController extends Controller
 
                 return [
                     'conflict' => false,
+                    'no_processing' => false,
                     'maintenance' => $maintenance,
                     'revoked_sessions' => $revokedSessions,
                 ];
             });
+
+            if (! empty($result['no_processing'])) {
+                return response()->json([
+                    'message' => 'Cannot activate Maintenance Mode. Please add at least one active "processing" status first.',
+                    'is_enabled' => (bool) ($result['maintenance']?->is_enabled ?? false),
+                    'active_statuses_count' => 0,
+                ], 422);
+            }
 
             CheckMaintenanceMode::syncCache(
                 (bool) $result['maintenance']->is_enabled,

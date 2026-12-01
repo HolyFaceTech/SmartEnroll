@@ -40,6 +40,8 @@ export default function Status() {
         data: null,
     });
 
+    const isTurnOnDisabled = !maintenanceEnabled && activeStatusesCount === 0;
+
     const [confirmConfig, setConfirmConfig] = useState({ show: false });
     const [selectedIds, setSelectedIds] = useState([]);
 
@@ -201,6 +203,14 @@ export default function Status() {
     const handleOpenMaintenanceConfirm = (targetState) => {
         setOpenActionId(null);
 
+        if (targetState && activeStatusesCount === 0) {
+            Toast.fire({
+                icon: "warning",
+                title: 'At least one "PROCESSING" status is required before activating Maintenance Mode.',
+            });
+            return;
+        }
+
         if (targetState) {
             setConfirmConfig({
                 show: true,
@@ -215,23 +225,15 @@ export default function Status() {
                         <div className="small text-muted mt-3 border-top border-dark pt-2">
                             Public enrollment, requests, Head, and Staff portals
                             will be temporarily locked.
-                            {activeStatusesCount === 0 ? (
-                                <span className="d-block text-danger fw-bold mt-2">
-                                    Note: No active &quot;PROCESSING&quot;
-                                    statuses found. Clients will only see the
-                                    &quot;Please wait&quot; advisory message.
-                                </span>
-                            ) : (
-                                <span className="d-block text-dark fw-bold mt-2">
-                                    Active processing updates to display:{" "}
-                                    {activeStatusesCount}
-                                </span>
-                            )}
+                            <span className="d-block text-dark fw-bold mt-2">
+                                Active processing updates to display:{" "}
+                                {activeStatusesCount}
+                            </span>
                         </div>
                     </>
                 ),
                 confirmText: "YES, TURN ON",
-                confirmColor: "#F96E5B",
+                confirmColor: "#F4D03F",
                 iconClass: "bi-cone-striped",
             });
         } else {
@@ -252,7 +254,7 @@ export default function Status() {
                     </>
                 ),
                 confirmText: "YES, TURN OFF",
-                confirmColor: "#55efc4",
+                confirmColor: "var(--color-secondary)",
                 iconClass: "bi-unlock-fill",
             });
         }
@@ -397,6 +399,15 @@ export default function Status() {
                     icon: "info",
                     title: serverMsg || "Maintenance state is already updated.",
                 });
+                await fetchMaintenanceState();
+            } else if (type === "toggle_maintenance" && status === 422) {
+                Toast.fire({
+                    icon: "warning",
+                    title:
+                        serverMsg ||
+                        'At least one active "PROCESSING" status is required.',
+                });
+                await fetchMaintenanceState();
             } else if (status === 422 && error.response?.data?.errors) {
                 const firstErr = Object.values(
                     error.response.data.errors,
@@ -472,7 +483,7 @@ export default function Status() {
                             </h2>
                             {maintenanceHydrated && (
                                 <span
-                                    className={`badge rounded-0 border border-2 border-dark font-monospace px-2 py-1 d-inline-flex align-items-center gap-1 ${
+                                    className={`badge rounded-0 border border-dark btn-action-retro font-monospace px-2 py-1 d-inline-flex align-items-center gap-1 ${
                                         maintenanceEnabled
                                             ? "bg-danger text-white"
                                             : "bg-success text-white"
@@ -514,37 +525,52 @@ export default function Status() {
                         )}
 
                         {maintenanceHydrated && (
-                            <button
-                                className="btn btn-press-retro border-2 border-dark fw-bold px-4 py-2 d-flex align-items-center justify-content-center gap-2 font-monospace"
-                                style={{
-                                    backgroundColor: maintenanceEnabled
-                                        ? "#55efc4"
-                                        : "#F4D03F",
-                                    color: "#000",
-                                }}
-                                onClick={() =>
-                                    handleOpenMaintenanceConfirm(
-                                        !maintenanceEnabled,
-                                    )
-                                }
-                                disabled={actionLoading}
+                            <span
                                 title={
                                     maintenanceEnabled
                                         ? "Deactivate Maintenance Mode"
-                                        : "Activate Maintenance Mode"
+                                        : isTurnOnDisabled
+                                          ? 'Requires at least one "PROCESSING" status to turn on'
+                                          : "Activate Maintenance Mode"
                                 }
+                                style={{
+                                    cursor: isTurnOnDisabled
+                                        ? "not-allowed"
+                                        : "pointer",
+                                }}
                             >
-                                <i
-                                    className={`bi ${
-                                        maintenanceEnabled
-                                            ? "bi-unlock-fill"
-                                            : "bi-cone-striped"
-                                    }`}
-                                ></i>
-                                {maintenanceEnabled
-                                    ? "TURN OFF MAINTENANCE"
-                                    : "TURN ON MAINTENANCE"}
-                            </button>
+                                <button
+                                    className="btn btn-press-retro border-2 border-dark fw-bold px-4 py-2 d-flex align-items-center justify-content-center gap-2 font-monospace"
+                                    style={{
+                                        backgroundColor: maintenanceEnabled
+                                            ? "var(--color-secondary)"
+                                            : isTurnOnDisabled
+                                              ? "#dcdde1"
+                                              : "#F4D03F",
+                                        color: isTurnOnDisabled
+                                            ? "#636e72"
+                                            : "#000",
+                                        opacity: isTurnOnDisabled ? 0.75 : 1,
+                                    }}
+                                    onClick={() =>
+                                        handleOpenMaintenanceConfirm(
+                                            !maintenanceEnabled,
+                                        )
+                                    }
+                                    disabled={actionLoading || isTurnOnDisabled}
+                                >
+                                    <i
+                                        className={`bi ${
+                                            maintenanceEnabled
+                                                ? "bi-unlock-fill"
+                                                : "bi-cone-striped"
+                                        }`}
+                                    ></i>
+                                    {maintenanceEnabled
+                                        ? "TURN OFF MAINTENANCE"
+                                        : "TURN ON MAINTENANCE"}
+                                </button>
+                            </span>
                         )}
 
                         <button

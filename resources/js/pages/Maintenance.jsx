@@ -255,7 +255,7 @@ export default function Maintenance() {
                                     SMARTENROLL
                                 </h1>
                                 <span
-                                    className="badge bg-warning text-dark border border-2 border-dark rounded-0 font-monospace"
+                                    className="badge bg-warning text-dark border border-2 border-dark rounded-0 font-monospace btn-action-retro"
                                     style={{ letterSpacing: "1px" }}
                                 >
                                     SYSTEM MAINTENANCE
@@ -280,7 +280,8 @@ export default function Maintenance() {
                         />
 
                         <p className="mt-4 mb-0 font-monospace small text-white opacity-75">
-                            &copy; {new Date().getFullYear()} SmartEnroll System
+                            &copy; {new Date().getFullYear()} SmartEnroll.v2
+                            System
                         </p>
                     </div>
 
@@ -316,7 +317,7 @@ export default function Maintenance() {
                                 </div>
 
                                 {totalCount > 0 && (
-                                    <span className="badge bg-dark text-warning border border-dark rounded-0 font-monospace px-3 py-2">
+                                    <span className="badge bg-dark text-warning border border-dark rounded-0 font-monospace px-3 py-2 btn-action-retro">
                                         {Math.min(activeIndex, totalCount)} /{" "}
                                         {totalCount} DONE
                                     </span>
@@ -407,7 +408,7 @@ export default function Maintenance() {
                                                     </div>
 
                                                     <span
-                                                        className={`badge rounded-0 border border-dark font-monospace ${
+                                                        className={`badge rounded-0 border border-dark font-monospace btn-action-retro ${
                                                             isDone
                                                                 ? "bg-success text-white"
                                                                 : isCurrent
@@ -461,44 +462,72 @@ export default function Maintenance() {
                             )}
 
                             {pagination.last_page > 1 && (
-                                <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 pt-3 border-top border-2 border-dark mb-3">
+                                <div
+                                    className="py-3 d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2"
+                                    style={{ borderTop: "2px solid black" }}
+                                >
                                     <small className="text-muted font-monospace">
-                                        Showing <strong>{fromItem}</strong> to{" "}
-                                        <strong>{toItem}</strong> of{" "}
+                                        Showing{" "}
+                                        <strong>
+                                            {totalCount > 0 ? fromItem : 0}
+                                        </strong>{" "}
+                                        to <strong>{toItem}</strong> of{" "}
                                         <strong>{totalCount}</strong> updates
                                     </small>
 
-                                    <div className="d-flex align-items-center gap-1">
-                                        <button
-                                            type="button"
-                                            onClick={handlePrevPage}
-                                            disabled={
-                                                currentPage <= 1 ||
-                                                isPageLoading
-                                            }
-                                            className="btn btn-sm border-2 border-dark rounded-0 fw-bold font-monospace bg-white text-dark px-3"
-                                        >
-                                            &laquo; PREV
-                                        </button>
-
-                                        <span className="badge bg-warning text-dark border border-2 border-dark rounded-0 font-monospace px-3 py-2">
-                                            PAGE {pagination.current_page} OF{" "}
-                                            {pagination.last_page}
-                                        </span>
-
-                                        <button
-                                            type="button"
-                                            onClick={handleNextPage}
-                                            disabled={
-                                                currentPage >=
-                                                    pagination.last_page ||
-                                                isPageLoading
-                                            }
-                                            className="btn btn-sm border-2 border-dark rounded-0 fw-bold font-monospace bg-white text-dark px-3"
-                                        >
-                                            NEXT &raquo;
-                                        </button>
-                                    </div>
+                                    <nav>
+                                        <ul className="pagination pagination-sm mb-0">
+                                            <li
+                                                className={`page-item ${
+                                                    currentPage <= 1 ||
+                                                    isPageLoading
+                                                        ? "disabled"
+                                                        : ""
+                                                }`}
+                                            >
+                                                <button
+                                                    type="button"
+                                                    className="page-link border-2 border-dark text-dark fw-bold rounded-0 me-1"
+                                                    onClick={handlePrevPage}
+                                                    disabled={
+                                                        currentPage <= 1 ||
+                                                        isPageLoading
+                                                    }
+                                                >
+                                                    &laquo; PREV
+                                                </button>
+                                            </li>
+                                            <li className="page-item disabled">
+                                                <span className="page-link border-2 border-dark text-dark fw-bold rounded-0 mx-1 bg-warning">
+                                                    PAGE{" "}
+                                                    {pagination.current_page} OF{" "}
+                                                    {pagination.last_page || 1}
+                                                </span>
+                                            </li>
+                                            <li
+                                                className={`page-item ${
+                                                    currentPage >=
+                                                        pagination.last_page ||
+                                                    isPageLoading
+                                                        ? "disabled"
+                                                        : ""
+                                                }`}
+                                            >
+                                                <button
+                                                    type="button"
+                                                    className="page-link border-2 border-dark text-dark fw-bold rounded-0 ms-1"
+                                                    onClick={handleNextPage}
+                                                    disabled={
+                                                        currentPage >=
+                                                            pagination.last_page ||
+                                                        isPageLoading
+                                                    }
+                                                >
+                                                    NEXT &raquo;
+                                                </button>
+                                            </li>
+                                        </ul>
+                                    </nav>
                                 </div>
                             )}
 
