@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import axios from "axios";
-import Toast from "../utils/toast";
-import Loading from "../utils/Loading";
+import Toast from "../../utils/toast";
+import Loading from "../../utils/Loading";
 
 const PAGE_SIZE = 3;
 const DURATION_PER_STATUS_MS = 60 * 60 * 1000;

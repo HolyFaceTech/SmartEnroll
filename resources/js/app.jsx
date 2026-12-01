@@ -12,9 +12,9 @@ const AdminLayout = lazy(() => import("./layouts/AdminLayout"));
 const HeadLayout = lazy(() => import("./layouts/HeadLayout"));
 const StaffLayout = lazy(() => import("./layouts/StaffLayout"));
 
-// Public Pages
+// Public
 const Home = lazy(() => import("./pages/public/Home"));
-const Maintenance = lazy(() => import("./pages/Maintenance"));
+const Maintenance = lazy(() => import("./pages/public/Maintenance"));
 
 // Authentications
 const Login = lazy(() => import("./pages/auth/Login"));
