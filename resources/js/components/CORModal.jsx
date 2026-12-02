@@ -222,6 +222,18 @@ export default function CORModal({
 
         if (formRef.current && !formRef.current.reportValidity()) return;
 
+        if (
+            isGrade12ThirdTerm &&
+            formData.category === "Pursuing Higher Education" &&
+            !formData.course.trim()
+        ) {
+            Toast.fire({
+                icon: "warning",
+                title: "Please enter the course to be taken.",
+            });
+            return;
+        }
+
         setConfirmConfig({
             show: true,
             title: "PRINT OFFICIAL COR?",
@@ -246,7 +258,11 @@ export default function CORModal({
                 {
                     ...formData,
                     category: isGrade12ThirdTerm ? formData.category : "",
-                    course: isGrade12ThirdTerm ? formData.course : "",
+                    course:
+                        isGrade12ThirdTerm &&
+                        formData.category === "Pursuing Higher Education"
+                            ? formData.course.trim()
+                            : "",
                     total_fees: calculateTotalFees(),
                     printed_by: "Admin",
                 },
@@ -938,6 +954,9 @@ export default function CORModal({
                                             <div className="card-header border-bottom border-dark bg-white fw-bold font-monospace">
                                                 <i className="bi bi-ui-checks me-2"></i>{" "}
                                                 CATEGORY / FUTURE TRACK
+                                                <span className="text-danger ms-1">
+                                                    *
+                                                </span>
                                             </div>
                                             <div className="card-body bg-white">
                                                 <div className="d-flex flex-wrap gap-4">
@@ -960,14 +979,27 @@ export default function CORModal({
                                                                 }
                                                                 onChange={() =>
                                                                     setFormData(
-                                                                        {
-                                                                            ...formData,
+                                                                        (
+                                                                            prev,
+                                                                        ) => ({
+                                                                            ...prev,
                                                                             category:
                                                                                 cat,
-                                                                        },
+                                                                            course:
+                                                                                cat ===
+                                                                                "Pursuing Higher Education"
+                                                                                    ? prev.course
+                                                                                    : "",
+                                                                        }),
                                                                     )
                                                                 }
                                                                 id={`cat-${cat.replace(/\s+/g, "-")}`}
+                                                                disabled={
+                                                                    submitting
+                                                                }
+                                                                required={
+                                                                    !formData.category
+                                                                }
                                                             />
                                                             <label
                                                                 className="form-check-label fw-bold font-monospace small"
@@ -983,6 +1015,9 @@ export default function CORModal({
                                                     <div className="mt-3">
                                                         <label className="form-label small fw-bold font-monospace">
                                                             COURSE TO BE TAKEN:
+                                                            <span className="text-danger ms-1">
+                                                                *
+                                                            </span>
                                                         </label>
                                                         <input
                                                             type="text"
@@ -999,6 +1034,10 @@ export default function CORModal({
                                                                 })
                                                             }
                                                             placeholder="Enter Course here"
+                                                            disabled={
+                                                                submitting
+                                                            }
+                                                            required
                                                         />
                                                     </div>
                                                 )}

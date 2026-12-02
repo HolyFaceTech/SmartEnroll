@@ -153,7 +153,7 @@ export default function TermsModal({ show, handleClose }) {
                     <button
                         className={`btn w-100 fw-bold py-3 border-2 border-dark ${
                             isAgreed
-                                ? "btn-success text-dark btn-retro-effect"
+                                ? "btn-success text-white btn-retro-effect"
                                 : "btn-light text-muted"
                         }`}
                         style={{

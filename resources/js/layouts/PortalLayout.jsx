@@ -380,7 +380,7 @@ export default function PortalLayout({
                                 className="d-block fw-bold font-monospace text-uppercase mt-1"
                                 style={{
                                     fontSize: "0.72rem",
-                                    letterSpacing: "1.8px",
+                                    letterSpacing: "3px",
                                     color: "#F4D03F",
                                     textShadow: "1px 1px 0 #000",
                                 }}

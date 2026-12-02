@@ -255,8 +255,12 @@ export default function Maintenance() {
                                     SMARTENROLL
                                 </h1>
                                 <span
-                                    className="badge bg-warning text-dark border border-2 border-dark rounded-0 font-monospace btn-action-retro"
-                                    style={{ letterSpacing: "1px" }}
+                                    className="opacity-100 fw-normal lh-1"
+                                    style={{
+                                        fontSize: "1.20rem",
+                                        letterSpacing: "2.3px",
+                                        color: "#F4D03F",
+                                    }}
                                 >
                                     SYSTEM MAINTENANCE
                                 </span>

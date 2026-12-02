@@ -199,34 +199,43 @@ export default function PublicLayout() {
                 <div className="container py-2">
                     <a
                         href="#home"
-                        className="navbar-brand d-flex align-items-center gap-3 text-decoration-none"
+                        className="navbar-brand d-flex align-items-center gap-3 text-decoration-none py-0"
                     >
                         <div
-                            className="bg-white p-1 border border-2 border-dark rounded-circle d-flex align-items-center justify-content-center shadow-sm"
-                            style={{ width: "50px", height: "50px" }}
+                            className="bg-white p-1 border border-2 border-dark rounded-circle flex-shrink-0 d-flex align-items-center justify-content-center overflow-hidden"
+                            style={{
+                                width: "46px",
+                                height: "46px",
+                                boxShadow: "2px 2px 0 #000",
+                            }}
                         >
                             <img
                                 src="/images/logo.png"
                                 alt="Logo"
-                                style={{ width: "100%", height: "auto" }}
+                                className="w-100 h-100"
+                                style={{ objectFit: "contain" }}
                             />
                         </div>
-                        <div className="d-flex flex-column justify-content-center">
+                        <div
+                            className="d-flex flex-column justify-content-center"
+                            style={{ gap: "4px", marginTop: "2px" }}
+                        >
                             <span
-                                className="fw-black text-uppercase lh-1 text-white"
+                                className="fw-900 text-uppercase lh-1 text-white"
                                 style={{
                                     fontSize: "1.35rem",
                                     letterSpacing: "1px",
-                                    textShadow: "1px 1px 3px rgba(0,0,0,0.3)",
+                                    textShadow: "3px 3px 0 #000",
                                 }}
                             >
                                 SmartEnroll
                             </span>
                             <span
-                                className="text-white opacity-75 fw-normal"
+                                className="opacity-100 fw-normal lh-1"
                                 style={{
                                     fontSize: "0.7rem",
-                                    letterSpacing: "3px",
+                                    letterSpacing: "2.3px",
+                                    color: "#F4D03F",
                                 }}
                             >
                                 ENROLLMENT PORTAL

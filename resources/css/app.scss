@@ -503,3 +503,201 @@ border: none;
     color: var(--color-secondary) !important;
     background-color: rgba(13, 110, 253, 0.05) !important;
 }
+
+/* custom retro toast */
+.retro-toast-container {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    pointer-events: none;
+    max-width: 360px;
+    width: calc(100vw - 32px);
+}
+
+.retro-toast {
+    --toast-accent: var(--color-primary);
+    --toast-header-text: #ffffff;
+    --toast-icon-slim: var(--color-primary);
+
+    pointer-events: auto;
+    position: relative;
+    background-color: var(--color-bg);
+    color: var(--color-dark);
+    border: var(--retro-border);
+    box-shadow: var(--retro-shadow);
+    border-radius: var(--retro-radius);
+    font-family: 'Courier New', Courier, monospace;
+    overflow: hidden;
+    animation: retroToastIn 0.22s cubic-bezier(0.21, 1.02, 0.73, 1);
+
+    &.is-exiting {
+        animation: retroToastOut 0.18s ease forwards;
+    }
+
+    /* Variant Colors */
+    &--success {
+        --toast-accent: #00b894;
+        --toast-header-text: #000000;
+        --toast-icon-slim: #008f72;
+    }
+
+    &--error {
+        --toast-accent: var(--color-danger); /* #F96E5B */
+        --toast-header-text: #ffffff;
+        --toast-icon-slim: #d63031;
+    }
+
+    &--warning {
+        --toast-accent: #F4D03F;
+        --toast-header-text: #000000;
+        --toast-icon-slim: #b7791f;
+    }
+
+    &--info {
+        --toast-accent: var(--color-primary); /* #3F9AAE */
+        --toast-header-text: #ffffff;
+        --toast-icon-slim: #2c7a8c;
+    }
+
+    /* OPTION 1: WINDOW STYLE */
+    &__header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 5px 10px 5px 12px;
+        background-color: var(--toast-accent);
+        color: var(--toast-header-text);
+        border-bottom: 2px solid #000000;
+    }
+
+    &__badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 0.72rem;
+        font-weight: 900;
+        letter-spacing: 0.08em;
+        line-height: 1;
+
+        i {
+            font-size: 0.85rem;
+        }
+    }
+
+    &__body {
+        padding: 11px 14px 13px;
+    }
+
+    /* OPTION 2: SLIM STYLE */
+    &__slim-row {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        padding: 11px 12px 13px 14px;
+    }
+
+    &__slim-icon {
+        flex-shrink: 0;
+        font-size: 1.3rem;
+        line-height: 1;
+        color: var(--toast-icon-slim);
+    }
+
+    &__content {
+        flex: 1;
+        min-width: 0;
+    }
+
+    /* Shared Typography & Controls */
+    &__title {
+        font-size: 0.85rem;
+        font-weight: 700;
+        line-height: 1.38;
+        margin: 0;
+        color: #111111;
+        word-break: break-word;
+    }
+
+    &__text {
+        font-size: 0.78rem;
+        font-weight: 600;
+        line-height: 1.35;
+        margin: 3px 0 0;
+        color: #444444;
+        word-break: break-word;
+    }
+
+    &__close {
+        flex-shrink: 0;
+        width: 22px;
+        height: 22px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: transparent;
+        border: none;
+        border-radius: 4px;
+        color: inherit;
+        font-size: 0.75rem;
+        cursor: pointer;
+        padding: 0;
+        opacity: 0.75;
+        transition: opacity 0.15s ease, background-color 0.15s ease;
+
+        &:hover {
+            opacity: 1;
+            background-color: rgba(0, 0, 0, 0.12);
+        }
+    }
+
+    /* Progress Bar */
+    &__progress-track {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 3px;
+        background-color: rgba(0, 0, 0, 0.08);
+    }
+
+    &__progress-bar {
+        height: 100%;
+        width: 100%;
+        background-color: var(--toast-accent);
+        transform-origin: left;
+        animation-name: retroToastShrink;
+        animation-timing-function: linear;
+        animation-fill-mode: forwards;
+    }
+}
+
+@keyframes retroToastIn {
+    from {
+        opacity: 0;
+        transform: translateY(-10px) scale(0.98);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes retroToastOut {
+    from {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+    to {
+        opacity: 0;
+        transform: translateX(24px);
+    }
+}
+
+@keyframes retroToastShrink {
+    from { transform: scaleX(1); }
+    to { transform: scaleX(0); }
+}

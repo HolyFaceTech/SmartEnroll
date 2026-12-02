@@ -567,8 +567,8 @@ export default function Status() {
                                         }`}
                                     ></i>
                                     {maintenanceEnabled
-                                        ? "TURN OFF MAINTENANCE"
-                                        : "TURN ON MAINTENANCE"}
+                                        ? "OFF MAINTENANCE"
+                                        : "ON MAINTENANCE"}
                                 </button>
                             </span>
                         )}

@@ -81,6 +81,16 @@ class CORController extends Controller
         try {
             $this->checkAccess(Auth::user());
 
+            $isGrade12ThirdTerm = str_contains((string) $request->input('info.grade_level', ''), '12')
+            && str_contains(strtolower((string) $request->input('info.term', '')), '3');
+
+            if ($isGrade12ThirdTerm) {
+                $request->validate([
+                    'category' => 'required|in:Pursuing Higher Education,Pursuing Advance TVL,Work or Employment,Start a Business',
+                    'course' => 'required_if:category,Pursuing Higher Education|nullable|string|max:255',
+                ]);
+            }
+
             $tempId = Str::random(40);
             Cache::put('cor_data_'.$tempId, $request->all(), now()->addMinutes(5));
 

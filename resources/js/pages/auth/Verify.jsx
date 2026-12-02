@@ -1,13 +1,16 @@
 import React, { useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import axios from "axios";
+import TermsModal from "../../components/TermsModal";
+import AuthHelpModal from "../../components/AuthHelpModal";
 import Toast from "../../utils/toast";
 import Loading from "../../utils/Loading";
 
 export default function Verify() {
     const [searchParams] = useSearchParams();
-    const navigate = useNavigate();
     const email = searchParams.get("email") || "";
+    const [showTerms, setShowTerms] = useState(false);
+    const [showHelp, setShowHelp] = useState(false);
     const [isResending, setIsResending] = useState(false);
 
     const handleResend = async () => {
@@ -42,8 +45,17 @@ export default function Verify() {
                 className="auth-form-container card-retro p-4 bg-white fade-in w-100"
                 style={{ maxWidth: "450px" }}
             >
-                <div className="text-center py-4">
-                    <div className="mb-4 text-warning">
+                <div className="mb-2">
+                    <Link
+                        to="/login"
+                        className="btn btn-sm btn-outline-dark rounded-0 font-monospace fw-bold"
+                    >
+                        <i className="bi bi-arrow-left"></i> Back to Login
+                    </Link>
+                </div>
+
+                <div className="text-center py-3">
+                    <div className="mb-3 text-warning">
                         <i
                             className="bi bi-envelope-exclamation-fill"
                             style={{ fontSize: "4rem" }}
@@ -63,24 +75,62 @@ export default function Verify() {
                     </p>
 
                     <button
+                        type="button"
                         onClick={handleResend}
-                        className="btn btn-retro btn-press-retro border-2 border-dark fw-bold w-100 py-3 mb-3 font-monospace"
+                        className="btn btn-retro btn-press-retro border-2 border-dark fw-bold w-100 py-3 font-monospace"
                         disabled={isResending}
                     >
                         RESEND VERIFICATION LINK
                     </button>
-
-                    <button
-                        onClick={() => navigate("/login")}
-                        className="btn btn-link text-dark fw-bold text-decoration-none font-monospace"
-                    >
-                        <i className="bi bi-arrow-left"></i> Back to Login
-                    </button>
                 </div>
 
-                <p className="text-center small text-muted font-monospace">
-                    © {new Date().getFullYear()} SmartEnroll.v2 System
-                </p>
+                <div className="d-flex justify-content-between align-items-center mt-4 font-monospace">
+                    <p className="small text-muted mb-0">
+                        © {new Date().getFullYear()} SmartEnroll.v2 System
+                    </p>
+                    <div className="d-flex align-items-center gap-2">
+                        <button
+                            type="button"
+                            className="btn btn-link text-dark text-decoration-none p-0 d-flex align-items-center"
+                            onClick={() => setShowTerms(true)}
+                            disabled={isResending}
+                            title="Terms & Policy"
+                            aria-label="Terms & Policy"
+                        >
+                            <i
+                                className="bi bi-shield-lock-fill fs-6"
+                                style={{
+                                    color: "#F4D03F",
+                                    textShadow: "1px 1px 0 #000",
+                                }}
+                            ></i>
+                        </button>
+                        <button
+                            type="button"
+                            className="btn btn-link text-primary text-decoration-none p-0 d-flex align-items-center"
+                            onClick={() => setShowHelp(true)}
+                            disabled={isResending}
+                            title="Help"
+                            aria-label="Help"
+                        >
+                            <i
+                                className="bi bi-question-circle-fill fs-6"
+                                style={{
+                                    textShadow: "1px 1px 0 #000",
+                                }}
+                            ></i>
+                        </button>
+                    </div>
+                </div>
+
+                <TermsModal
+                    show={showTerms}
+                    handleClose={() => setShowTerms(false)}
+                />
+                <AuthHelpModal
+                    show={showHelp}
+                    onClose={() => setShowHelp(false)}
+                />
             </div>
         </>
     );

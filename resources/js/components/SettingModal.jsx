@@ -24,6 +24,10 @@ export default function SettingModal({
     const [confirmConfig, setConfirmConfig] = useState({ show: false });
 
     useEffect(() => {
+        if (show) {
+            setConfirmConfig({ show: false });
+        }
+
         if (type === "edit" && currentSettings) {
             setFormData({
                 start_date: currentSettings.start_date
@@ -58,6 +62,23 @@ export default function SettingModal({
 
     const handleFormSubmit = (e) => {
         e.preventDefault();
+
+        if (!formData.start_date || !formData.end_date) {
+            Toast.fire({
+                icon: "warning",
+                title: "Please select both start date and end date.",
+            });
+            return;
+        }
+
+        if (formData.end_date < formData.start_date) {
+            Toast.fire({
+                icon: "warning",
+                title: "End date must be the same as or later than the start date.",
+            });
+            return;
+        }
+
         const actionName = type === "create" ? "CREATE" : "UPDATE";
         const btnColor = type === "create" ? "#3F9AAE" : "#F4D03F";
         const icon =
@@ -176,6 +197,7 @@ export default function SettingModal({
                                 type="button"
                                 className={`btn-close ${!isUpdate ? "btn-close-white" : ""}`}
                                 onClick={handleSafeClose}
+                                disabled={isLoading}
                             ></button>
                         </div>
 
@@ -202,6 +224,10 @@ export default function SettingModal({
                                                     className="form-control border-dark font-monospace"
                                                     value={formData.start_date}
                                                     onChange={handleChange}
+                                                    max={
+                                                        formData.end_date ||
+                                                        undefined
+                                                    }
                                                     required
                                                     disabled={isLoading}
                                                 />
@@ -221,6 +247,10 @@ export default function SettingModal({
                                                     className="form-control border-dark font-monospace"
                                                     value={formData.end_date}
                                                     onChange={handleChange}
+                                                    min={
+                                                        formData.start_date ||
+                                                        undefined
+                                                    }
                                                     required
                                                     disabled={isLoading}
                                                 />

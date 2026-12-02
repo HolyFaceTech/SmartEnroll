@@ -30,7 +30,7 @@ export default function AuthLayout() {
             bg: "#3F9AAE",
             title: "VERIFICATION",
             subtitle: "Secure your access.",
-            img: "/images/login.svg",
+            img: "/images/verify.svg",
         };
     }
 
@@ -42,6 +42,11 @@ export default function AuthLayout() {
                     style={{
                         backgroundColor: leftConfig.bg,
                         transition: "background-color 0.5s ease",
+                        backgroundImage: `
+                                linear-gradient(to right, rgba(0,0,0,0.06) 1px, transparent 1px),
+                                linear-gradient(to bottom, rgba(0,0,0,0.06) 1px, transparent 1px)
+                            `,
+                        backgroundSize: "20px 20px",
                     }}
                 >
                     <h1
@@ -58,7 +63,10 @@ export default function AuthLayout() {
                         alt="Illustration"
                         className="img-fluid fade-in"
                         style={{
-                            maxWidth: "80%",
+                            maxWidth: "78%",
+                            maxHeight: "340px",
+                            width: "auto",
+                            objectFit: "contain",
                             filter: "drop-shadow(4px 4px 0 #000)",
                         }}
                     />
@@ -66,7 +74,14 @@ export default function AuthLayout() {
 
                 <div
                     className="col-12 col-md-6 d-flex justify-content-center align-items-center p-4"
-                    style={{ backgroundColor: "var(--color-bg)" }}
+                    style={{
+                        backgroundColor: "var(--color-bg)",
+                        backgroundImage: `
+                                linear-gradient(to right, rgba(0,0,0,0.06) 1px, transparent 1px),
+                                linear-gradient(to bottom, rgba(0,0,0,0.06) 1px, transparent 1px)
+                            `,
+                        backgroundSize: "20px 20px",
+                    }}
                 >
                     <Outlet />
                 </div>

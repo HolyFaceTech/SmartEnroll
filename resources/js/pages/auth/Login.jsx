@@ -201,24 +201,36 @@ export default function Login() {
                 className="auth-form-container card-retro p-4 bg-white fade-in w-100"
                 style={{ maxWidth: "450px" }}
             >
-                <div className="text-center mb-4 d-md-none">
-                    <img src="/images/logo.png" alt="Logo" width="60" />
-                </div>
-
                 <div className="mb-4">
-                    <img
-                        src="/images/logo.png"
-                        alt="Logo"
-                        width="50"
-                        className="d-none d-md-inline-block me-2 mb-2"
-                    />
-                    <h2
-                        className="fw-bold d-inline-block align-middle font-monospace"
-                        style={{ color: "#F96E5B" }}
-                    >
-                        Sign In
-                    </h2>
-                    <p className="text-muted small font-monospace">
+                    <div className="d-flex align-items-center gap-3 mb-2">
+                        <div
+                            className="bg-white p-1 border border-2 border-dark rounded-circle flex-shrink-0 d-flex align-items-center justify-content-center overflow-hidden"
+                            style={{
+                                width: "46px",
+                                height: "46px",
+                                boxShadow: "2px 2px 0 #000",
+                            }}
+                        >
+                            <img
+                                src="/images/logo.png"
+                                alt="Logo"
+                                className="w-100 h-100"
+                                style={{ objectFit: "contain" }}
+                            />
+                        </div>
+                        <h2
+                            className="fw-900 text-uppercase lh-1 font-monospace mb-0"
+                            style={{
+                                color: "#F96E5B",
+                                fontSize: "1.60rem",
+                                letterSpacing: "1px",
+                                textShadow: "2px 2px 0 #000",
+                            }}
+                        >
+                            Sign In
+                        </h2>
+                    </div>
+                    <p className="text-muted small font-monospace mb-0">
                         Please enter your credentials to access your account.
                     </p>
                 </div>
@@ -309,34 +321,50 @@ export default function Login() {
 
                     <button
                         type="submit"
-                        className="btn btn-retro btn-press-retro border-2 border-dark fw-bold w-100 py-3 mb-3 font-monospace"
+                        className="btn btn-retro btn-press-retro border-2 border-dark fw-bold w-100 py-3 font-monospace"
                         disabled={isLoading}
                     >
                         ACCESS PORTAL
                     </button>
                 </form>
 
-                <div className="text-center mt-3 d-flex flex-column align-items-center gap-2 font-monospace">
-                    <div className="d-flex gap-3">
-                        <button
-                            className="btn btn-link text-dark text-decoration-none small fw-bold p-0"
-                            onClick={() => setShowTerms(true)}
-                            disabled={isLoading}
-                        >
-                            <i className="bi bi-file-earmark-text-fill"></i>{" "}
-                            Terms & Policy
-                        </button>
-                        <button
-                            className="btn btn-link text-primary text-decoration-none small fw-black p-0 d-flex align-items-center gap-1"
-                            onClick={() => setShowHelp(true)}
-                            disabled={isLoading}
-                        >
-                            <i className="bi bi-question-circle-fill"></i>
-                        </button>
-                    </div>
-                    <p className="small text-muted mt-1 mb-0">
+                <div className="d-flex justify-content-between align-items-center mt-4 font-monospace">
+                    <p className="small text-muted mb-0">
                         © {new Date().getFullYear()} SmartEnroll.v2 System
                     </p>
+                    <div className="d-flex align-items-center gap-2">
+                        <button
+                            type="button"
+                            className="btn btn-link text-dark text-decoration-none p-0 d-flex align-items-center"
+                            onClick={() => setShowTerms(true)}
+                            disabled={isLoading}
+                            title="Terms & Policy"
+                            aria-label="Terms & Policy"
+                        >
+                            <i
+                                className="bi bi-shield-lock-fill fs-6"
+                                style={{
+                                    color: "#F4D03F",
+                                    textShadow: "1px 1px 0 #000",
+                                }}
+                            ></i>
+                        </button>
+                        <button
+                            type="button"
+                            className="btn btn-link text-primary text-decoration-none p-0 d-flex align-items-center"
+                            onClick={() => setShowHelp(true)}
+                            disabled={isLoading}
+                            title="Help"
+                            aria-label="Help"
+                        >
+                            <i
+                                className="bi bi-question-circle-fill fs-6"
+                                style={{
+                                    textShadow: "1px 1px 0 #000",
+                                }}
+                            ></i>
+                        </button>
+                    </div>
                 </div>
 
                 <TermsModal
