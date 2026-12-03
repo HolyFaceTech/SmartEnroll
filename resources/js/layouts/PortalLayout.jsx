@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { Link, Outlet, useNavigate, useLocation } from "react-router-dom";
 import axios from "axios";
 import Toast from "../utils/toast";
+import Loading from "../utils/Loading";
 import TermsModal from "../components/TermsModal";
 
 function SidebarToggleIcon({ isOpen, size = 14 }) {
@@ -241,6 +242,7 @@ export default function PortalLayout({
 
     const handleLogout = async () => {
         if (isLoggingOut) return;
+        setIsDropdownOpen(false);
         setIsLoggingOut(true);
 
         try {
@@ -653,7 +655,7 @@ export default function PortalLayout({
                                 className="btn btn-danger btn-sm btn-press-retro w-100 py-2 d-flex align-items-center justify-content-center gap-2 fw-bold font-monospace border border-2 border-dark"
                             >
                                 <i className="bi bi-box-arrow-right"></i>
-                                {isLoggingOut ? "SIGNING OUT..." : "SIGN OUT"}
+                                SIGN OUT
                             </button>
                         </div>
                     )}
@@ -793,6 +795,8 @@ export default function PortalLayout({
                     </div>
                 </footer>
             </div>
+
+            <Loading show={isLoggingOut} message="SIGNING OUT..." />
 
             <TermsModal
                 show={showTerms}
