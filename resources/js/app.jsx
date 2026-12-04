@@ -42,11 +42,10 @@ const HeadStaffRequests = lazy(() => import("./pages/head_staff/Requests"));
 const AllUsersKeeps = lazy(() => import("./pages/all_users/Keeps"));
 const AllUsersRecycleBin = lazy(() => import("./pages/all_users/RecycleBin"));
 const AllUsersActivityLog = lazy(() => import("./pages/all_users/ActivityLog"));
+const AllUsersReports = lazy(() => import("./pages/all_users/Reports"));
 
 // Not Done for Updates
-const Reports = lazy(() => import("./pages/admin/Reports"));
-const StaffDashboard = lazy(() => import("./pages/staff/Dashboard"));
-const StaffReports = lazy(() => import("./pages/staff/Reports"));
+// const StaffDashboard = lazy(() => import("./pages/staff/Dashboard"));
 
 // Safe Auth Storage Reader
 const getStoredAuth = () => {
@@ -229,7 +228,9 @@ function App() {
                             />
                             <Route
                                 path="reports"
-                                element={<Reports title="System Reports" />}
+                                element={
+                                    <AllUsersReports title="System Reports" />
+                                }
                             />
                             <Route
                                 path="backup"
@@ -332,7 +333,9 @@ function App() {
                             />
                             <Route
                                 path="reports"
-                                element={<Placeholder title="System Reports" />}
+                                element={
+                                    <AllUsersReports title="System Reports" />
+                                }
                             />
                             <Route
                                 path="settings"
@@ -367,10 +370,7 @@ function App() {
                                     <Navigate to="/staff/dashboard" replace />
                                 }
                             />
-                            <Route
-                                path="dashboard"
-                                element={<StaffDashboard />}
-                            />
+                            <Route path="dashboard" element={<Placeholder />} />
                             <Route
                                 path="students"
                                 element={
@@ -410,7 +410,7 @@ function App() {
                             <Route
                                 path="reports"
                                 element={
-                                    <StaffReports title="System Reports" />
+                                    <AllUsersReports title="System Reports" />
                                 }
                             />
                             <Route

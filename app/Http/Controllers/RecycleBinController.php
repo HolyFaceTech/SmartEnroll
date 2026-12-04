@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\ActivityLog;
-use App\Models\Maintenance;
 use App\Models\Request as SystemRequest;
 use App\Models\Section;
 use App\Models\Status;
@@ -16,7 +15,8 @@ use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Validation\ValidationException; // Idinagdag para sa manual pagination ng ALL ITEMS
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class RecycleBinController extends Controller
 {
@@ -36,6 +36,18 @@ class RecycleBinController extends Controller
         }
     }
 
+    /** Allowed Recycle Bin Types per Role */
+    private function getAllowedTypes($authUser): array
+    {
+        $allowedTypes = ['students', 'users', 'sections', 'strands', 'subjects', 'requests'];
+
+        if ($authUser->role === 'admin') {
+            $allowedTypes[] = 'statuses';
+        }
+
+        return $allowedTypes;
+    }
+
     /** GET TRASHED ITEMS (Server-side Paginated, Searchable, & Role-Filtered) */
     public function index(Request $request)
     {
@@ -43,18 +55,14 @@ class RecycleBinController extends Controller
             $authUser = Auth::user();
             $this->checkRestoreAccess($authUser);
 
-            // Rule 1 & 2: Tukuyin kung aling tables lang ang pwedeng ma-access base sa Role
-            $allowedTypes = ['students', 'users', 'sections', 'strands', 'subjects', 'requests'];
-            if ($authUser->role === 'admin') {
-                $allowedTypes = array_merge($allowedTypes, ['statuses', 'maintenances']);
-            }
+            $allowedTypes = $this->getAllowedTypes($authUser);
 
             $requestedType = $request->query('type', 'all');
-            $searchTerm = $request->query('search', '');
-            $perPage = (int) $request->input('per_page', 10);
-            $page = (int) $request->input('page', 1);
+            $searchTerm = trim((string) $request->query('search', ''));
+            $perPage = min(max((int) $request->input('per_page', 10), 1), 100);
+            $page = max((int) $request->input('page', 1), 1);
 
-            if ($requestedType !== 'all' && ! in_array($requestedType, $allowedTypes)) {
+            if ($requestedType !== 'all' && ! in_array($requestedType, $allowedTypes, true)) {
                 return response()->json(['message' => 'Invalid or unauthorized type access.'], 403);
             }
 
@@ -69,21 +77,20 @@ class RecycleBinController extends Controller
                     'sections' => Section::onlyTrashed()->with('strand'),
                     'subjects' => Subject::onlyTrashed()->with('strand'),
                     'statuses' => Status::onlyTrashed(),
-                    'maintenances' => Maintenance::onlyTrashed(),
                     'requests' => SystemRequest::onlyTrashed()->with(['student', 'user']),
-                    default => null
+                    default => null,
                 };
 
                 if (! $query) {
                     continue;
                 }
 
-                // Rule 3: Itago ang deleted Admin accounts kung Head o Staff ang tumitingin
+                // Itago ang deleted Admin accounts kung Head o Staff ang tumitingin
                 if ($t === 'users' && $authUser->role !== 'admin') {
                     $query->whereIn('role', ['head', 'staff']);
                 }
 
-                if (! empty($searchTerm)) {
+                if ($searchTerm !== '') {
                     $query->where(function ($q) use ($searchTerm, $t) {
                         if ($t === 'users' || $t === 'students') {
                             $q->where('first_name', 'LIKE', '%'.$searchTerm.'%')
@@ -96,8 +103,6 @@ class RecycleBinController extends Controller
                         } elseif ($t === 'statuses') {
                             $q->where('name', 'LIKE', '%'.$searchTerm.'%')
                                 ->orWhere('description', 'LIKE', '%'.$searchTerm.'%');
-                        } elseif ($t === 'maintenances') {
-                            $q->where('message', 'LIKE', '%'.$searchTerm.'%');
                         } elseif ($t === 'requests') {
                             $q->where('type', 'LIKE', '%'.$searchTerm.'%')
                                 ->orWhere('purpose', 'LIKE', '%'.$searchTerm.'%');
@@ -108,7 +113,7 @@ class RecycleBinController extends Controller
                     });
                 }
 
-                // Inject ang item_category para alam ng frontend kung anong type ang bawat item
+                // Inject item_category para alam ng frontend kung anong type ang bawat item
                 $results = $query->get()->map(function ($item) use ($t) {
                     $item->item_category = $t;
 
@@ -132,6 +137,10 @@ class RecycleBinController extends Controller
 
             return response()->json($paginated);
 
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
+        } catch (ValidationException $e) {
+            throw $e;
         } catch (Exception $e) {
             Log::error('RecycleBinController index Error: '.$e->getMessage().' on line '.$e->getLine());
 
@@ -145,6 +154,8 @@ class RecycleBinController extends Controller
         try {
             $authUser = Auth::user();
             $this->checkRestoreAccess($authUser);
+
+            $allowedTypes = $this->getAllowedTypes($authUser);
 
             $request->validate([
                 'selections' => 'required|array|max:50',
@@ -160,10 +171,13 @@ class RecycleBinController extends Controller
             $demoteOrphanMsg = '';
 
             foreach ($groupedSelections as $type => $items) {
+                if (! in_array($type, $allowedTypes, true)) {
+                    abort(403, 'You do not have permission to restore this item category.');
+                }
+
                 $ids = $items->pluck('id')->toArray();
                 $count = count($ids);
 
-                // Security check rule #3 on actions
                 if ($type === 'users' && $authUser->role !== 'admin') {
                     if (User::onlyTrashed()->whereIn('id', $ids)->where('role', 'admin')->exists()) {
                         abort(403, 'You do not have permission to restore admin records.');
@@ -194,6 +208,8 @@ class RecycleBinController extends Controller
 
             return response()->json(['message' => trim($returnMsg)]);
 
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (ValidationException $e) {
             throw $e;
         } catch (Exception $e) {
@@ -210,6 +226,8 @@ class RecycleBinController extends Controller
             $authUser = Auth::user();
             $this->checkForceDeleteAccess($authUser);
 
+            $allowedTypes = $this->getAllowedTypes($authUser);
+
             $request->validate([
                 'selections' => 'required|array|max:50',
                 'selections.*.id' => 'required|string',
@@ -223,6 +241,10 @@ class RecycleBinController extends Controller
             $logMessages = [];
 
             foreach ($groupedSelections as $type => $items) {
+                if (! in_array($type, $allowedTypes, true)) {
+                    abort(403, 'You do not have permission to permanently delete this item category.');
+                }
+
                 $ids = $items->pluck('id')->toArray();
                 $count = count($ids);
 
@@ -244,6 +266,8 @@ class RecycleBinController extends Controller
 
             return response()->json(['message' => "Permanently deleted {$totalDeleted} item(s)."]);
 
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (ValidationException $e) {
             throw $e;
         } catch (Exception $e) {
@@ -321,9 +345,8 @@ class RecycleBinController extends Controller
             'sections' => Section::class,
             'subjects' => Subject::class,
             'statuses' => Status::class,
-            'maintenances' => Maintenance::class,
             'requests' => SystemRequest::class,
-            default => throw new Exception('Invalid Model Type')
+            default => throw new Exception('Invalid Model Type'),
         };
     }
 

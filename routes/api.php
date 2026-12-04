@@ -20,7 +20,7 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\VerificationController;
 use Illuminate\Support\Facades\Route;
 
-/** Public */
+/** Public Endpoints*/
 Route::group(['prefix' => 'public'], function () {
     // Always accessible (exempt from maintenance block)
     Route::middleware('throttle:120,1')->group(function () {
@@ -144,10 +144,14 @@ Route::middleware(['maintenance', 'auth:sanctum'])->group(function () {
         Route::apiResource('statuses', StatusController::class);
     });
 
-    // --- Reports ---
+    /** Reports */
+    Route::middleware('throttle:60,1')->group(function () {
+        Route::get('/reports/meta', [ReportController::class, 'meta']);
+    });
+
     Route::middleware('throttle:30,1')->group(function () {
-        Route::get('/reports/summary', [ReportController::class, 'generateSummary']);
-        Route::get('/reports/masterlist', [ReportController::class, 'exportMasterlist']);
+        Route::post('/reports/{type}/pdf', [ReportController::class, 'generatePdfUrl']);
+        Route::post('/reports/{type}/csv', [ReportController::class, 'exportCsv']);
     });
 
     /** Enrollment Setting */
@@ -190,6 +194,11 @@ Route::get('/download/strand-masterlist/{strand}', [StrandController::class, 'do
 /** Download Section Masterlist */
 Route::get('/download/section-masterlist/{section}', [SectionController::class, 'downloadSectionMasterlist'])
     ->name('section.masterlist.download')
+    ->middleware('signed');
+
+/** Download Formal Report PDF */
+Route::get('/download/report/{token}', [ReportController::class, 'downloadPdf'])
+    ->name('reports.download.pdf')
     ->middleware('signed');
 
 /** Email Verification */
