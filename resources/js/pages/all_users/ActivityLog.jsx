@@ -223,7 +223,7 @@ export default function ActivityLog({ apiPrefix = "/api" }) {
                             onClick={() => handleOpenModal("delete")}
                             title="Delete Logs"
                         >
-                            <i className="bi bi-trash-fill"></i> DELETE
+                            <i className="bi bi-trash-fill"></i> DELETE LOGS
                         </button>
 
                         <button
@@ -233,7 +233,7 @@ export default function ActivityLog({ apiPrefix = "/api" }) {
                             title="Export CSV"
                         >
                             <i className="bi bi-file-earmark-spreadsheet-fill text-dark"></i>{" "}
-                            EXPORT
+                            EXPORT LOGS
                         </button>
                     </div>
                 )}

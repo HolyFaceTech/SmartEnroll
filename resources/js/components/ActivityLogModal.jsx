@@ -93,9 +93,9 @@ export default function ActivityLogModal({
                         <strong>{formData.end_date}</strong> as CSV?
                     </>
                 ),
-                confirmText: "YES, EXPORT CSV",
+                confirmText: "YES, EXPORT IT",
                 confirmColor: "#55efc4",
-                iconClass: "bi-file-earmark-arrow-down-fill",
+                iconClass: "bi-filetype-csv",
                 isSubmitType: true,
             });
         }
@@ -366,7 +366,11 @@ export default function ActivityLogModal({
                                         }}
                                         disabled={isLoading}
                                     >
-                                        {isDelete ? <>DELETE</> : <>EXPORT</>}
+                                        {isDelete ? (
+                                            <>DELETE</>
+                                        ) : (
+                                            <>EXPORT CSV</>
+                                        )}
                                     </button>
                                 </div>
                             </form>
