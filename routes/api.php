@@ -207,4 +207,4 @@ Route::get('/download/report/{token}', [ReportController::class, 'downloadPdf'])
 /** Email Verification */
 Route::get('/email/verify/{id}/{hash}', [VerificationController::class, 'verify'])
     ->name('verification.verify.api')
-    ->middleware(['signed', 'throttle:10,1']);
+    ->middleware('throttle:10,1');
