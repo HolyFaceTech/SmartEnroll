@@ -81,18 +81,131 @@ export default function Registrar() {
                 </p>
             </div>
 
-            <div className="row justify-content-center g-4 mb-4">
-                <div className="col-md-4 col-sm-8">
-                    <StaffCard person={head} />
-                </div>
-            </div>
-
-            <div className="row justify-content-center g-4">
-                {staff.map((person, idx) => (
-                    <div className="col-md-4 col-sm-6" key={idx}>
-                        <StaffCard person={person} />
+            {head && (
+                <div className="row justify-content-center gx-4 gy-0">
+                    <div className="col-md-4 col-sm-8">
+                        <StaffCard person={head} />
                     </div>
-                ))}
+                </div>
+            )}
+
+            {head && staff.length > 0 && (
+                <div className="d-none d-sm-flex justify-content-center">
+                    <div
+                        style={{
+                            width: "3px",
+                            height: "32px",
+                            backgroundColor: "#000",
+                        }}
+                    />
+                </div>
+            )}
+
+            <div className="row justify-content-center gx-4 gy-0">
+                {staff.map((person, idx) => {
+                    const isFirst = idx === 0;
+                    const isLast = idx === staff.length - 1;
+                    const isOnly = staff.length === 1;
+
+                    return (
+                        <div
+                            className={`col-md-4 col-sm-6 d-flex flex-column ${
+                                idx > 0 ? "mt-4 mt-sm-0" : ""
+                            }`}
+                            key={idx}
+                        >
+                            <div
+                                className="d-none d-sm-block position-relative flex-shrink-0"
+                                style={{ height: "42px" }}
+                            >
+                                {!isOnly && (
+                                    <div
+                                        style={{
+                                            position: "absolute",
+                                            top: 0,
+                                            left: isFirst
+                                                ? "calc(50% - 1.5px)"
+                                                : "-0.75rem",
+                                            right: isLast
+                                                ? "calc(50% - 1.5px)"
+                                                : "-0.75rem",
+                                            height: "3px",
+                                            backgroundColor: "#000",
+                                            borderRadius: "2px",
+                                        }}
+                                    />
+                                )}
+
+                                <svg
+                                    width="24"
+                                    height="42"
+                                    viewBox="0 0 24 42"
+                                    fill="none"
+                                    xmlns="http://www.w3.org/2000/svg"
+                                    style={{
+                                        position: "absolute",
+                                        top: 0,
+                                        left: "50%",
+                                        transform: "translateX(-50%)",
+                                        overflow: "visible",
+                                    }}
+                                >
+                                    <line
+                                        x1="12"
+                                        y1="1.5"
+                                        x2="12"
+                                        y2="36"
+                                        stroke="#000"
+                                        strokeWidth="3"
+                                        strokeLinecap="round"
+                                    />
+                                    <polyline
+                                        points="4,28 12,37 20,28"
+                                        fill="none"
+                                        stroke="#000"
+                                        strokeWidth="3"
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                    />
+                                </svg>
+                            </div>
+
+                            {idx === 0 && (
+                                <div className="d-flex d-sm-none justify-content-center py-2 flex-shrink-0">
+                                    <svg
+                                        width="24"
+                                        height="34"
+                                        viewBox="0 0 24 34"
+                                        fill="none"
+                                        xmlns="http://www.w3.org/2000/svg"
+                                    >
+                                        <line
+                                            x1="12"
+                                            y1="0"
+                                            x2="12"
+                                            y2="28"
+                                            stroke="#000"
+                                            strokeWidth="3"
+                                            strokeLinecap="round"
+                                        />
+                                        <polyline
+                                            points="4,20 12,29 20,20"
+                                            fill="none"
+                                            stroke="#000"
+                                            strokeWidth="3"
+                                            strokeLinecap="round"
+                                            strokeLinejoin="round"
+                                        />
+                                    </svg>
+                                </div>
+                            )}
+
+                            <div className="flex-grow-1">
+                                <StaffCard person={person} />
+                            </div>
+                        </div>
+                    );
+                })}
             </div>
         </div>
     );
