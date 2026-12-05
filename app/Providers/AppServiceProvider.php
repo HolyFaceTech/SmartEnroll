@@ -2,6 +2,10 @@
 
 namespace App\Providers;
 
+use App\Models\ActivityLog;
+use App\Models\Request as DocumentRequest;
+use App\Models\Student;
+use App\Services\Dashboard\DashboardService;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -19,6 +23,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        $invalidate = static fn () => DashboardService::bumpCacheVersion();
+
+        ActivityLog::created($invalidate);
+        Student::created($invalidate);
+        DocumentRequest::created($invalidate);
     }
 }

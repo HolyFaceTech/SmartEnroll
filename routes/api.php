@@ -1,9 +1,9 @@
 <?php
 
 use App\Http\Controllers\ActivityLogController;
-use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CORController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EnrollmentSettingController;
 use App\Http\Controllers\KeepsController;
 use App\Http\Controllers\MaintenanceController;
@@ -76,8 +76,11 @@ Route::middleware(['maintenance', 'auth:sanctum'])->group(function () {
     // Logged-in user info
     Route::get('/user', [AuthController::class, 'me']);
 
-    // --- ADMIN DASHBOARD ---
-    Route::middleware('throttle:60,1')->get('/admin/analytics', [AdminController::class, 'getAnalytics']);
+    /** Unified Role-Based Dashboard */
+    Route::middleware('throttle:60,1')->prefix('dashboard')->group(function () {
+        Route::get('/meta', [DashboardController::class, 'meta']);
+        Route::get('/overview', [DashboardController::class, 'overview']);
+    });
 
     /** User */
     Route::middleware('throttle:60,1')->group(function () {

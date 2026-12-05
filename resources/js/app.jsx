@@ -28,24 +28,22 @@ const Status = lazy(() => import("./pages/admin/Status"));
 // Head
 const Settings = lazy(() => import("./pages/head/Setting"));
 
-// Admin & Head Shared
+// Admin & Head
 const AdminHeadUsers = lazy(() => import("./pages/admin_head/Users"));
 
-// Head & Staff Shared
+// Head & Staff
 const HeadStaffStrands = lazy(() => import("./pages/head_staff/Strands"));
 const HeadStaffSections = lazy(() => import("./pages/head_staff/Sections"));
 const HeadStaffSubjects = lazy(() => import("./pages/head_staff/Subjects"));
 const HeadStaffStudents = lazy(() => import("./pages/head_staff/Students"));
 const HeadStaffRequests = lazy(() => import("./pages/head_staff/Requests"));
 
-// Admin, Head & Staff Shared
+// All Users
 const AllUsersKeeps = lazy(() => import("./pages/all_users/Keeps"));
 const AllUsersRecycleBin = lazy(() => import("./pages/all_users/RecycleBin"));
 const AllUsersActivityLog = lazy(() => import("./pages/all_users/ActivityLog"));
 const AllUsersReports = lazy(() => import("./pages/all_users/Reports"));
-
-// Not Done for Updates
-// const StaffDashboard = lazy(() => import("./pages/staff/Dashboard"));
+const AllUsersDashboard = lazy(() => import("./pages/all_users/Dashboard"));
 
 // Safe Auth Storage Reader
 const getStoredAuth = () => {
@@ -211,7 +209,7 @@ function App() {
                             <Route
                                 path="dashboard"
                                 element={
-                                    <Placeholder title="Admin Dashboard" />
+                                    <AllUsersDashboard title="Admin Dashboard" />
                                 }
                             />
                             <Route
@@ -287,7 +285,9 @@ function App() {
                             />
                             <Route
                                 path="dashboard"
-                                element={<Placeholder title="Head Dashboard" />}
+                                element={
+                                    <AllUsersDashboard title="Head Dashboard" />
+                                }
                             />
                             <Route
                                 path="users"
@@ -370,7 +370,12 @@ function App() {
                                     <Navigate to="/staff/dashboard" replace />
                                 }
                             />
-                            <Route path="dashboard" element={<Placeholder />} />
+                            <Route
+                                path="dashboard"
+                                element={
+                                    <AllUsersDashboard title="Staff Dashboard" />
+                                }
+                            />
                             <Route
                                 path="students"
                                 element={
