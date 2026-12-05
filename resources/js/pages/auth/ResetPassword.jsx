@@ -6,7 +6,7 @@ import {
     useParams,
     Link,
 } from "react-router-dom";
-import TermsModal from "../../components/TermsModal";
+import TermsModal from "../../components/shared/TermsModal";
 import AuthHelpModal from "../../components/AuthHelpModal";
 import Toast from "../../utils/toast";
 import Loading from "../../utils/Loading";

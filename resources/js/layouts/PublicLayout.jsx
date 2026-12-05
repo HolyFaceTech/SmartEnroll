@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Outlet, Link, useNavigate } from "react-router-dom";
 import axios from "axios";
-import TermsModal from "../components/TermsModal";
+import TermsModal from "../components/shared/TermsModal";
 import StatusCheckModal from "../components/StatusCheckModal";
 import PublicConfirmation from "../components/PublicConfirmation";
 import Toast from "../utils/toast";

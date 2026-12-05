@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import axios from "axios";
 import { useNavigate, Link, useSearchParams } from "react-router-dom";
 import ReCAPTCHA from "react-google-recaptcha";
-import TermsModal from "../../components/TermsModal";
+import TermsModal from "../../components/shared/TermsModal";
 import AuthHelpModal from "../../components/AuthHelpModal";
 import Toast from "../../utils/toast";
 import Loading from "../../utils/Loading";

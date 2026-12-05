@@ -3,7 +3,7 @@ import { Link, Outlet, useNavigate, useLocation } from "react-router-dom";
 import axios from "axios";
 import Toast from "../utils/toast";
 import Loading from "../utils/Loading";
-import TermsModal from "../components/TermsModal";
+import TermsModal from "../components/shared/TermsModal";
 import { clearAuthSession, getAuthSession } from "../utils/authSession";
 
 function SidebarToggleIcon({ isOpen, size = 14 }) {
