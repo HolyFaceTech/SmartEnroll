@@ -1,4 +1,9 @@
 import axios from "axios";
+import {
+    clearAuthSession,
+    getAuthSession,
+    getDashboardPathByRole,
+} from "./utils/authSession";
 
 window.axios = axios;
 
@@ -6,10 +11,18 @@ window.axios.defaults.headers.common["X-Requested-With"] = "XMLHttpRequest";
 window.axios.defaults.headers.common["Accept"] = "application/json";
 window.axios.defaults.timeout = 20000;
 
+const isGuestAuthRoute = (pathname) =>
+    ["/login", "/forgot-password", "/verify-email"].includes(pathname);
+
+const isPortalRoute = (pathname) =>
+    pathname.startsWith("/admin") ||
+    pathname.startsWith("/head") ||
+    pathname.startsWith("/staff");
+
 window.axios.interceptors.request.use(
     (config) => {
-        const token =
-            localStorage.getItem("token") || sessionStorage.getItem("token");
+        const session = getAuthSession();
+        const token = session?.token;
 
         const requestUrl = config.url || "";
         const isSameOriginOrRelative =
@@ -46,33 +59,19 @@ window.axios.interceptors.response.use(
                 currentPath.startsWith("/password-reset");
 
             if (!isExcludedPage) {
-                localStorage.removeItem("token");
-                localStorage.removeItem("user");
-                sessionStorage.removeItem("token");
-                sessionStorage.removeItem("user");
-
+                clearAuthSession();
+                delete window.axios.defaults.headers.common["Authorization"];
                 window.location.href = "/login?status=session_expired";
             }
         }
 
         if (status === 503) {
-            const rawUser =
-                localStorage.getItem("user") || sessionStorage.getItem("user");
-            let isAdmin = false;
-
-            if (rawUser) {
-                try {
-                    isAdmin = JSON.parse(rawUser)?.role === "admin";
-                } catch {
-                    isAdmin = false;
-                }
-            }
+            const session = getAuthSession();
+            const isAdmin = session?.user?.role === "admin";
 
             if (!isAdmin) {
-                localStorage.removeItem("token");
-                localStorage.removeItem("user");
-                sessionStorage.removeItem("token");
-                sessionStorage.removeItem("user");
+                clearAuthSession();
+                delete window.axios.defaults.headers.common["Authorization"];
             }
 
             const isExemptFromRedirect =
@@ -86,3 +85,35 @@ window.axios.interceptors.response.use(
         return Promise.reject(error);
     },
 );
+
+window.addEventListener("storage", (event) => {
+    if (event.key !== "token") return;
+
+    const currentPath = window.location.pathname;
+
+    if (!event.newValue) {
+        if (isPortalRoute(currentPath)) {
+            window.location.href = "/login?status=session_expired";
+        }
+        return;
+    }
+
+    if (isGuestAuthRoute(currentPath)) {
+        const session = getAuthSession();
+        if (session?.user?.role) {
+            window.location.href = getDashboardPathByRole(session.user.role);
+        }
+        return;
+    }
+
+    if (
+        event.oldValue &&
+        event.oldValue !== event.newValue &&
+        isPortalRoute(currentPath)
+    ) {
+        const session = getAuthSession();
+        if (session?.user?.role) {
+            window.location.href = getDashboardPathByRole(session.user.role);
+        }
+    }
+});

@@ -6,6 +6,11 @@ import TermsModal from "../../components/TermsModal";
 import AuthHelpModal from "../../components/AuthHelpModal";
 import Toast from "../../utils/toast";
 import Loading from "../../utils/Loading";
+import {
+    getAuthSession,
+    getDashboardPathByRole,
+    saveAuthSession,
+} from "../../utils/authSession";
 
 export default function Login() {
     const [email, setEmail] = useState("");
@@ -22,22 +27,12 @@ export default function Login() {
     const [searchParams] = useSearchParams();
 
     useEffect(() => {
-        const token =
-            localStorage.getItem("token") || sessionStorage.getItem("token");
-        const userStr =
-            localStorage.getItem("user") || sessionStorage.getItem("user");
+        const session = getAuthSession();
 
-        if (token && userStr) {
-            try {
-                const user = JSON.parse(userStr);
-                if (user.role === "admin") return navigate("/admin/dashboard");
-                if (user.role === "head") return navigate("/head/dashboard");
-                if (user.role === "staff") return navigate("/staff/dashboard");
-            } catch {
-                localStorage.removeItem("token");
-                localStorage.removeItem("user");
-                sessionStorage.removeItem("token");
-                sessionStorage.removeItem("user");
+        if (session?.user?.role) {
+            const dashboardPath = getDashboardPathByRole(session.user.role);
+            if (dashboardPath !== "/login") {
+                return navigate(dashboardPath, { replace: true });
             }
         }
 
@@ -128,41 +123,27 @@ export default function Login() {
             });
 
             if (response.status === 200) {
-                localStorage.removeItem("token");
-                localStorage.removeItem("user");
-                sessionStorage.removeItem("token");
-                sessionStorage.removeItem("user");
-
-                if (remember) {
-                    localStorage.setItem("token", response.data.access_token);
-                    localStorage.setItem(
-                        "user",
-                        JSON.stringify(response.data.user),
-                    );
-                } else {
-                    sessionStorage.setItem("token", response.data.access_token);
-                    sessionStorage.setItem(
-                        "user",
-                        JSON.stringify(response.data.user),
-                    );
-                }
+                saveAuthSession({
+                    token: response.data.access_token,
+                    user: response.data.user,
+                    remember,
+                });
 
                 Toast.fire({ icon: "success", title: "Login successful!" });
 
-                const role = response.data.role;
+                const dashboardPath = getDashboardPathByRole(
+                    response.data.role,
+                );
 
                 setTimeout(() => {
-                    if (role === "admin")
-                        window.location.href = "/admin/dashboard";
-                    else if (role === "head")
-                        window.location.href = "/head/dashboard";
-                    else if (role === "staff")
-                        window.location.href = "/staff/dashboard";
-                    else
+                    if (dashboardPath !== "/login") {
+                        window.location.href = dashboardPath;
+                    } else {
                         Toast.fire({
                             icon: "error",
                             title: "Unauthorized Access.",
                         });
+                    }
                 }, 1000);
             }
         } catch (error) {

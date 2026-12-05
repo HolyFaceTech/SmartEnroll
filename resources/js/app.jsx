@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import React, { Component, Suspense, lazy } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import Loading from "./utils/Loading";
+import { getAuthSession, getDashboardPathByRole } from "./utils/authSession";
 
 // Layouts
 const PublicLayout = lazy(() => import("./layouts/PublicLayout"));
@@ -45,41 +46,32 @@ const AllUsersActivityLog = lazy(() => import("./pages/all_users/ActivityLog"));
 const AllUsersReports = lazy(() => import("./pages/all_users/Reports"));
 const AllUsersDashboard = lazy(() => import("./pages/all_users/Dashboard"));
 
-// Safe Auth Storage Reader
-const getStoredAuth = () => {
-    const token =
-        localStorage.getItem("token") || sessionStorage.getItem("token");
-    const rawUser =
-        localStorage.getItem("user") || sessionStorage.getItem("user");
+// Guest Route Guard (Auto-login)
+const GuestRoute = ({ children }) => {
+    const session = getAuthSession();
 
-    if (!token || !rawUser) return { token: null, user: null };
-
-    try {
-        return { token, user: JSON.parse(rawUser) };
-    } catch {
-        localStorage.removeItem("token");
-        localStorage.removeItem("user");
-        sessionStorage.removeItem("token");
-        sessionStorage.removeItem("user");
-        return { token: null, user: null };
+    if (session?.token && session?.user?.role) {
+        const dashboardPath = getDashboardPathByRole(session.user.role);
+        if (dashboardPath !== "/login") {
+            return <Navigate to={dashboardPath} replace />;
+        }
     }
+
+    return children;
 };
 
 // Role-Based Route Guard
 const ProtectedRoute = ({ allowedRoles, children }) => {
-    const { token, user } = getStoredAuth();
+    const session = getAuthSession();
 
-    if (!token || !user) {
+    if (!session?.token || !session?.user) {
         return <Navigate to="/login" replace />;
     }
 
-    if (allowedRoles && !allowedRoles.includes(user.role)) {
-        const fallbackPaths = {
-            admin: "/admin/dashboard",
-            head: "/head/dashboard",
-            staff: "/staff/dashboard",
-        };
-        return <Navigate to={fallbackPaths[user.role] || "/login"} replace />;
+    if (allowedRoles && !allowedRoles.includes(session.user.role)) {
+        return (
+            <Navigate to={getDashboardPathByRole(session.user.role)} replace />
+        );
     }
 
     return children;
@@ -179,11 +171,29 @@ function App() {
 
                         {/* Auth routes */}
                         <Route element={<AuthLayout />}>
-                            <Route path="/login" element={<Login />} />
-                            <Route path="/verify-email" element={<Verify />} />
+                            <Route
+                                path="/login"
+                                element={
+                                    <GuestRoute>
+                                        <Login />
+                                    </GuestRoute>
+                                }
+                            />
+                            <Route
+                                path="/verify-email"
+                                element={
+                                    <GuestRoute>
+                                        <Verify />
+                                    </GuestRoute>
+                                }
+                            />
                             <Route
                                 path="/forgot-password"
-                                element={<ForgotPassword />}
+                                element={
+                                    <GuestRoute>
+                                        <ForgotPassword />
+                                    </GuestRoute>
+                                }
                             />
                             <Route
                                 path="/password-reset/:token"

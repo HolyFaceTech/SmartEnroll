@@ -10,6 +10,11 @@ import TermsModal from "../../components/TermsModal";
 import AuthHelpModal from "../../components/AuthHelpModal";
 import Toast from "../../utils/toast";
 import Loading from "../../utils/Loading";
+import {
+    clearAuthSession,
+    getDashboardPathByRole,
+    saveAuthSession,
+} from "../../utils/authSession";
 
 export default function ResetPassword() {
     const { token } = useParams();
@@ -75,14 +80,14 @@ export default function ResetPassword() {
                     maintenance,
                 } = response.data;
 
-                localStorage.removeItem("token");
-                localStorage.removeItem("user");
-                sessionStorage.removeItem("token");
-                sessionStorage.removeItem("user");
+                clearAuthSession();
 
                 if (verified && is_active && !maintenance && newToken) {
-                    localStorage.setItem("token", newToken);
-                    localStorage.setItem("user", JSON.stringify(user));
+                    saveAuthSession({
+                        token: newToken,
+                        user,
+                        remember: true,
+                    });
 
                     Toast.fire({
                         icon: "success",
@@ -90,13 +95,7 @@ export default function ResetPassword() {
                         timer: 2000,
                     });
                     setTimeout(() => {
-                        if (role === "admin")
-                            window.location.href = "/admin/dashboard";
-                        else if (role === "head")
-                            window.location.href = "/head/dashboard";
-                        else if (role === "staff")
-                            window.location.href = "/staff/dashboard";
-                        else window.location.href = "/login";
+                        window.location.href = getDashboardPathByRole(role);
                     }, 2000);
                 } else if (!verified) {
                     Toast.fire({

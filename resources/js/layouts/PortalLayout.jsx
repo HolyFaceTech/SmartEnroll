@@ -4,6 +4,7 @@ import axios from "axios";
 import Toast from "../utils/toast";
 import Loading from "../utils/Loading";
 import TermsModal from "../components/TermsModal";
+import { clearAuthSession, getAuthSession } from "../utils/authSession";
 
 function SidebarToggleIcon({ isOpen, size = 14 }) {
     return (
@@ -71,16 +72,6 @@ export default function PortalLayout({
         status: "loading",
     });
 
-    const getAuthToken = () =>
-        localStorage.getItem("token") || sessionStorage.getItem("token");
-
-    const clearSession = () => {
-        localStorage.removeItem("token");
-        localStorage.removeItem("user");
-        sessionStorage.removeItem("token");
-        sessionStorage.removeItem("user");
-    };
-
     const formatTerm = (term) => {
         if (!term) return "";
         const cleaned = String(term).trim();
@@ -97,7 +88,7 @@ export default function PortalLayout({
 
     const fetchSettings = async () => {
         try {
-            const token = getAuthToken();
+            const token = getAuthSession()?.token;
             const res = await axios.get("/api/settings", {
                 headers: token ? { Authorization: `Bearer ${token}` } : {},
             });
@@ -167,37 +158,30 @@ export default function PortalLayout({
     }, []);
 
     useEffect(() => {
-        const storedUser =
-            localStorage.getItem("user") || sessionStorage.getItem("user");
+        const session = getAuthSession();
 
-        if (!storedUser) {
-            navigate("/login");
+        if (!session?.token || !session?.user) {
+            navigate("/login", { replace: true });
             return;
         }
 
-        try {
-            const parsedUser = JSON.parse(storedUser);
-            const displayName = parsedUser.first_name
-                ? [
-                      parsedUser.first_name,
-                      parsedUser.middle_name,
-                      parsedUser.last_name,
-                      parsedUser.suffix,
-                  ]
-                      .filter(Boolean)
-                      .join(" ")
-                : parsedUser.name || defaultUser.name;
+        const parsedUser = session.user;
+        const displayName = parsedUser.first_name
+            ? [
+                  parsedUser.first_name,
+                  parsedUser.middle_name,
+                  parsedUser.last_name,
+                  parsedUser.suffix,
+              ]
+                  .filter(Boolean)
+                  .join(" ")
+            : parsedUser.name || defaultUser.name;
 
-            setUser({
-                ...defaultUser,
-                ...parsedUser,
-                name: displayName,
-            });
-        } catch {
-            clearSession();
-            navigate("/login");
-            return;
-        }
+        setUser({
+            ...defaultUser,
+            ...parsedUser,
+            name: displayName,
+        });
 
         fetchSettings();
         const handleSettingsUpdate = () => fetchSettings();
@@ -220,7 +204,7 @@ export default function PortalLayout({
                     params: { page: 1, per_page: 1, t: Date.now() },
                 });
                 if (res.data?.is_enabled) {
-                    clearSession();
+                    clearAuthSession();
                     window.location.href = "/maintenance";
                 }
             } catch {}
@@ -246,7 +230,7 @@ export default function PortalLayout({
         setIsLoggingOut(true);
 
         try {
-            const token = getAuthToken();
+            const token = getAuthSession()?.token;
             await axios.post(
                 "/api/logout",
                 {},
@@ -258,9 +242,9 @@ export default function PortalLayout({
         } catch (error) {
             console.error("Logout failed:", error);
         } finally {
-            clearSession();
+            clearAuthSession();
             setIsLoggingOut(false);
-            navigate("/login");
+            navigate("/login", { replace: true });
         }
     };
 
