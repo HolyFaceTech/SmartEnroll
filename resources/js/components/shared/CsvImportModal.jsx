@@ -1,14 +1,109 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useCallback } from "react";
 import axios from "axios";
-import Toast from "../utils/toast";
-import ConfirmationModal from "./shared/ConfirmationModal";
-import Loading from "../utils/Loading";
+import Toast from "../../utils/toast";
+import ConfirmationModal from "./ConfirmationModal";
+import Loading from "../../utils/Loading";
 
-export default function UserImport({ show, onClose, onSuccess }) {
+const CSV_IMPORT_PRESETS = {
+    students: {
+        title: "IMPORT STUDENTS CSV",
+        endpointPath: "/students/import",
+        advisories: [
+            {
+                label: "Transaction Logic:",
+                text: "Import will automatically rollback if any row contains an error (e.g., Duplicate LRN/Email, Invalid Status, Unregistered Strand, or Section mismatch).",
+            },
+        ],
+        columns:
+            "student_number, lrn, first_name, last_name, middle_name, suffix, email, contact_number, status, date_of_birth, gender, place_of_birth, citizenship, civil_status, religion, home_address, provincial_address, current_school_attended, strand_code, section_name, grade_level, term, school_year, learning_modality, general_average, employer_name, employer_contact, father_name, father_occupation, father_contact, mother_name, mother_occupation, mother_contact, guardian_name, guardian_occupation, guardian_contact",
+    },
+    subjects: {
+        title: "IMPORT SUBJECTS CSV",
+        endpointPath: "/subjects/import",
+        advisories: [
+            {
+                label: "Transaction Logic:",
+                text: "If any row contains a duplicate code or unregistered strand, the entire file will be rejected to prevent partial uploads.",
+            },
+        ],
+        columns: "code, description, grade_level, term, strand_code",
+    },
+    users: {
+        title: "IMPORT USERS CSV",
+        endpointPath: "/users/import",
+        advisories: [
+            {
+                label: "Max Rows:",
+                text: "Up to 100 user records per CSV file.",
+            },
+            {
+                label: "Validation Note:",
+                text: "Import will automatically rollback if a row contains an error (e.g., Duplicate email).",
+            },
+        ],
+        columns:
+            "first_name, last_name, middle_name, suffix, email, role, status, contact_number, birthday, gender",
+    },
+};
+
+export default function CsvImportModal({
+    show,
+    onClose,
+    onSuccess,
+    preset,
+    apiPrefix = "/api",
+    title,
+    endpoint,
+    advisories,
+    columns,
+    maxSizeMB = 2,
+}) {
+    const config = preset ? CSV_IMPORT_PRESETS[preset] : null;
+    const modalTitle = title || config?.title || "IMPORT CSV";
+    const importEndpoint =
+        endpoint || (config ? `${apiPrefix}${config.endpointPath}` : "");
+    const extraAdvisories = advisories || config?.advisories || [];
+    const requiredColumns = columns || config?.columns || "";
+
     const [file, setFile] = useState(null);
     const [isLoading, setIsLoading] = useState(false);
     const [confirmConfig, setConfirmConfig] = useState({ show: false });
+
     const fileInputRef = useRef(null);
+    const fileRef = useRef(null);
+    const isLoadingRef = useRef(false);
+
+    useEffect(() => {
+        fileRef.current = file;
+    }, [file]);
+
+    useEffect(() => {
+        isLoadingRef.current = isLoading;
+    }, [isLoading]);
+
+    const handleClearFile = useCallback(() => {
+        setFile(null);
+        if (fileInputRef.current) fileInputRef.current.value = null;
+    }, []);
+
+    const handleSafeClose = useCallback(() => {
+        if (isLoadingRef.current) return;
+
+        if (fileRef.current) {
+            setConfirmConfig({
+                show: true,
+                title: "CANCEL IMPORT?",
+                message:
+                    "Are you sure you want to close? Your uploaded file will be removed.",
+                confirmText: "YES, CLOSE IT",
+                confirmColor: "#F4D03F",
+                iconClass: "bi-question-circle-fill",
+                isSubmitType: false,
+            });
+        } else {
+            onClose();
+        }
+    }, [onClose]);
 
     useEffect(() => {
         if (!show) return;
@@ -23,17 +118,17 @@ export default function UserImport({ show, onClose, onSuccess }) {
         };
         window.addEventListener("popstate", handlePopState);
         return () => window.removeEventListener("popstate", handlePopState);
-    }, [show, file]);
+    }, [show, handleSafeClose]);
 
     if (!show) return null;
 
     const handleFileChange = (e) => {
         const selectedFile = e.target.files[0];
         if (selectedFile) {
-            if (selectedFile.size > 2 * 1024 * 1024) {
+            if (selectedFile.size > maxSizeMB * 1024 * 1024) {
                 Toast.fire({
                     icon: "error",
-                    title: "File is too large. Maximum size is 2MB.",
+                    title: `File is too large. Maximum size is ${maxSizeMB}MB.`,
                 });
                 setFile(null);
                 e.target.value = null;
@@ -43,35 +138,14 @@ export default function UserImport({ show, onClose, onSuccess }) {
         }
     };
 
-    const handleClearFile = () => {
-        setFile(null);
-        if (fileInputRef.current) fileInputRef.current.value = null;
-    };
-
-    const handleSafeClose = () => {
-        if (file) {
-            setConfirmConfig({
-                show: true,
-                title: "CANCEL IMPORT?",
-                message:
-                    "Are you sure you want to close? Your uploaded file will be removed.",
-                confirmText: "YES, CLOSE IT",
-                confirmColor: "#F4D03F",
-                iconClass: "bi-question-circle-fill",
-                isSubmitType: false,
-            });
-        } else {
-            onClose();
-        }
-    };
-
     const handleSubmit = (e) => {
         e.preventDefault();
-        if (!file)
+        if (!file) {
             return Toast.fire({
                 icon: "warning",
                 title: "Please select a CSV file first.",
             });
+        }
 
         setConfirmConfig({
             show: true,
@@ -89,16 +163,6 @@ export default function UserImport({ show, onClose, onSuccess }) {
         });
     };
 
-    const handleConfirmAction = () => {
-        if (confirmConfig.isSubmitType) {
-            executeImport();
-        } else {
-            setConfirmConfig({ show: false });
-            handleClearFile();
-            onClose();
-        }
-    };
-
     const executeImport = async () => {
         setConfirmConfig({ show: false });
         setIsLoading(true);
@@ -109,7 +173,7 @@ export default function UserImport({ show, onClose, onSuccess }) {
             localStorage.getItem("token") || sessionStorage.getItem("token");
 
         try {
-            const res = await axios.post("/api/users/import", formData, {
+            const res = await axios.post(importEndpoint, formData, {
                 headers: {
                     "Content-Type": "multipart/form-data",
                     Authorization: `Bearer ${token}`,
@@ -133,6 +197,16 @@ export default function UserImport({ show, onClose, onSuccess }) {
         }
     };
 
+    const handleConfirmAction = () => {
+        if (confirmConfig.isSubmitType) {
+            executeImport();
+        } else {
+            setConfirmConfig({ show: false });
+            handleClearFile();
+            onClose();
+        }
+    };
+
     return (
         <>
             <div
@@ -152,7 +226,7 @@ export default function UserImport({ show, onClose, onSuccess }) {
                         >
                             <h5 className="modal-title fw-bold font-monospace">
                                 <i className="bi bi-file-earmark-spreadsheet-fill me-2"></i>
-                                IMPORT USERS CSV
+                                {modalTitle}
                             </h5>
                             <button
                                 type="button"
@@ -161,6 +235,7 @@ export default function UserImport({ show, onClose, onSuccess }) {
                                 disabled={isLoading}
                             ></button>
                         </div>
+
                         <div className="modal-body bg-light p-4">
                             <div className="alert bg-white border border-dark border-2 text-start p-3 mb-4 rounded-0 shadow-sm">
                                 <h6 className="fw-bold font-monospace mb-2 text-danger">
@@ -169,11 +244,8 @@ export default function UserImport({ show, onClose, onSuccess }) {
                                 </h6>
                                 <ul className="small font-monospace mb-2 ps-3 text-muted">
                                     <li className="mb-1">
-                                        <strong>Max Size:</strong> 2MB per file.
-                                    </li>
-                                    <li className="mb-1">
-                                        <strong>Max Rows:</strong> Up to 100
-                                        user records per CSV file.
+                                        <strong>Max Size:</strong> {maxSizeMB}MB
+                                        per file.
                                     </li>
                                     <li className="mb-1">
                                         <strong>File Type:</strong> Strictly{" "}
@@ -182,12 +254,12 @@ export default function UserImport({ show, onClose, onSuccess }) {
                                         </span>{" "}
                                         only.
                                     </li>
-                                    <li className="mb-1">
-                                        <strong>Validation Note:</strong> Import
-                                        will automatically rollback if a row
-                                        contains an error (e.g., Duplicate
-                                        email).
-                                    </li>
+                                    {extraAdvisories.map((item, idx) => (
+                                        <li key={idx} className="mb-1">
+                                            <strong>{item.label}</strong>{" "}
+                                            {item.text}
+                                        </li>
+                                    ))}
                                 </ul>
 
                                 <p className="small fw-bold font-monospace mb-1 mt-3">
@@ -201,9 +273,7 @@ export default function UserImport({ show, onClose, onSuccess }) {
                                         lineHeight: "1.8",
                                     }}
                                 >
-                                    first_name, last_name, middle_name, suffix,
-                                    email, role, status, contact_number,
-                                    birthday, gender
+                                    {requiredColumns}
                                 </div>
                             </div>
 
@@ -240,7 +310,7 @@ export default function UserImport({ show, onClose, onSuccess }) {
                                                 CLICK OR DRAG CSV FILE HERE
                                             </span>
                                             <span className="small text-muted font-monospace mt-1">
-                                                Maximum file size: 2MB
+                                                Maximum file size: {maxSizeMB}MB
                                             </span>
                                         </div>
                                     </div>
@@ -311,6 +381,7 @@ export default function UserImport({ show, onClose, onSuccess }) {
 
             <ConfirmationModal
                 {...confirmConfig}
+                disabled={isLoading}
                 onCancel={() => setConfirmConfig({ show: false })}
                 onConfirm={handleConfirmAction}
             />

@@ -3,7 +3,7 @@ import axios from "axios";
 import Toast from "../../utils/toast";
 import UserModal from "../../components/UserModal";
 import UserViewModal from "../../components/UserViewModal";
-import UserImport from "../../components/UserImport";
+import CsvImportModal from "../../components/shared/CsvImportModal";
 import ConfirmationModal from "../../components/shared/ConfirmationModal";
 import Loading from "../../utils/Loading";
 
@@ -716,7 +716,8 @@ export default function Users() {
                 onClose={() => setShowViewModal(false)}
             />
 
-            <UserImport
+            <CsvImportModal
+                preset="users"
                 show={showImportModal}
                 onClose={() => setShowImportModal(false)}
                 onSuccess={fetchUsers}

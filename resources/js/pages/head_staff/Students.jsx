@@ -4,7 +4,7 @@ import Toast from "../../utils/toast";
 import StudentModal from "../../components/StudentModal";
 import StudentViewModal from "../../components/StudentViewModal";
 import CORModal from "../../components/CORModal";
-import StudentImport from "../../components/StudentImport";
+import CsvImportModal from "../../components/shared/CsvImportModal";
 import ConfirmationModal from "../../components/shared/ConfirmationModal";
 import Loading from "../../utils/Loading";
 
@@ -1048,7 +1048,8 @@ export default function Students() {
                 }
             />
 
-            <StudentImport
+            <CsvImportModal
+                preset="students"
                 show={showImport}
                 onClose={() => setShowImport(false)}
                 onSuccess={fetchData}
