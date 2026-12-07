@@ -81,7 +81,7 @@
 
                     <div style="background-color: #2d3436; color: #dfe6e9; padding: 15px; text-align: center; font-size: 11px;">
                         <p style="margin: 0 0 5px 0;">This is an automated system message. Please do not reply.</p>
-                        <p style="margin: 0;">&copy; {{ date('Y') }} SmartEnroll System. All Rights Reserved.</p>
+                        <p style="margin: 0;">&copy; {{ date('Y') }} SmartEnroll.v2 System. All Rights Reserved.</p>
                     </div>
 
                 </div>
