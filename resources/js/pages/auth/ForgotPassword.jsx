@@ -3,7 +3,7 @@ import axios from "axios";
 import ReCAPTCHA from "react-google-recaptcha";
 import { Link } from "react-router-dom";
 import TermsModal from "../../components/shared/TermsModal";
-import AuthHelpModal from "../../components/AuthHelpModal";
+import AuthHelpModal from "../../components/help/AuthHelpModal";
 import Toast from "../../utils/toast";
 import Loading from "../../utils/Loading";
 

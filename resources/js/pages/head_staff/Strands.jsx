@@ -2,9 +2,9 @@ import React, { useEffect, useState } from "react";
 import axios from "axios";
 import Toast from "../../utils/toast";
 import Loading from "../../utils/Loading";
-import StrandModal from "../../components/StrandModal";
+import StrandModal from "../../components/academics/StrandModal";
 import ConfirmationModal from "../../components/shared/ConfirmationModal";
-import StrandListModal from "../../components/StrandListModal";
+import StrandListModal from "../../components/academics/StrandListModal";
 
 const BULK_DELETE_LIMIT = 50;
 

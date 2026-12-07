@@ -1,48 +1,33 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
-import Toast from "../utils/toast";
-import ConfirmationModal from "./shared/ConfirmationModal";
-import Loading from "../utils/Loading";
-import moment from "moment";
+import Toast from "../../utils/toast";
+import ConfirmationModal from "../shared/ConfirmationModal";
+import Loading from "../../utils/Loading";
 
-export default function SettingModal({
+export default function ActivityLogModal({
     show,
-    type,
-    currentSettings,
+    type = "export",
     onClose,
     onSuccess,
+    apiPrefix = "/api",
 }) {
     const initialForm = {
         start_date: "",
         end_date: "",
-        school_year: "",
-        term: "",
     };
 
     const [formData, setFormData] = useState(initialForm);
     const [isLoading, setIsLoading] = useState(false);
     const [confirmConfig, setConfirmConfig] = useState({ show: false });
 
+    const isDelete = type === "delete";
+
     useEffect(() => {
         if (show) {
+            setFormData(initialForm);
             setConfirmConfig({ show: false });
         }
-
-        if (type === "edit" && currentSettings) {
-            setFormData({
-                start_date: currentSettings.start_date
-                    ? moment(currentSettings.start_date).format("YYYY-MM-DD")
-                    : "",
-                end_date: currentSettings.end_date
-                    ? moment(currentSettings.end_date).format("YYYY-MM-DD")
-                    : "",
-                school_year: currentSettings.school_year || "",
-                term: currentSettings.term || "1st",
-            });
-        } else {
-            setFormData(initialForm);
-        }
-    }, [type, currentSettings, show]);
+    }, [show, type]);
 
     const handleChange = (e) =>
         setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -50,9 +35,9 @@ export default function SettingModal({
     const handleSafeClose = () => {
         setConfirmConfig({
             show: true,
-            title: type === "create" ? "CANCEL CREATION?" : "CANCEL UPDATE?",
+            title: isDelete ? "CANCEL DELETION?" : "CANCEL EXPORT?",
             message:
-                "Are you sure you want to close? Any unsaved data will be lost.",
+                "Are you sure you want to close? Any selected date range will be cleared.",
             confirmText: "YES, CLOSE IT",
             confirmColor: "#F4D03F",
             iconClass: "bi-question-circle-fill",
@@ -79,78 +64,173 @@ export default function SettingModal({
             return;
         }
 
-        const actionName = type === "create" ? "CREATE" : "UPDATE";
-        const btnColor = type === "create" ? "#3F9AAE" : "#F4D03F";
-        const icon =
-            type === "create" ? "bi-calendar-plus" : "bi-pencil-square";
-
-        const messageContent =
-            type === "create" ? (
-                "Are you sure you want to create this new schedule?"
-            ) : (
-                <>
-                    Are you sure you want to save changes for <br />
-                    <strong>Enrollment Schedule</strong>?
-                </>
-            );
-
-        setConfirmConfig({
-            show: true,
-            title: `CONFIRM ${actionName}?`,
-            message: messageContent,
-            confirmText: `YES, ${actionName}`,
-            confirmColor: btnColor,
-            iconClass: icon,
-            isSubmitType: true,
-        });
+        if (isDelete) {
+            setConfirmConfig({
+                show: true,
+                title: "CONFIRM DELETE LOGS?",
+                message: (
+                    <>
+                        Are you sure you want to delete all activity logs from{" "}
+                        <br />
+                        <strong>{formData.start_date}</strong> to{" "}
+                        <strong>{formData.end_date}</strong>?
+                    </>
+                ),
+                confirmText: "YES, DELETE THEM",
+                confirmColor: "#F96E5B",
+                iconClass: "bi-trash-fill",
+                isSubmitType: true,
+            });
+        } else {
+            setConfirmConfig({
+                show: true,
+                title: "CONFIRM EXPORT?",
+                message: (
+                    <>
+                        Are you sure you want to export activity logs from{" "}
+                        <br />
+                        <strong>{formData.start_date}</strong> to{" "}
+                        <strong>{formData.end_date}</strong> as CSV?
+                    </>
+                ),
+                confirmText: "YES, EXPORT IT",
+                confirmColor: "#55efc4",
+                iconClass: "bi-filetype-csv",
+                isSubmitType: true,
+            });
+        }
     };
 
     const handleConfirmAction = () => {
         if (confirmConfig.isSubmitType) {
-            executeSubmit();
+            if (isDelete) {
+                executeDelete();
+            } else {
+                executeExport();
+            }
         } else {
             setConfirmConfig({ show: false });
             onClose();
         }
     };
 
-    const executeSubmit = async () => {
+    const parseErrorMessage = async (error, fallbackMessage) => {
+        const status = error.response?.status;
+
+        if (status === 429) {
+            return "Too many requests. Please wait a moment and try again.";
+        }
+
+        if (error.response?.data instanceof Blob) {
+            try {
+                const text = await error.response.data.text();
+                const parsed = JSON.parse(text);
+
+                if (status === 422 && parsed.errors) {
+                    return Object.values(parsed.errors).flat().join("\n");
+                }
+                if (parsed.message) {
+                    return parsed.message;
+                }
+            } catch {}
+        }
+
+        if (status === 422 && error.response?.data?.errors) {
+            return Object.values(error.response.data.errors).flat().join("\n");
+        }
+
+        if (error.response?.data?.message) {
+            return error.response.data.message;
+        }
+
+        return fallbackMessage;
+    };
+
+    const executeExport = async () => {
         setConfirmConfig({ show: false });
         setIsLoading(true);
 
         const token =
             localStorage.getItem("token") || sessionStorage.getItem("token");
-        const headers = { Authorization: `Bearer ${token}` };
 
         try {
-            if (type === "create") {
-                const res = await axios.post("/api/settings", formData, {
-                    headers,
-                });
-                Toast.fire({
-                    icon: "success",
-                    title: res.data.message || "Settings Created Successfully!",
-                });
-            } else {
-                const res = await axios.put("/api/settings", formData, {
-                    headers,
-                });
-                Toast.fire({
-                    icon: "success",
-                    title: res.data.message || "Settings Updated Successfully!",
-                });
+            const res = await axios.post(
+                `${apiPrefix}/activity-logs/export-csv`,
+                formData,
+                {
+                    headers: { Authorization: `Bearer ${token}` },
+                    responseType: "blob",
+                },
+            );
+
+            const disposition = res.headers["content-disposition"];
+            let fileName = `activity_logs_${formData.start_date}_to_${formData.end_date}.csv`;
+            if (disposition) {
+                const match = disposition.match(/filename="?([^"]+)"?/);
+                if (match && match[1]) {
+                    fileName = match[1];
+                }
             }
+
+            const blob = new Blob([res.data], {
+                type: "text/csv;charset=utf-8;",
+            });
+            const downloadUrl = window.URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = downloadUrl;
+            link.setAttribute("download", fileName);
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            window.URL.revokeObjectURL(downloadUrl);
+
+            Toast.fire({
+                icon: "success",
+                title: "Activity logs exported successfully!",
+            });
+
             if (onSuccess) onSuccess();
             onClose();
         } catch (error) {
-            let msg = "Action Failed";
-            if (error.response?.status === 422) {
-                msg = Object.values(error.response.data.errors)
-                    .flat()
-                    .join("\n");
-            } else if (error.response?.data?.message) {
-                msg = error.response.data.message;
-            }
+            const msg = await parseErrorMessage(
+                error,
+                "Failed to export activity logs.",
+            );
+            Toast.fire({ icon: "error", title: msg });
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    const executeDelete = async () => {
+        setConfirmConfig({ show: false });
+        setIsLoading(true);
+
+        const token =
+            localStorage.getItem("token") || sessionStorage.getItem("token");
+
+        try {
+            const res = await axios.post(
+                `${apiPrefix}/activity-logs/bulk-delete`,
+                formData,
+                {
+                    headers: { Authorization: `Bearer ${token}` },
+                },
+            );
+
+            Toast.fire({
+                icon: "success",
+                title:
+                    res.data?.message || "Activity logs deleted successfully!",
+            });
+
+            if (onSuccess) onSuccess();
+            onClose();
+        } catch (error) {
+            const msg = await parseErrorMessage(
+                error,
+                "Failed to delete activity logs.",
+            );
             Toast.fire({ icon: "error", title: msg });
         } finally {
             setIsLoading(false);
@@ -159,9 +239,8 @@ export default function SettingModal({
 
     if (!show) return null;
 
-    const isUpdate = type === "edit";
-    const headerBgColor = isUpdate ? "#F4D03F" : "var(--color-primary)";
-    const headerTextColor = isUpdate ? "text-dark" : "text-white";
+    const headerBgColor = isDelete ? "#F96E5B" : "#55efc4";
+    const headerTextColor = isDelete ? "text-white" : "text-dark";
 
     return (
         <>
@@ -181,21 +260,21 @@ export default function SettingModal({
                             style={{ backgroundColor: headerBgColor }}
                         >
                             <h5 className="modal-title fw-bold font-monospace">
-                                {type === "create" ? (
+                                {isDelete ? (
                                     <>
-                                        <i className="bi bi-calendar-plus me-2"></i>
-                                        CREATE SCHEDULE
+                                        <i className="bi bi-trash-fill me-2"></i>
+                                        DELETE ACTIVITY LOGS
                                     </>
                                 ) : (
                                     <>
-                                        <i className="bi bi-pencil-square me-2"></i>
-                                        UPDATE SCHEDULE
+                                        <i className="bi bi-file-earmark-spreadsheet-fill me-2"></i>
+                                        EXPORT ACTIVITY LOGS
                                     </>
                                 )}
                             </h5>
                             <button
                                 type="button"
-                                className={`btn-close ${!isUpdate ? "btn-close-white" : ""}`}
+                                className={`btn-close ${!isDelete ? "btn-close-dark" : "btn-close-white"}`}
                                 onClick={handleSafeClose}
                                 disabled={isLoading}
                             ></button>
@@ -205,8 +284,8 @@ export default function SettingModal({
                             <form onSubmit={handleFormSubmit}>
                                 <div className="card border-2 border-dark mb-4">
                                     <div className="card-header border-bottom border-dark bg-white fw-bold font-monospace">
-                                        <i className="bi bi-gear-fill me-2"></i>{" "}
-                                        CONFIGURATION
+                                        <i className="bi bi-calendar-range-fill me-2"></i>{" "}
+                                        SELECT DATE RANGE
                                     </div>
                                     <div className="card-body">
                                         <div className="row g-3">
@@ -255,58 +334,18 @@ export default function SettingModal({
                                                     disabled={isLoading}
                                                 />
                                             </div>
-
-                                            <div className="col-md-12">
-                                                <label className="form-label small fw-bold font-monospace">
-                                                    <i className="bi bi-calendar3-fill me-1"></i>{" "}
-                                                    SCHOOL YEAR{" "}
-                                                    <span className="text-danger ms-1">
-                                                        *
-                                                    </span>
-                                                </label>
-                                                <input
-                                                    type="text"
-                                                    name="school_year"
-                                                    className="form-control border-dark fw-bold"
-                                                    placeholder="e.g., YYYY-YYYY"
-                                                    value={formData.school_year}
-                                                    onChange={handleChange}
-                                                    required
-                                                    disabled={isLoading}
-                                                />
-                                            </div>
-
-                                            <div className="col-md-12">
-                                                <label className="form-label small fw-bold font-monospace">
-                                                    <i className="bi bi-clock-history me-1"></i>{" "}
-                                                    TERM{" "}
-                                                    <span className="text-danger ms-1">
-                                                        *
-                                                    </span>
-                                                </label>
-                                                <select
-                                                    name="term"
-                                                    className="form-select fw-bold border-dark"
-                                                    value={formData.term}
-                                                    onChange={handleChange}
-                                                    required
-                                                    disabled={isLoading}
-                                                >
-                                                    <option value="">
-                                                        -- Select Term --
-                                                    </option>
-                                                    <option value="1st">
-                                                        1st Term
-                                                    </option>
-                                                    <option value="2nd">
-                                                        2nd Term
-                                                    </option>
-                                                    <option value="3rd">
-                                                        3rd Term
-                                                    </option>
-                                                </select>
-                                            </div>
                                         </div>
+
+                                        <small
+                                            className={`font-monospace d-block mt-3 ${isDelete ? "text-danger fw-bold" : "text-muted"}`}
+                                        >
+                                            <i
+                                                className={`bi ${isDelete ? "bi-exclamation-triangle-fill" : "bi-info-circle-fill"} me-1`}
+                                            ></i>
+                                            {isDelete
+                                                ? "Deletes all logs from 12:00 AM of the start date to 11:59 PM of the end date. Consider exporting a CSV backup first."
+                                                : "Includes all logs from 12:00 AM of the start date to 11:59 PM of the end date."}
+                                        </small>
                                     </div>
                                 </div>
 
@@ -321,15 +360,17 @@ export default function SettingModal({
                                     </button>
                                     <button
                                         type="submit"
-                                        className={`btn border-2 border-dark fw-bold px-4 btn-press-retro d-flex align-items-center ${!isUpdate ? "text-white" : "text-dark"}`}
+                                        className={`btn border-2 border-dark fw-bold px-4 btn-press-retro d-flex align-items-center gap-2 ${headerTextColor}`}
                                         style={{
                                             backgroundColor: headerBgColor,
                                         }}
                                         disabled={isLoading}
                                     >
-                                        {type === "create"
-                                            ? "SUBMIT"
-                                            : "SAVE CHANGES"}
+                                        {isDelete ? (
+                                            <>DELETE</>
+                                        ) : (
+                                            <>EXPORT CSV</>
+                                        )}
                                     </button>
                                 </div>
                             </form>
@@ -343,12 +384,13 @@ export default function SettingModal({
                 onCancel={() => setConfirmConfig({ show: false })}
                 onConfirm={handleConfirmAction}
             />
+
             <Loading
                 show={isLoading}
                 message={
-                    type === "create"
-                        ? "CREATING SCHEDULE..."
-                        : "SAVING CHANGES..."
+                    isDelete
+                        ? "DELETING ACTIVITY LOGS..."
+                        : "EXPORTING ACTIVITY LOGS..."
                 }
             />
         </>

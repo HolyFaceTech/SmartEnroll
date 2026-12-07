@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import axios from "axios";
 import Toast from "../../utils/toast";
 import moment from "moment";
-import SettingModal from "../../components/SettingModal";
+import SettingModal from "../../components/system/SettingModal";
 import ConfirmationModal from "../../components/shared/ConfirmationModal";
 import Loading from "../../utils/Loading";
 

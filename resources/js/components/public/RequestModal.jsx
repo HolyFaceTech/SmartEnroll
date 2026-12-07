@@ -1,8 +1,8 @@
 import React, { useState } from "react";
 import axios from "axios";
-import Toast from "../utils/toast";
-import ConfirmationModal from "./shared/ConfirmationModal";
-import Loading from "../utils/Loading";
+import Toast from "../../utils/toast";
+import ConfirmationModal from "../shared/ConfirmationModal";
+import Loading from "../../utils/Loading";
 
 export default function RequestModal({ show, onClose, studentData }) {
     const [loading, setLoading] = useState(false);

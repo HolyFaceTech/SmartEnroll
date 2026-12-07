@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useRef } from "react";
 import axios from "axios";
-import Toast from "../utils/toast";
-import Loading from "../utils/Loading";
-import ConfirmationModal from "./shared/ConfirmationModal";
+import Toast from "../../utils/toast";
+import Loading from "../../utils/Loading";
+import ConfirmationModal from "../shared/ConfirmationModal";
 
 export default function CORModal({
     show,

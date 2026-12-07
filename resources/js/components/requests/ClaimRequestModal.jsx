@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import Toast from "../utils/toast";
+import Toast from "../../utils/toast";
 
 export default function ClaimRequestModal({
     show,

@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import axios from "axios";
 import Toast from "../../utils/toast";
 import Loading from "../../utils/Loading";
-import SubjectModal from "../../components/SubjectModal";
+import SubjectModal from "../../components/academics/SubjectModal";
 import ConfirmationModal from "../../components/shared/ConfirmationModal";
 import CsvImportModal from "../../components/shared/CsvImportModal";
 

@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useRef } from "react";
 import axios from "axios";
 import ReCAPTCHA from "react-google-recaptcha";
-import Toast from "../utils/toast";
-import Loading from "../utils/Loading";
-import ConfirmationModal from "./shared/ConfirmationModal";
+import Toast from "../../utils/toast";
+import Loading from "../../utils/Loading";
+import ConfirmationModal from "../shared/ConfirmationModal";
 import EnrollmentSuccessModal from "./EnrollmentSuccessModal";
 
 export default function EnrollmentModal({ initialData, settings, onClose }) {

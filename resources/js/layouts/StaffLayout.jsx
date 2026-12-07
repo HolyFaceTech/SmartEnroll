@@ -1,6 +1,6 @@
 import React from "react";
 import PortalLayout from "./PortalLayout";
-import StaffHelpModal from "../components/StaffHelpModal";
+import StaffHelpModal from "../components/help/StaffHelpModal";
 
 const staffLinks = [
     { path: "/staff/dashboard", icon: "bi-speedometer2", label: "Dashboard" },

@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import axios from "axios";
 import TermsModal from "../../components/shared/TermsModal";
-import AuthHelpModal from "../../components/AuthHelpModal";
+import AuthHelpModal from "../../components/help/AuthHelpModal";
 import Toast from "../../utils/toast";
 import Loading from "../../utils/Loading";
 

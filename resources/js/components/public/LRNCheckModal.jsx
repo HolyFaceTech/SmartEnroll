@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import axios from "axios";
-import Toast from "../utils/toast";
-import Loading from "../utils/Loading";
+import Toast from "../../utils/toast";
+import Loading from "../../utils/Loading";
 
 export default function LRNCheckModal({ show, onClose, onProceed }) {
     const [lrn, setLrn] = useState("");

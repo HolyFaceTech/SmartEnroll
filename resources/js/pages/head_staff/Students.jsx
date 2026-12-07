@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import Toast from "../../utils/toast";
-import StudentModal from "../../components/StudentModal";
-import StudentViewModal from "../../components/StudentViewModal";
-import CORModal from "../../components/CORModal";
+import StudentModal from "../../components/students/StudentModal";
+import StudentViewModal from "../../components/students/StudentViewModal";
+import CORModal from "../../components/students/CORModal";
 import CsvImportModal from "../../components/shared/CsvImportModal";
 import ConfirmationModal from "../../components/shared/ConfirmationModal";
 import Loading from "../../utils/Loading";

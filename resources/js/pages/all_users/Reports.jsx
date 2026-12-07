@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import Toast from "../../utils/toast";
 import Loading from "../../utils/Loading";
-import ReportModal from "../../components/ReportModal";
+import ReportModal from "../../components/system/ReportModal";
 
 const REPORT_CATALOG = [
     {

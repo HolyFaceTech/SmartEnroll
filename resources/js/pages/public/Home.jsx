@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
 import moment from "moment";
-import LRNCheckModal from "../../components/LRNCheckModal";
-import RequestCheckModal from "../../components/RequestCheckModal";
-import RequestModal from "../../components/RequestModal";
-import EnrollmentModal from "../../components/EnrollmentModal";
+import LRNCheckModal from "../../components/public/LRNCheckModal";
+import RequestCheckModal from "../../components/public/RequestCheckModal";
+import RequestModal from "../../components/public/RequestModal";
+import EnrollmentModal from "../../components/public/EnrollmentModal";
 import Strands from "./Strands";
 import Registrar from "./Registrar";
 import FAQ from "./FAQ";

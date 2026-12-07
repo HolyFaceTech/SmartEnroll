@@ -3,8 +3,8 @@ import axios from "axios";
 import Toast from "../../utils/toast";
 import Loading from "../../utils/Loading";
 import ConfirmationModal from "../../components/shared/ConfirmationModal";
-import RequestViewModal from "../../components/RequestViewModal";
-import ClaimRequestModal from "../../components/ClaimRequestModal";
+import RequestViewModal from "../../components/requests/RequestViewModal";
+import ClaimRequestModal from "../../components/requests/ClaimRequestModal";
 
 const BULK_DELETE_LIMIT = 50;
 

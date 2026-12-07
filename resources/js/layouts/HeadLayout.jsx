@@ -1,6 +1,6 @@
 import React from "react";
 import PortalLayout from "./PortalLayout";
-import AdminHelpModal from "../components/AdminHelpModal";
+import AdminHelpModal from "../components/help/AdminHelpModal";
 
 const headLinks = [
     { path: "/head/dashboard", icon: "bi-speedometer2", label: "Dashboard" },

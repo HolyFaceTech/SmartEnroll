@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import Toast from "../../utils/toast";
-import UserModal from "../../components/UserModal";
-import UserViewModal from "../../components/UserViewModal";
+import UserModal from "../../components/users/UserModal";
+import UserViewModal from "../../components/users/UserViewModal";
 import CsvImportModal from "../../components/shared/CsvImportModal";
 import ConfirmationModal from "../../components/shared/ConfirmationModal";
 import Loading from "../../utils/Loading";

@@ -1,55 +1,56 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
-import Toast from "../utils/toast";
-import ConfirmationModal from "./shared/ConfirmationModal";
-import Loading from "../utils/Loading";
+import Toast from "../../utils/toast";
+import ConfirmationModal from "../shared/ConfirmationModal";
+import Loading from "../../utils/Loading";
 
-export default function StrandModal({
+export default function SubjectModal({
     show,
     type,
-    selectedStrand,
+    selectedSubject,
+    strands,
     onClose,
     onSuccess,
+    apiPrefix = "/api",
 }) {
-    const initialForm = { code: "", description: "" };
+    const initialForm = {
+        code: "",
+        description: "",
+        strand_id: "",
+        grade_level: "",
+        term: "",
+    };
+
     const [formData, setFormData] = useState(initialForm);
     const [isLoading, setIsLoading] = useState(false);
     const [confirmConfig, setConfirmConfig] = useState({ show: false });
 
     useEffect(() => {
-        if (type === "edit" && selectedStrand) {
-            setFormData(selectedStrand);
+        if (type === "edit" && selectedSubject) {
+            setFormData({
+                code: selectedSubject.code,
+                description: selectedSubject.description,
+                strand_id: selectedSubject.strand_id || "",
+                grade_level: selectedSubject.grade_level,
+                term: selectedSubject.term,
+            });
         } else {
             setFormData(initialForm);
         }
-    }, [type, selectedStrand, show]);
+    }, [type, selectedSubject, show]);
 
     const handleChange = (e) =>
         setFormData({ ...formData, [e.target.name]: e.target.value });
-
-    const handleSafeClose = () => {
-        setConfirmConfig({
-            show: true,
-            title: type === "create" ? "CANCEL CREATION?" : "CANCEL UPDATE?",
-            message:
-                "Are you sure you want to close? Any unsaved data will be lost.",
-            confirmText: "YES, CLOSE IT",
-            confirmColor: "#F4D03F",
-            iconClass: "bi-question-circle-fill",
-            isSubmitType: false,
-        });
-    };
 
     const handleFormSubmit = (e) => {
         e.preventDefault();
         const actionName = type === "create" ? "CREATE" : "UPDATE";
         const btnColor = type === "create" ? "#3F9AAE" : "#F4D03F";
-        const icon =
-            type === "create" ? "bi-plus-square-fill" : "bi-pencil-square";
+        const icon = type === "create" ? "bi-book-half" : "bi-pencil-square";
 
         const messageContent =
             type === "create" ? (
-                "Are you sure you want to create this new strand?"
+                "Are you sure you want to create this new subject?"
             ) : (
                 <>
                     Are you sure you want to save changes for <br />
@@ -65,6 +66,19 @@ export default function StrandModal({
             confirmColor: btnColor,
             iconClass: icon,
             isSubmitType: true,
+        });
+    };
+
+    const handleSafeClose = () => {
+        setConfirmConfig({
+            show: true,
+            title: type === "create" ? "CANCEL CREATION?" : "CANCEL UPDATE?",
+            message:
+                "Are you sure you want to close? Any unsaved data will be lost.",
+            confirmText: "YES, CLOSE IT",
+            confirmColor: "#F4D03F",
+            iconClass: "bi-question-circle-fill",
+            isSubmitType: false,
         });
     };
 
@@ -87,25 +101,26 @@ export default function StrandModal({
 
         try {
             if (type === "create") {
-                const res = await axios.post("/api/strands", formData, {
-                    headers,
-                });
-                Toast.fire({
-                    icon: "success",
-                    title: res.data.message || "Strand Created Successfully!",
-                });
-            } else {
-                const res = await axios.put(
-                    `/api/strands/${selectedStrand.id}`,
+                const res = await axios.post(
+                    `${apiPrefix}/subjects`,
                     formData,
                     { headers },
                 );
                 Toast.fire({
                     icon: "success",
-                    title: res.data.message || "Strand Updated Successfully!",
+                    title: res.data.message || "Subject Created Successfully!",
+                });
+            } else {
+                const res = await axios.put(
+                    `${apiPrefix}/subjects/${selectedSubject.id}`,
+                    formData,
+                    { headers },
+                );
+                Toast.fire({
+                    icon: "success",
+                    title: res.data.message || "Subject Updated Successfully!",
                 });
             }
-
             if (onSuccess) onSuccess();
             onClose();
         } catch (error) {
@@ -149,13 +164,13 @@ export default function StrandModal({
                             <h5 className="modal-title fw-bold font-monospace">
                                 {type === "create" ? (
                                     <>
-                                        <i className="bi bi-diagram-3-fill me-2"></i>
-                                        CREATE STRAND
+                                        <i className="bi bi-book-half me-2"></i>
+                                        CREATE SUBJECT
                                     </>
                                 ) : (
                                     <>
                                         <i className="bi bi-pencil-square me-2"></i>
-                                        UPDATE STRAND
+                                        UPDATE SUBJECT
                                     </>
                                 )}
                             </h5>
@@ -171,13 +186,13 @@ export default function StrandModal({
                                 <div className="card border-2 border-dark mb-4">
                                     <div className="card-header border-bottom border-dark bg-white fw-bold font-monospace">
                                         <i className="bi bi-info-square-fill me-2"></i>{" "}
-                                        STRAND DETAILS
+                                        SUBJECT DETAILS
                                     </div>
                                     <div className="card-body row g-3">
                                         <div className="col-12">
                                             <label className="form-label small fw-bold font-monospace">
-                                                <i className="bi bi-hash me-1"></i>{" "}
-                                                STRAND CODE{" "}
+                                                <i className="bi bi-code-square me-1"></i>{" "}
+                                                SUBJECT CODE{" "}
                                                 <span className="text-danger ms-1">
                                                     *
                                                 </span>
@@ -185,23 +200,18 @@ export default function StrandModal({
                                             <input
                                                 type="text"
                                                 name="code"
-                                                className="form-control border-dark text-uppercase fw-bold"
-                                                placeholder="e.g., STEM"
+                                                className="form-control border-dark fw-bold text-uppercase"
+                                                placeholder="e.g., MATH01"
                                                 value={formData.code}
                                                 onChange={handleChange}
                                                 required
-                                                maxLength="20"
                                                 disabled={isLoading}
                                             />
-                                            <div className="form-text small fst-italic font-monospace mt-1">
-                                                Unique identifier (e.g. ABM,
-                                                GAS). Max 20 chars.
-                                            </div>
                                         </div>
 
                                         <div className="col-12">
                                             <label className="form-label small fw-bold font-monospace">
-                                                <i className="bi bi-card-text me-1"></i>{" "}
+                                                <i className="bi bi-text-paragraph me-1"></i>{" "}
                                                 DESCRIPTION{" "}
                                                 <span className="text-danger ms-1">
                                                     *
@@ -210,13 +220,102 @@ export default function StrandModal({
                                             <textarea
                                                 name="description"
                                                 className="form-control border-dark"
-                                                rows="3"
-                                                placeholder="e.g., Science, Technology, Engineering, and Mathematics"
+                                                rows="2"
+                                                placeholder="e.g., General Mathematics"
                                                 value={formData.description}
                                                 onChange={handleChange}
                                                 required
                                                 disabled={isLoading}
                                             ></textarea>
+                                        </div>
+
+                                        <div className="col-12">
+                                            <label className="form-label small fw-bold font-monospace">
+                                                <i className="bi bi-diagram-3-fill me-1"></i>{" "}
+                                                STRAND{" "}
+                                                <span className="text-danger ms-1">
+                                                    *
+                                                </span>
+                                            </label>
+                                            <select
+                                                name="strand_id"
+                                                className="form-select fw-bold border-dark"
+                                                value={formData.strand_id}
+                                                onChange={handleChange}
+                                                required
+                                                disabled={isLoading}
+                                            >
+                                                <option value="">
+                                                    -- Select Strand --
+                                                </option>
+                                                {strands.map((strand) => (
+                                                    <option
+                                                        key={strand.id}
+                                                        value={strand.id}
+                                                    >
+                                                        {strand.code} -{" "}
+                                                        {strand.description}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </div>
+
+                                        <div className="col-12">
+                                            <label className="form-label small fw-bold font-monospace">
+                                                <i className="bi bi-bar-chart-steps me-1"></i>{" "}
+                                                GRADE LEVEL{" "}
+                                                <span className="text-danger ms-1">
+                                                    *
+                                                </span>
+                                            </label>
+                                            <select
+                                                name="grade_level"
+                                                className="form-select fw-bold border-dark"
+                                                value={formData.grade_level}
+                                                onChange={handleChange}
+                                                required
+                                                disabled={isLoading}
+                                            >
+                                                <option value="">
+                                                    -- Select Level --
+                                                </option>
+                                                <option value="11">
+                                                    Grade 11
+                                                </option>
+                                                <option value="12">
+                                                    Grade 12
+                                                </option>
+                                            </select>
+                                        </div>
+                                        <div className="col-12">
+                                            <label className="form-label small fw-bold font-monospace">
+                                                <i className="bi bi-calendar-event-fill me-1"></i>{" "}
+                                                TERM{" "}
+                                                <span className="text-danger ms-1">
+                                                    *
+                                                </span>
+                                            </label>
+                                            <select
+                                                name="term"
+                                                className="form-select fw-bold border-dark"
+                                                value={formData.term}
+                                                onChange={handleChange}
+                                                required
+                                                disabled={isLoading}
+                                            >
+                                                <option value="">
+                                                    -- Select Term --
+                                                </option>
+                                                <option value="1st">
+                                                    1st Term
+                                                </option>
+                                                <option value="2nd">
+                                                    2nd Term
+                                                </option>
+                                                <option value="3rd">
+                                                    3rd Term
+                                                </option>
+                                            </select>
                                         </div>
                                     </div>
                                 </div>
@@ -259,7 +358,7 @@ export default function StrandModal({
                 show={isLoading}
                 message={
                     type === "create"
-                        ? "CREATING STRAND..."
+                        ? "CREATING SUBJECT..."
                         : "SAVING CHANGES..."
                 }
             />

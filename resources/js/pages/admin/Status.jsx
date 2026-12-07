@@ -1,8 +1,8 @@
 import React, { useEffect, useState, useCallback, useRef } from "react";
 import axios from "axios";
 import Toast from "../../utils/toast";
-import StatusModal from "../../components/StatusModal";
-import StatusViewModal from "../../components/StatusViewModal";
+import StatusModal from "../../components/system/StatusModal";
+import StatusViewModal from "../../components/system/StatusViewModal";
 import ConfirmationModal from "../../components/shared/ConfirmationModal";
 import Loading from "../../utils/Loading";
 

@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import Toast from "../../utils/toast";
 import Loading from "../../utils/Loading";
-import ActivityLogModal from "../../components/ActivityLogModal";
+import ActivityLogModal from "../../components/system/ActivityLogModal";
 
 const ACTION_OPTIONS = [
     { value: "login", label: "Login" },
