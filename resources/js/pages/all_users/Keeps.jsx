@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import axios from "axios";
 import Toast from "../../utils/toast";
 import Loading from "../../utils/Loading";
-import KeepsConfirmation from "../../components/KeepsConfirmation";
+import ConfirmationModal from "../../components/shared/ConfirmationModal";
 
 export default function Keeps({ title }) {
     const [viewMode, setViewMode] = useState("folders");
@@ -664,7 +664,7 @@ export default function Keeps({ title }) {
                     </div>
                 </>
             )}
-            <KeepsConfirmation
+            <ConfirmationModal
                 {...confirmConfig}
                 onCancel={() => setConfirmConfig({ show: false })}
                 onConfirm={executeAction}

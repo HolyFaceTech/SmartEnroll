@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import Toast from "../utils/toast";
-import SettingConfirmation from "./SettingConfirmation";
+import ConfirmationModal from "./shared/ConfirmationModal";
 import Loading from "../utils/Loading";
 import moment from "moment";
 
@@ -338,7 +338,7 @@ export default function SettingModal({
                 </div>
             </div>
 
-            <SettingConfirmation
+            <ConfirmationModal
                 {...confirmConfig}
                 onCancel={() => setConfirmConfig({ show: false })}
                 onConfirm={handleConfirmAction}

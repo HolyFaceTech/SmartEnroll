@@ -3,7 +3,7 @@ import axios from "axios";
 import ReCAPTCHA from "react-google-recaptcha";
 import Toast from "../utils/toast";
 import Loading from "../utils/Loading";
-import UserConfirmation from "./UserConfirmation";
+import ConfirmationModal from "./shared/ConfirmationModal";
 import EnrollmentSuccessModal from "./EnrollmentSuccessModal";
 
 export default function EnrollmentModal({ initialData, settings, onClose }) {
@@ -1356,7 +1356,7 @@ export default function EnrollmentModal({ initialData, settings, onClose }) {
 
             <Loading show={loading} message="SUBMITTING APPLICATION..." />
 
-            <UserConfirmation
+            <ConfirmationModal
                 show={confirmConfig.show}
                 title={confirmConfig.title}
                 message={confirmConfig.message}

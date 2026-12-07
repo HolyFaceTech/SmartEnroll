@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import axios from "axios";
 import Toast from "../utils/toast";
 import Loading from "../utils/Loading";
-import StudentConfirmation from "./StudentConfirmation";
+import ConfirmationModal from "./shared/ConfirmationModal";
 
 export default function CORModal({
     show,
@@ -1187,7 +1187,7 @@ export default function CORModal({
                 </div>
             </div>
 
-            <StudentConfirmation
+            <ConfirmationModal
                 show={confirmConfig.show}
                 title={confirmConfig.title}
                 message={confirmConfig.message}

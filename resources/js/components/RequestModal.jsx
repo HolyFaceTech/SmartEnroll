@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import axios from "axios";
 import Toast from "../utils/toast";
-import PublicConfirmation from "./PublicConfirmation";
+import ConfirmationModal from "./shared/ConfirmationModal";
 import Loading from "../utils/Loading";
 
 export default function RequestModal({ show, onClose, studentData }) {
@@ -397,7 +397,7 @@ export default function RequestModal({ show, onClose, studentData }) {
                 </div>
             </div>
 
-            <PublicConfirmation
+            <ConfirmationModal
                 show={confirmConfig.show}
                 title={confirmConfig.title}
                 message={confirmConfig.message}

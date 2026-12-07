@@ -3,7 +3,7 @@ import axios from "axios";
 import Toast from "../../utils/toast";
 import Loading from "../../utils/Loading";
 import SectionModal from "../../components/SectionModal";
-import SectionConfirmation from "../../components/SectionConfirmation";
+import ConfirmationModal from "../../components/shared/ConfirmationModal";
 import SectionListModal from "../../components/SectionListModal";
 
 const BULK_DELETE_LIMIT = 50;
@@ -718,7 +718,7 @@ export default function Sections() {
                 onClose={() => setShowListModal(false)}
                 onExportPdf={handleExportPDFClick}
             />
-            <SectionConfirmation
+            <ConfirmationModal
                 {...confirmConfig}
                 onCancel={() => setConfirmConfig({ show: false })}
                 onConfirm={handleConfirmAction}

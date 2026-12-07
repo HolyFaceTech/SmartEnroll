@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useRef } from "react";
 import axios from "axios";
 import Toast from "../utils/toast";
-import StudentConfirmation from "./StudentConfirmation";
+import ConfirmationModal from "./shared/ConfirmationModal";
 import Loading from "../utils/Loading";
 
 export default function StudentModal({
@@ -1923,7 +1923,7 @@ export default function StudentModal({
                 </div>
             </div>
 
-            <StudentConfirmation
+            <ConfirmationModal
                 show={confirmConfig.show}
                 title={confirmConfig.title}
                 message={confirmConfig.message}

@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import axios from "axios";
 import Toast from "../../utils/toast";
 import Loading from "../../utils/Loading";
-import RecycleBinConfirmation from "../../components/RecycleBinConfirmation";
+import ConfirmationModal from "../../components/shared/ConfirmationModal";
 
 const BULK_ACTION_LIMIT = 50;
 
@@ -645,7 +645,7 @@ export default function RecycleBin({ apiPrefix = "/api" }) {
                 </div>
             </div>
 
-            <RecycleBinConfirmation
+            <ConfirmationModal
                 {...confirmConfig}
                 onCancel={() => setConfirmConfig({ show: false })}
                 onConfirm={handleConfirmAction}

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import Toast from "../utils/toast";
-import ActivityLogConfirmation from "./ActivityLogConfirmation";
+import ConfirmationModal from "./shared/ConfirmationModal";
 import Loading from "../utils/Loading";
 
 export default function ActivityLogModal({
@@ -379,7 +379,7 @@ export default function ActivityLogModal({
                 </div>
             </div>
 
-            <ActivityLogConfirmation
+            <ConfirmationModal
                 {...confirmConfig}
                 onCancel={() => setConfirmConfig({ show: false })}
                 onConfirm={handleConfirmAction}

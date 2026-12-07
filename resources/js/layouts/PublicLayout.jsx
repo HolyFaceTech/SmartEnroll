@@ -3,7 +3,7 @@ import { Outlet, Link, useNavigate } from "react-router-dom";
 import axios from "axios";
 import TermsModal from "../components/shared/TermsModal";
 import StatusCheckModal from "../components/StatusCheckModal";
-import PublicConfirmation from "../components/PublicConfirmation";
+import ConfirmationModal from "../components/shared/ConfirmationModal";
 import Toast from "../utils/toast";
 import Loading from "../utils/Loading";
 
@@ -562,7 +562,7 @@ export default function PublicLayout() {
                 onClose={handleCloseStatus}
             />
 
-            <PublicConfirmation
+            <ConfirmationModal
                 show={showAnnexConfirm}
                 title="DOWNLOAD ANNEX FILES?"
                 message="Are you sure you want to download the DEPED SHS Application Form Annex E & F files?"

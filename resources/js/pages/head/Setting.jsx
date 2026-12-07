@@ -3,7 +3,7 @@ import axios from "axios";
 import Toast from "../../utils/toast";
 import moment from "moment";
 import SettingModal from "../../components/SettingModal";
-import SettingConfirmation from "../../components/SettingConfirmation";
+import ConfirmationModal from "../../components/shared/ConfirmationModal";
 import Loading from "../../utils/Loading";
 
 export default function Setting() {
@@ -424,7 +424,7 @@ export default function Setting() {
                 }}
             />
 
-            <SettingConfirmation
+            <ConfirmationModal
                 {...confirmConfig}
                 onCancel={() => setConfirmConfig({ show: false })}
                 onConfirm={executeDelete}

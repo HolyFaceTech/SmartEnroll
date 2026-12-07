@@ -3,7 +3,7 @@ import axios from "axios";
 import Toast from "../../utils/toast";
 import Loading from "../../utils/Loading";
 import StrandModal from "../../components/StrandModal";
-import StrandConfirmation from "../../components/StrandConfirmation";
+import ConfirmationModal from "../../components/shared/ConfirmationModal";
 import StrandListModal from "../../components/StrandListModal";
 
 const BULK_DELETE_LIMIT = 50;
@@ -707,7 +707,7 @@ export default function Strands() {
                 onClose={() => setShowListModal(false)}
                 onExportPdf={handleExportPDFClick}
             />
-            <StrandConfirmation
+            <ConfirmationModal
                 {...confirmConfig}
                 onCancel={() => setConfirmConfig({ show: false })}
                 onConfirm={handleConfirmAction}

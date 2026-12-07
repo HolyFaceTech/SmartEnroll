@@ -3,7 +3,7 @@ import axios from "axios";
 import Toast from "../../utils/toast";
 import Loading from "../../utils/Loading";
 import SubjectModal from "../../components/SubjectModal";
-import SubjectConfirmation from "../../components/SubjectConfirmation";
+import ConfirmationModal from "../../components/shared/ConfirmationModal";
 import SubjectImport from "../../components/SubjectImport";
 
 const BULK_DELETE_LIMIT = 50;
@@ -635,7 +635,7 @@ export default function Subjects({ apiPrefix = "/api" }) {
                 apiPrefix={apiPrefix}
             />
 
-            <SubjectConfirmation
+            <ConfirmationModal
                 {...confirmConfig}
                 onCancel={() => setConfirmConfig({ show: false })}
                 onConfirm={handleConfirmAction}

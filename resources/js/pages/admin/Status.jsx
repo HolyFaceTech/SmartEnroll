@@ -3,7 +3,7 @@ import axios from "axios";
 import Toast from "../../utils/toast";
 import StatusModal from "../../components/StatusModal";
 import StatusViewModal from "../../components/StatusViewModal";
-import StatusConfirmation from "../../components/StatusConfirmation";
+import ConfirmationModal from "../../components/shared/ConfirmationModal";
 import Loading from "../../utils/Loading";
 
 const BULK_DELETE_LIMIT = 50;
@@ -1071,7 +1071,7 @@ export default function Status() {
                 selectedStatus={viewModalState.data}
                 onClose={() => setViewModalState({ show: false, data: null })}
             />
-            <StatusConfirmation
+            <ConfirmationModal
                 {...confirmConfig}
                 disabled={actionLoading}
                 onCancel={() => setConfirmConfig({ show: false })}

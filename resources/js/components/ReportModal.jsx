@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import Toast from "../utils/toast";
 import Loading from "../utils/Loading";
-import ReportConfirmation from "./ReportConfirmation";
+import ConfirmationModal from "./shared/ConfirmationModal";
 
 const getTodayIso = () => {
     const now = new Date();
@@ -1434,7 +1434,7 @@ export default function ReportModal({
                 </div>
             </div>
 
-            <ReportConfirmation
+            <ConfirmationModal
                 {...confirmConfig}
                 onCancel={() => setConfirmConfig({ show: false })}
                 onConfirm={handleConfirmAction}

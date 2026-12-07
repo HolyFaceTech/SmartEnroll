@@ -4,7 +4,7 @@ import Toast from "../../utils/toast";
 import UserModal from "../../components/UserModal";
 import UserViewModal from "../../components/UserViewModal";
 import UserImport from "../../components/UserImport";
-import UserConfirmation from "../../components/UserConfirmation";
+import ConfirmationModal from "../../components/shared/ConfirmationModal";
 import Loading from "../../utils/Loading";
 
 const BULK_DELETE_LIMIT = 50;
@@ -722,7 +722,7 @@ export default function Users() {
                 onSuccess={fetchUsers}
             />
 
-            <UserConfirmation
+            <ConfirmationModal
                 {...confirmConfig}
                 onCancel={() => setConfirmConfig({ show: false })}
                 onConfirm={handleConfirmAction}

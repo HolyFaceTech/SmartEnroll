@@ -2,7 +2,7 @@ import React, { useEffect, useState, useRef } from "react";
 import axios from "axios";
 import Toast from "../../utils/toast";
 import Loading from "../../utils/Loading";
-import RequestConfirmation from "../../components/RequestConfirmation";
+import ConfirmationModal from "../../components/shared/ConfirmationModal";
 import RequestViewModal from "../../components/RequestViewModal";
 import ClaimRequestModal from "../../components/ClaimRequestModal";
 
@@ -963,7 +963,7 @@ export default function Requests() {
                 onClose={() => setClaimModalState({ show: false, data: null })}
                 onProceed={handleReleaseProceed}
             />
-            <RequestConfirmation
+            <ConfirmationModal
                 {...confirmConfig}
                 onCancel={() => setConfirmConfig({ show: false })}
                 onConfirm={executeConfirmAction}

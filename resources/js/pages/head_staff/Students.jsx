@@ -5,7 +5,7 @@ import StudentModal from "../../components/StudentModal";
 import StudentViewModal from "../../components/StudentViewModal";
 import CORModal from "../../components/CORModal";
 import StudentImport from "../../components/StudentImport";
-import StudentConfirmation from "../../components/StudentConfirmation";
+import ConfirmationModal from "../../components/shared/ConfirmationModal";
 import Loading from "../../utils/Loading";
 
 const BULK_DELETE_LIMIT = 50;
@@ -1061,7 +1061,7 @@ export default function Students() {
                 onSuccess={fetchData}
             />
 
-            <StudentConfirmation
+            <ConfirmationModal
                 {...confirmConfig}
                 onCancel={() => setConfirmConfig({ show: false })}
                 onConfirm={executeConfirmAction}

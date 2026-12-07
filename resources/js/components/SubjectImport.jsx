@@ -1,7 +1,7 @@
 import React, { useState, useRef } from "react";
 import axios from "axios";
 import Toast from "../utils/toast";
-import SubjectConfirmation from "./SubjectConfirmation";
+import ConfirmationModal from "./shared/ConfirmationModal";
 import Loading from "../utils/Loading";
 
 export default function SubjectImport({
@@ -294,7 +294,7 @@ export default function SubjectImport({
                 </div>
             </div>
 
-            <SubjectConfirmation
+            <ConfirmationModal
                 {...confirmConfig}
                 onCancel={() => setConfirmConfig({ show: false })}
                 onConfirm={handleConfirmAction}
