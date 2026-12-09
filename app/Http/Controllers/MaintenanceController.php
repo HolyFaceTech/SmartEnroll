@@ -177,7 +177,7 @@ class MaintenanceController extends Controller
             $targetState = (bool) $validated['is_enabled'];
             $statusLabel = $targetState ? 'ENABLED' : 'DISABLED';
 
-            $result = DB::transaction(function () use ($authUser, $request, $targetState, $statusLabel) {
+            $result = DB::transaction(function () use ($authUser, $request, $targetState) {
                 $maintenance = Maintenance::query()->lockForUpdate()->first();
 
                 if ($maintenance && (bool) $maintenance->is_enabled === $targetState) {
@@ -223,8 +223,8 @@ class MaintenanceController extends Controller
                 }
 
                 $logDescription = $targetState
-                    ? "System Maintenance Mode was {$statusLabel}. Auto-logged out {$revokedSessions} active Head/Staff session(s)."
-                    : "System Maintenance Mode was {$statusLabel}.";
+                    ? "Enabled maintenance mode (Auto-logged out {$revokedSessions} active Head/Staff session(s))"
+                    : 'Disabled maintenance mode';
 
                 ActivityLog::create([
                     'user_id' => $authUser->id,

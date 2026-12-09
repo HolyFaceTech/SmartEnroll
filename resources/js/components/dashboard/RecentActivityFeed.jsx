@@ -7,21 +7,19 @@ const ACTION_BADGE_MAP = {
     logout: "bg-danger text-white",
     delete: "bg-danger text-white",
     bulk_delete: "bg-danger text-white",
-    recycle_bin_force_delete: "bg-danger text-white",
+    force_delete: "bg-danger text-white",
     export_pdf: "bg-danger text-white",
-
     login: "bg-primary text-white",
-
     forgot_password: "bg-warning text-dark",
     update: "bg-warning text-dark",
     maintenance: "bg-warning text-dark",
-
     reset_password: "bg-info text-dark",
     create: "bg-info text-dark",
+    download: "bg-info text-dark",
     export_zip: "bg-info text-dark",
-    recycle_bin_restore: "bg-info text-dark",
-
+    verify_email: "bg-success text-white",
     resend_verification: "bg-success text-white",
+    restore: "bg-success text-white",
     import_csv: "bg-success text-white",
     export_csv: "bg-success text-white",
 };

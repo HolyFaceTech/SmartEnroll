@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ActivityLog;
 use App\Models\User;
 use Exception;
 use Illuminate\Auth\Events\Verified;
@@ -36,6 +37,13 @@ class VerificationController extends Controller
 
             if ($user->markEmailAsVerified()) {
                 event(new Verified($user));
+
+                ActivityLog::create([
+                    'user_id' => $user->id,
+                    'action' => 'verify_email',
+                    'description' => 'Verified account email address',
+                    'ip_address' => $request->ip(),
+                ]);
             }
 
             if (strtolower((string) $user->status) !== 'active') {

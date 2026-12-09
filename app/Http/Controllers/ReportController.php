@@ -276,7 +276,7 @@ class ReportController extends Controller
             ActivityLog::create([
                 'user_id' => $authUser->id,
                 'action' => 'export_pdf',
-                'description' => "Generated PDF Report: {$config['title']}".($filterDesc ? " ({$filterDesc})" : ''),
+                'description' => "Exported PDF report: {$config['title']}".($filterDesc ? " ({$filterDesc})" : ''),
                 'ip_address' => $request->ip(),
             ]);
 
@@ -369,7 +369,7 @@ class ReportController extends Controller
             ActivityLog::create([
                 'user_id' => $authUser->id,
                 'action' => 'export_csv',
-                'description' => "Exported CSV Report: {$reportTitle}".($filterDesc ? " ({$filterDesc})" : ''),
+                'description' => "Exported CSV report: {$reportTitle}".($filterDesc ? " ({$filterDesc})" : ''),
                 'ip_address' => $request->ip(),
             ]);
 

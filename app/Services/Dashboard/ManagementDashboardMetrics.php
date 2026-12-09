@@ -218,9 +218,9 @@ class ManagementDashboardMetrics
             users.suffix,
             users.role,
             SUM(CASE WHEN LOWER(activity_logs.action) = 'create' THEN 1 ELSE 0 END) as creates_count,
-            SUM(CASE WHEN LOWER(activity_logs.action) IN ('update', 'maintenance', 'recycle_bin_restore') THEN 1 ELSE 0 END) as updates_count,
-            SUM(CASE WHEN LOWER(activity_logs.action) IN ('export_pdf', 'export_csv', 'export_zip', 'report_generation') THEN 1 ELSE 0 END) as exports_count,
-            SUM(CASE WHEN activity_logs.action IN ('delete', 'bulk_delete', 'recycle_bin_force_delete') THEN 1 ELSE 0 END) as deletes,
+            SUM(CASE WHEN LOWER(activity_logs.action) IN ('update', 'maintenance', 'restore') THEN 1 ELSE 0 END) as updates_count,
+            SUM(CASE WHEN LOWER(activity_logs.action) IN ('export_pdf', 'export_csv', 'export_zip', 'download') THEN 1 ELSE 0 END) as exports_count,
+            SUM(CASE WHEN LOWER(activity_logs.action) IN ('delete', 'bulk_delete', 'force_delete') THEN 1 ELSE 0 END) as deletes,
             COUNT(activity_logs.id) as total_actions,
             MAX(activity_logs.created_at) as last_activity_at
         ")

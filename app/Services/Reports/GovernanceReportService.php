@@ -319,11 +319,11 @@ class GovernanceReportService
                         $counts['logins']++;
                     } elseif ($act === 'create') {
                         $counts['creates']++;
-                    } elseif (in_array($act, ['update', 'maintenance', 'recycle_bin_restore'], true)) {
+                    } elseif (in_array($act, ['update', 'maintenance', 'restore'], true)) {
                         $counts['updates']++;
-                    } elseif (in_array($act, ['delete', 'bulk_delete', 'recycle_bin_force_delete'], true)) {
+                    } elseif (in_array($act, ['delete', 'bulk_delete', 'force_delete'], true)) {
                         $counts['deletes']++;
-                    } elseif (in_array($act, ['export_pdf', 'export_csv', 'export_zip', 'report_generation'], true)) {
+                    } elseif (in_array($act, ['export_pdf', 'export_csv', 'export_zip', 'download'], true)) {
                         $counts['exports']++;
                     } elseif ($act === 'import_csv') {
                         $counts['imports']++;

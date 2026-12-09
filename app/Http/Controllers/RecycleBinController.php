@@ -48,7 +48,7 @@ class RecycleBinController extends Controller
         return $allowedTypes;
     }
 
-    /** GET TRASHED ITEMS (Server-side Paginated, Searchable, & Role-Filtered) */
+    /** Get Trashed Data (Server-side Paginated, Searchable, & Role-Filtered) */
     public function index(Request $request)
     {
         try {
@@ -85,7 +85,6 @@ class RecycleBinController extends Controller
                     continue;
                 }
 
-                // Itago ang deleted Admin accounts kung Head o Staff ang tumitingin
                 if ($t === 'users' && $authUser->role !== 'admin') {
                     $query->whereIn('role', ['head', 'staff']);
                 }
@@ -113,7 +112,6 @@ class RecycleBinController extends Controller
                     });
                 }
 
-                // Inject item_category para alam ng frontend kung anong type ang bawat item
                 $results = $query->get()->map(function ($item) use ($t) {
                     $item->item_category = $t;
 
@@ -123,10 +121,8 @@ class RecycleBinController extends Controller
                 $allItems = $allItems->concat($results);
             }
 
-            // Pag-isahin at i-sort lahat base sa date deleted
             $allItems = $allItems->sortByDesc('deleted_at')->values();
 
-            // Manual Pagination
             $paginated = new LengthAwarePaginator(
                 $allItems->slice(($page - 1) * $perPage, $perPage)->values(),
                 $allItems->count(),
@@ -148,7 +144,7 @@ class RecycleBinController extends Controller
         }
     }
 
-    /** RESTORE (Bulk, Mixed Types, max 50) */
+    /** Restore Data (Bulk, Mixed Types, max 50) */
     public function restore(Request $request)
     {
         try {
@@ -197,12 +193,12 @@ class RecycleBinController extends Controller
                     $model = $this->getModelByType($type);
                     $model::onlyTrashed()->whereIn('id', $ids)->restore();
                     $totalRestored += $count;
-                    $logMessages[] = "Restored {$count} {$type}";
+                    $logMessages[] = "{$count} {$type}";
                 }
             }
 
             $finalLog = implode(' | ', $logMessages);
-            $this->logActivity($authUser->id, 'RESTORE', $finalLog, $request->ip());
+            $this->logActivity($authUser->id, 'restore', "Restored from recycle bin: {$finalLog}", $request->ip());
 
             $returnMsg = "Successfully restored {$totalRestored} item(s). ".$demoteOrphanMsg;
 
@@ -219,7 +215,7 @@ class RecycleBinController extends Controller
         }
     }
 
-    /** PERMANENT DELETE (Bulk, Mixed Types, max 50) */
+    /** Permenant Delete (Bulk, Mixed Types, max 50) */
     public function forceDelete(Request $request)
     {
         try {
@@ -258,11 +254,11 @@ class RecycleBinController extends Controller
                 $model::onlyTrashed()->whereIn('id', $ids)->forceDelete();
 
                 $totalDeleted += $count;
-                $logMessages[] = "Permanently deleted {$count} {$type}";
+                $logMessages[] = "{$count} {$type}";
             }
 
             $finalLog = implode(' | ', $logMessages);
-            $this->logActivity($authUser->id, 'FORCE_DELETE', $finalLog, $request->ip());
+            $this->logActivity($authUser->id, 'force_delete', "Permanently deleted from recycle bin: {$finalLog}", $request->ip());
 
             return response()->json(['message' => "Permanently deleted {$totalDeleted} item(s)."]);
 
@@ -277,9 +273,7 @@ class RecycleBinController extends Controller
         }
     }
 
-    /** -------------------------------------------------------------
-     *  PRIVATE HELPERS
-     *  ------------------------------------------------------------- */
+    /** Private Helpers */
     private function restoreStudents(array $ids): array
     {
         $students = Student::onlyTrashed()->with('academic')->whereIn('id', $ids)->get();
@@ -332,7 +326,7 @@ class RecycleBinController extends Controller
         return [
             'restored' => $restoredCount,
             'note' => trim($note),
-            'log_message' => "Restored {$restoredCount} student(s). Demoted: {$demotedCount}, Orphaned: {$orphanCount}",
+            'log_message' => "{$restoredCount} student(s) (Demoted: {$demotedCount}, Orphaned: {$orphanCount})",
         ];
     }
 
@@ -355,7 +349,7 @@ class RecycleBinController extends Controller
         try {
             ActivityLog::create([
                 'user_id' => $userId,
-                'action' => 'RECYCLE_BIN_'.$action,
+                'action' => strtolower($action),
                 'description' => $description,
                 'ip_address' => $ip,
             ]);

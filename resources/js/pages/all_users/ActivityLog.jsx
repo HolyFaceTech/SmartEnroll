@@ -7,13 +7,18 @@ import ActivityLogModal from "../../components/system/ActivityLogModal";
 const ACTION_OPTIONS = [
     { value: "login", label: "Login" },
     { value: "logout", label: "Logout" },
+    { value: "verify_email", label: "Verify Email" },
+    { value: "resend_verification", label: "Resend Verification" },
     { value: "forgot_password", label: "Forgot Password" },
     { value: "reset_password", label: "Reset Password" },
-    { value: "resend_verification", label: "Resend Verification" },
     { value: "create", label: "Create" },
     { value: "update", label: "Update" },
     { value: "delete", label: "Delete" },
     { value: "bulk_delete", label: "Bulk Delete" },
+    { value: "restore", label: "Restore" },
+    { value: "force_delete", label: "Force Delete" },
+    { value: "maintenance", label: "Maintenance" },
+    { value: "download", label: "Download" },
     { value: "import_csv", label: "Import CSV" },
     { value: "export_csv", label: "Export CSV" },
     { value: "export_pdf", label: "Export PDF" },
@@ -24,18 +29,19 @@ const ACTION_BADGE_MAP = {
     logout: "bg-danger text-white",
     delete: "bg-danger text-white",
     bulk_delete: "bg-danger text-white",
+    force_delete: "bg-danger text-white",
     export_pdf: "bg-danger text-white",
-
     login: "bg-primary text-white",
-
     forgot_password: "bg-warning text-dark",
     update: "bg-warning text-dark",
-
+    maintenance: "bg-warning text-dark",
     reset_password: "bg-info text-dark",
     create: "bg-info text-dark",
+    download: "bg-info text-dark",
     export_zip: "bg-info text-dark",
-
+    verify_email: "bg-success text-white",
     resend_verification: "bg-success text-white",
+    restore: "bg-success text-white",
     import_csv: "bg-success text-white",
     export_csv: "bg-success text-white",
 };
@@ -424,7 +430,7 @@ export default function ActivityLog({ apiPrefix = "/api" }) {
                                                 <td
                                                     className="py-3"
                                                     style={{
-                                                        maxWidth: "350px",
+                                                        maxWidth: "300px",
                                                     }}
                                                 >
                                                     <div

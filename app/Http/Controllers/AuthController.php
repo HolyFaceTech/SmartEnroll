@@ -96,7 +96,7 @@ class AuthController extends Controller
             ActivityLog::create([
                 'user_id' => $user->id,
                 'action' => 'login',
-                'description' => "User {$user->full_name} ({$user->role}) logged in.",
+                'description' => "Logged into the system ({$user->role})",
                 'ip_address' => $request->ip(),
             ]);
 
@@ -128,7 +128,7 @@ class AuthController extends Controller
                 ActivityLog::create([
                     'user_id' => $user->id,
                     'action' => 'logout',
-                    'description' => "User {$user->full_name} logged out.",
+                    'description' => 'Logged out of the system',
                     'ip_address' => $request->ip(),
                 ]);
                 $user->currentAccessToken()->delete();
@@ -194,7 +194,7 @@ class AuthController extends Controller
                     ActivityLog::create([
                         'user_id' => $user->id,
                         'action' => 'forgot_password',
-                        'description' => "User {$user->full_name} requested a password reset link.",
+                        'description' => 'Requested a password reset link',
                         'ip_address' => $request->ip(),
                     ]);
                 }
@@ -263,7 +263,7 @@ class AuthController extends Controller
                 ActivityLog::create([
                     'user_id' => $user->id,
                     'action' => 'reset_password',
-                    'description' => "User {$user->full_name} successfully reset their password.",
+                    'description' => 'Reset account password',
                     'ip_address' => $request->ip(),
                 ]);
 
@@ -326,7 +326,7 @@ class AuthController extends Controller
             ActivityLog::create([
                 'user_id' => $user->id,
                 'action' => 'resend_verification',
-                'description' => "User {$user->full_name} requested a new email verification link.",
+                'description' => 'Requested a new email verification link',
                 'ip_address' => $request->ip(),
             ]);
 
