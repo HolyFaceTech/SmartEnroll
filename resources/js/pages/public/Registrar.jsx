@@ -90,15 +90,53 @@ export default function Registrar() {
             )}
 
             {head && staff.length > 0 && (
-                <div className="d-none d-sm-flex justify-content-center">
+                <>
+                    <div className="d-none d-sm-flex justify-content-center">
+                        <div
+                            style={{
+                                width: "3px",
+                                height: "32px",
+                                backgroundColor: "#000",
+                            }}
+                        />
+                    </div>
+
                     <div
-                        style={{
-                            width: "3px",
-                            height: "32px",
-                            backgroundColor: "#000",
-                        }}
-                    />
-                </div>
+                        className="d-block d-sm-none position-relative"
+                        style={{ height: "28px" }}
+                    >
+                        <div
+                            style={{
+                                position: "absolute",
+                                top: 0,
+                                left: "calc(50% - 1.5px)",
+                                width: "3px",
+                                height: "14px",
+                                backgroundColor: "#000",
+                            }}
+                        />
+                        <div
+                            style={{
+                                position: "absolute",
+                                top: "12.5px",
+                                left: "12px",
+                                right: "calc(50% - 1.5px)",
+                                height: "3px",
+                                backgroundColor: "#000",
+                            }}
+                        />
+                        <div
+                            style={{
+                                position: "absolute",
+                                top: "12.5px",
+                                left: "12px",
+                                width: "3px",
+                                bottom: 0,
+                                backgroundColor: "#000",
+                            }}
+                        />
+                    </div>
+                </>
             )}
 
             <div className="row justify-content-center gx-4 gy-0">
@@ -109,9 +147,7 @@ export default function Registrar() {
 
                     return (
                         <div
-                            className={`col-md-4 col-sm-6 d-flex flex-column ${
-                                idx > 0 ? "mt-4 mt-sm-0" : ""
-                            }`}
+                            className="col-md-4 col-sm-6 d-flex flex-column"
                             key={idx}
                         >
                             <div
@@ -170,26 +206,53 @@ export default function Registrar() {
                                 </svg>
                             </div>
 
-                            {idx === 0 && (
-                                <div className="d-flex d-sm-none justify-content-center py-2 flex-shrink-0">
+                            <div
+                                className={`position-relative flex-grow-1 ${!isLast ? "pb-4 pb-sm-0" : ""}`}
+                            >
+                                <div
+                                    className="d-block d-sm-none position-absolute top-0 start-0"
+                                    style={{
+                                        width: "34px",
+                                        height: "100%",
+                                        pointerEvents: "none",
+                                    }}
+                                >
+                                    <div
+                                        style={{
+                                            position: "absolute",
+                                            top: 0,
+                                            left: "12px",
+                                            width: "3px",
+                                            height: isLast ? "50%" : "100%",
+                                            backgroundColor: "#000",
+                                        }}
+                                    />
                                     <svg
                                         width="24"
-                                        height="34"
-                                        viewBox="0 0 24 34"
+                                        height="20"
+                                        viewBox="0 0 24 20"
                                         fill="none"
                                         xmlns="http://www.w3.org/2000/svg"
+                                        style={{
+                                            position: "absolute",
+                                            left: "12px",
+                                            top: isLast
+                                                ? "50%"
+                                                : "calc(50% - 12px)",
+                                            transform: "translateY(-50%)",
+                                        }}
                                     >
                                         <line
-                                            x1="12"
-                                            y1="0"
-                                            x2="12"
-                                            y2="28"
+                                            x1="1.5"
+                                            y1="10"
+                                            x2="20"
+                                            y2="10"
                                             stroke="#000"
                                             strokeWidth="3"
                                             strokeLinecap="round"
                                         />
                                         <polyline
-                                            points="4,20 12,29 20,20"
+                                            points="13,3 21,10 13,17"
                                             fill="none"
                                             stroke="#000"
                                             strokeWidth="3"
@@ -198,10 +261,10 @@ export default function Registrar() {
                                         />
                                     </svg>
                                 </div>
-                            )}
 
-                            <div className="flex-grow-1">
-                                <StaffCard person={person} />
+                                <div className="h-100 ps-5 ps-sm-0">
+                                    <StaffCard person={person} />
+                                </div>
                             </div>
                         </div>
                     );

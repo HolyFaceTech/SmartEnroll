@@ -174,9 +174,9 @@ export default function Home() {
                                 your academic journey with ease and security.
                             </p>
 
-                            <div className="d-flex flex-column flex-sm-row justify-content-center justify-content-lg-start gap-3">
+                            <div className="d-flex flex-row flex-wrap justify-content-center justify-content-lg-start gap-3">
                                 <button
-                                    className={`btn btn-lg px-4 py-3 fw-black border-2 border-dark d-inline-flex align-items-center justify-content-center gap-2 ${isOpen ? "btn-retro-effect text-white" : "btn-secondary opacity-75"}`}
+                                    className={`btn px-3 px-xl-4 py-2 py-xl-3 fs-6 text-nowrap fw-black border-2 border-dark d-inline-flex align-items-center justify-content-center gap-0 gap-sm-2 ${isOpen ? "btn-retro-effect text-white" : "btn-secondary opacity-75"}`}
                                     style={{
                                         boxShadow: isOpen
                                             ? "4px 4px 0px #000"
@@ -187,29 +187,47 @@ export default function Home() {
                                     }}
                                     onClick={() => setShowLRN(true)}
                                     disabled={!isOpen}
+                                    aria-label={
+                                        isOpen
+                                            ? "Enroll Now"
+                                            : "Enrollment Closed"
+                                    }
+                                    title={
+                                        isOpen
+                                            ? "Enroll Now!"
+                                            : "Enrollment Closed"
+                                    }
                                 >
                                     {isOpen ? (
                                         <>
-                                            <i className="bi bi-pencil-square"></i>{" "}
-                                            ENROLL NOW!
+                                            <i className="bi bi-pencil-square fs-5"></i>
+                                            <span className="d-none d-sm-inline">
+                                                ENROLL NOW!
+                                            </span>
                                         </>
                                     ) : (
                                         <>
-                                            <i className="bi bi-lock-fill"></i>{" "}
-                                            ENROLLMENT CLOSED
+                                            <i className="bi bi-lock-fill fs-5"></i>
+                                            <span className="d-none d-sm-inline">
+                                                ENROLLMENT CLOSED
+                                            </span>
                                         </>
                                     )}
                                 </button>
 
                                 <button
-                                    className="btn btn-warning btn-lg px-4 py-3 fw-black border-2 border-dark d-inline-flex align-items-center justify-content-center gap-2 btn-retro-effect text-dark"
+                                    className="btn btn-warning px-3 px-xl-4 py-2 py-xl-3 fs-6 text-nowrap fw-black border-2 border-dark d-inline-flex align-items-center justify-content-center gap-0 gap-sm-2 btn-retro-effect text-dark"
                                     style={{
                                         boxShadow: "4px 4px 0px #000",
                                     }}
                                     onClick={() => setShowRequestCheck(true)}
+                                    aria-label="Request Document"
+                                    title="Request Document"
                                 >
-                                    <i className="bi bi-file-earmark-text"></i>{" "}
-                                    REQUEST DOCUMENT
+                                    <i className="bi bi-file-earmark-text fs-5"></i>
+                                    <span className="d-none d-sm-inline">
+                                        REQUEST DOCUMENT
+                                    </span>
                                 </button>
                             </div>
                         </div>
@@ -223,18 +241,19 @@ export default function Home() {
                                 }}
                             >
                                 <div
-                                    className="text-white px-3 py-3 d-flex flex-wrap justify-content-between align-items-center border-bottom border-dark font-monospace fw-bold"
+                                    className="text-white px-3 py-3 d-flex flex-column flex-md-row flex-wrap justify-content-center justify-content-md-between justify-content-lg-center justify-content-xl-between align-items-center text-center gap-2 border-bottom border-dark font-monospace fw-bold"
                                     style={{ backgroundColor: "#F96E5B" }}
                                 >
-                                    <div className="d-flex align-items-center gap-2">
+                                    <div className="d-flex align-items-center justify-content-center gap-2">
                                         <button
                                             className="btn btn-dark btn-sm rounded-0 border border-white btn-action-retro px-2"
                                             onClick={prevMonth}
+                                            aria-label="Previous Month"
                                         >
                                             <i className="bi bi-chevron-left"></i>
                                         </button>
                                         <h5
-                                            className="mb-0 text-uppercase fw-bold m-0 d-flex align-items-center px-2"
+                                            className="mb-0 text-uppercase fw-bold m-0 d-flex align-items-center justify-content-center px-2"
                                             style={{ letterSpacing: "1px" }}
                                         >
                                             <i className="bi bi-calendar-week me-2 d-none d-sm-inline"></i>
@@ -243,15 +262,16 @@ export default function Home() {
                                         <button
                                             className="btn btn-dark btn-sm rounded-0 border border-white btn-action-retro px-2"
                                             onClick={nextMonth}
+                                            aria-label="Next Month"
                                         >
                                             <i className="bi bi-chevron-right"></i>
                                         </button>
                                     </div>
 
                                     {settings?.school_year && (
-                                        <div className="d-flex align-items-center mt-2 mt-sm-0 shadow-sm btn-action-retro">
+                                        <div className="d-flex align-items-center justify-content-center shadow-sm btn-action-retro">
                                             <span
-                                                className="badge bg-dark border border-white text-white rounded-0 px-3 py-2"
+                                                className="badge bg-dark border border-white text-white rounded-0 px-3 py-2 text-uppercase"
                                                 style={{
                                                     fontSize: "0.8rem",
                                                     letterSpacing: "0.5px",

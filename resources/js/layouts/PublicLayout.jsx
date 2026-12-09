@@ -7,6 +7,31 @@ import ConfirmationModal from "../components/shared/ConfirmationModal";
 import Toast from "../utils/toast";
 import Loading from "../utils/Loading";
 
+function SidebarToggleIcon({ isOpen, size = 14 }) {
+    return (
+        <svg
+            width={size}
+            height={size}
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+        >
+            {isOpen ? (
+                <polyline points="8 7 3 12 8 17" />
+            ) : (
+                <polyline points="3 7 8 12 3 17" />
+            )}
+            <line x1="11" y1="7" x2="21" y2="7" />
+            <line x1="11" y1="12" x2="21" y2="12" />
+            <line x1="11" y1="17" x2="21" y2="17" />
+        </svg>
+    );
+}
+
 export default function PublicLayout() {
     const [showTerms, setShowTerms] = useState(false);
     const [searchLrn, setSearchLrn] = useState("");
@@ -23,6 +48,8 @@ export default function PublicLayout() {
     const [isCheckingStatus, setIsCheckingStatus] = useState(false);
 
     const [showAnnexDropdown, setShowAnnexDropdown] = useState(false);
+    const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+    const [showMobileAnnex, setShowMobileAnnex] = useState(false);
 
     const navigate = useNavigate();
 
@@ -96,6 +123,33 @@ export default function PublicLayout() {
         return () => window.removeEventListener("scroll", handleScroll);
     }, []);
 
+    useEffect(() => {
+        const handleResize = () => {
+            if (window.innerWidth >= 1200) {
+                setIsMobileMenuOpen(false);
+            }
+        };
+        const handleKeyDown = (e) => {
+            if (e.key === "Escape") {
+                setIsMobileMenuOpen(false);
+            }
+        };
+
+        window.addEventListener("resize", handleResize);
+        document.addEventListener("keydown", handleKeyDown);
+        return () => {
+            window.removeEventListener("resize", handleResize);
+            document.removeEventListener("keydown", handleKeyDown);
+        };
+    }, []);
+
+    useEffect(() => {
+        document.body.style.overflow = isMobileMenuOpen ? "hidden" : "";
+        return () => {
+            document.body.style.overflow = "";
+        };
+    }, [isMobileMenuOpen]);
+
     const handleQuickSearch = async (e) => {
         e.preventDefault();
         if (searchLrn.length !== 12) {
@@ -112,6 +166,7 @@ export default function PublicLayout() {
                 lrn: searchLrn,
             });
             setStatusResult(res.data);
+            setIsMobileMenuOpen(false);
             setShowStatus(true);
         } catch (e) {
             Toast.fire({
@@ -193,7 +248,7 @@ export default function PublicLayout() {
             }}
         >
             <nav
-                className="navbar navbar-expand-lg border-bottom border-3 border-dark sticky-top shadow-sm"
+                className="navbar navbar-expand-xl border-bottom border-3 border-dark sticky-top shadow-sm"
                 style={{ backgroundColor: "#3F9AAE", zIndex: 1000 }}
             >
                 <div className="container py-2">
@@ -244,19 +299,22 @@ export default function PublicLayout() {
                     </a>
 
                     <button
-                        className="navbar-toggler border-0 bg-transparent text-white"
                         type="button"
-                        data-bs-toggle="collapse"
-                        data-bs-target="#publicNavbar"
-                        aria-controls="publicNavbar"
-                        aria-expanded="false"
-                        aria-label="Toggle navigation"
+                        onClick={() => setIsMobileMenuOpen(true)}
+                        aria-label="Open sidebar"
+                        aria-expanded={isMobileMenuOpen}
+                        className="d-xl-none btn-press-retro bg-white text-dark border border-2 border-dark rounded-circle d-flex align-items-center justify-content-center flex-shrink-0 p-0"
+                        style={{
+                            width: "32px",
+                            height: "32px",
+                            boxShadow: "2px 2px 0 #000",
+                        }}
                     >
-                        <i className="bi bi-list fs-1"></i>
+                        <SidebarToggleIcon isOpen={false} size={15} />
                     </button>
 
-                    <div className="collapse navbar-collapse" id="publicNavbar">
-                        <ul className="navbar-nav me-auto mb-2 mb-lg-0 fw-bold ms-lg-4 gap-3 align-items-lg-end">
+                    <div className="d-none d-xl-flex align-items-center flex-grow-1">
+                        <ul className="navbar-nav me-auto mb-0 fw-bold ms-xl-3 ms-xxl-4 gap-xl-2 gap-xxl-3 align-items-xl-end">
                             <li className="nav-item">
                                 <a
                                     href="#home"
@@ -292,7 +350,10 @@ export default function PublicLayout() {
                                     href="#"
                                     role="button"
                                     aria-expanded={showAnnexDropdown}
-                                    onClick={(e) => e.preventDefault()}
+                                    onClick={(e) => {
+                                        e.preventDefault();
+                                        setShowAnnexDropdown((prev) => !prev);
+                                    }}
                                 >
                                     ANNEX
                                 </a>
@@ -352,7 +413,7 @@ export default function PublicLayout() {
                             </li>
                         </ul>
 
-                        <div className="d-flex flex-column flex-lg-row align-items-lg-end gap-3 mt-3 mt-lg-0">
+                        <div className="d-flex flex-row align-items-end gap-2 gap-xxl-3 flex-shrink-0">
                             <div className="d-flex flex-column">
                                 <span
                                     className="text-white opacity-75 fw-bold mb-1"
@@ -369,10 +430,7 @@ export default function PublicLayout() {
                                 >
                                     <div
                                         className="input-group"
-                                        style={{
-                                            maxWidth: "300px",
-                                            width: "260px",
-                                        }}
+                                        style={{ width: "225px" }}
                                     >
                                         <span className="input-group-text bg-white border-dark border-2 border-end-0">
                                             <i className="bi bi-search text-dark"></i>
@@ -382,9 +440,7 @@ export default function PublicLayout() {
                                             className="form-control border-dark border-2 border-start-0 ps-2 font-monospace fw-bold"
                                             placeholder="Enter 12-Digit LRN..."
                                             value={searchLrn}
-                                            onChange={(e) => {
-                                                onSearchChange(e);
-                                            }}
+                                            onChange={onSearchChange}
                                             disabled={isCheckingStatus}
                                         />
                                     </div>
@@ -393,7 +449,7 @@ export default function PublicLayout() {
 
                             <Link
                                 to="/login"
-                                className="btn btn-retro btn-press-retro bg-warning text-dark border-2 border-dark px-4 py-2 d-flex align-items-center justify-content-center gap-2"
+                                className="btn btn-retro btn-press-retro bg-warning text-dark border-2 border-dark px-3 px-xxl-4 py-2 d-flex align-items-center justify-content-center gap-2 flex-shrink-0"
                                 style={{ height: "42px" }}
                             >
                                 <i className="bi bi-shield-lock-fill"></i> LOGIN
@@ -402,6 +458,302 @@ export default function PublicLayout() {
                     </div>
                 </div>
             </nav>
+
+            {isMobileMenuOpen && (
+                <div
+                    className="d-xl-none"
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    style={{
+                        position: "fixed",
+                        inset: 0,
+                        backgroundColor: "rgba(0, 0, 0, 0.5)",
+                        zIndex: 1020,
+                    }}
+                />
+            )}
+
+            <aside
+                aria-label="Mobile navigation"
+                className="d-xl-none d-flex flex-column flex-shrink-0 p-3 sidebar-retro text-white"
+                style={{
+                    width: "300px",
+                    transition: "transform 0.25s cubic-bezier(0.4, 0, 0.2, 1)",
+                    height: "100vh",
+                    zIndex: 1030,
+                    position: "fixed",
+                    left: 0,
+                    top: 0,
+                    transform: isMobileMenuOpen
+                        ? "translateX(0)"
+                        : "translateX(-100%)",
+                }}
+            >
+                {isMobileMenuOpen && (
+                    <button
+                        type="button"
+                        onClick={() => setIsMobileMenuOpen(false)}
+                        aria-label="Close sidebar"
+                        title="Close sidebar"
+                        className="btn-press-retro bg-white text-dark border border-2 border-dark rounded-circle d-flex align-items-center justify-content-center p-0"
+                        style={{
+                            position: "absolute",
+                            top: "20px",
+                            right: "-14px",
+                            width: "28px",
+                            height: "28px",
+                            boxShadow: "2px 2px 0 #000",
+                            zIndex: 1045,
+                            cursor: "pointer",
+                        }}
+                    >
+                        <SidebarToggleIcon isOpen={true} size={14} />
+                    </button>
+                )}
+
+                <a
+                    href="#home"
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className="d-flex align-items-center mb-1 text-white text-decoration-none"
+                    style={{ minHeight: "54px", flexShrink: 0 }}
+                >
+                    <div
+                        className="bg-white p-1 border border-2 border-dark rounded-circle flex-shrink-0 d-flex align-items-center justify-content-center"
+                        style={{
+                            width: "46px",
+                            height: "46px",
+                            boxShadow: "2px 2px 0 #000",
+                        }}
+                    >
+                        <img
+                            src="/images/logo.png"
+                            alt="SmartEnroll Logo"
+                            style={{ width: "100%", height: "auto" }}
+                        />
+                    </div>
+
+                    <div
+                        className="ms-3 fade-in overflow-hidden"
+                        style={{ whiteSpace: "nowrap", lineHeight: "1.1" }}
+                    >
+                        <span
+                            className="fw-900 d-block text-uppercase"
+                            style={{
+                                textShadow: "3px 3px 0 #000",
+                                fontSize: "1.35rem",
+                                letterSpacing: "1px",
+                            }}
+                        >
+                            SmartEnroll
+                        </span>
+                        <span
+                            className="d-block fw-bold font-monospace text-uppercase mt-1"
+                            style={{
+                                fontSize: "0.7rem",
+                                letterSpacing: "1.5px",
+                                color: "#F4D03F",
+                                textShadow: "1px 1px 0 #000",
+                            }}
+                        >
+                            Enrollment Portal
+                        </span>
+                    </div>
+                </a>
+
+                <hr className="border-dark opacity-100 my-3" />
+
+                <nav
+                    aria-label="Main navigation"
+                    className="flex-grow-1 mb-auto sidebar-scroll-area py-1"
+                    style={{
+                        overflowY: "auto",
+                        overflowX: "hidden",
+                        paddingRight: "8px",
+                    }}
+                >
+                    <ul className="nav flex-column gap-2 pb-2 px-1">
+                        {[
+                            {
+                                id: "home",
+                                label: "HOME",
+                                icon: "bi-house-door-fill",
+                            },
+                            {
+                                id: "strands",
+                                label: "STRANDS",
+                                icon: "bi-award-fill",
+                            },
+                            {
+                                id: "registrar",
+                                label: "REGISTRAR",
+                                icon: "bi-people-fill",
+                            },
+                        ].map((item) => {
+                            const active = activeSection === item.id;
+                            return (
+                                <li className="nav-item" key={item.id}>
+                                    <a
+                                        href={`#${item.id}`}
+                                        onClick={() =>
+                                            setIsMobileMenuOpen(false)
+                                        }
+                                        className={`nav-link d-flex align-items-center gap-3 px-3 py-2 mb-0 fw-bold ${
+                                            active
+                                                ? "btn-press-retro bg-retro-bg text-dark border border-2 border-dark rounded"
+                                                : "nav-link-retro"
+                                        }`}
+                                        style={{ letterSpacing: "0.5px" }}
+                                        aria-current={
+                                            active ? "page" : undefined
+                                        }
+                                    >
+                                        <i
+                                            className={`bi ${item.icon} fs-5 flex-shrink-0`}
+                                        ></i>
+                                        <span className="text-truncate">
+                                            {item.label}
+                                        </span>
+                                    </a>
+                                </li>
+                            );
+                        })}
+
+                        <li className="nav-item">
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    setShowMobileAnnex((prev) => !prev)
+                                }
+                                aria-expanded={showMobileAnnex}
+                                className={`nav-link w-100 d-flex align-items-center justify-content-between px-3 py-2 mb-0 fw-bold bg-transparent ${
+                                    showMobileAnnex
+                                        ? "btn-press-retro bg-retro-bg text-dark border border-2 border-dark rounded"
+                                        : "nav-link-retro"
+                                }`}
+                                style={{ letterSpacing: "0.5px" }}
+                            >
+                                <span className="d-flex align-items-center gap-3">
+                                    <i className="bi bi-file-earmark-zip-fill fs-5 flex-shrink-0"></i>
+                                    <span className="text-truncate">ANNEX</span>
+                                </span>
+                                <i
+                                    className={`bi ${showMobileAnnex ? "bi-chevron-up" : "bi-chevron-down"}`}
+                                ></i>
+                            </button>
+
+                            {showMobileAnnex && (
+                                <div
+                                    className="bg-white text-dark rounded p-2 mt-2 fade-in"
+                                    style={{
+                                        border: "2px solid black",
+                                        boxShadow: "4px 4px 0px #000",
+                                    }}
+                                >
+                                    <button
+                                        type="button"
+                                        className="dropdown-item rounded fw-bold text-dark annex-hover-item p-2 text-start font-monospace"
+                                        style={{
+                                            whiteSpace: "normal",
+                                            fontSize: "0.78rem",
+                                            cursor: "pointer",
+                                        }}
+                                        disabled={isDownloading}
+                                        onClick={() => {
+                                            setShowMobileAnnex(false);
+                                            setIsMobileMenuOpen(false);
+                                            setShowAnnexConfirm(true);
+                                        }}
+                                    >
+                                        <i className="bi bi-file-earmark-zip-fill text-danger me-2"></i>
+                                        DEPED Order no. 011, s. 2026 SHS
+                                        Application Form Annex E &amp; F
+                                    </button>
+                                </div>
+                            )}
+                        </li>
+
+                        {[
+                            {
+                                id: "faq",
+                                label: "FAQ",
+                                icon: "bi-question-circle-fill",
+                            },
+                            {
+                                id: "contacts",
+                                label: "CONTACTS",
+                                icon: "bi-telephone-fill",
+                            },
+                        ].map((item) => {
+                            const active = activeSection === item.id;
+                            return (
+                                <li className="nav-item" key={item.id}>
+                                    <a
+                                        href={`#${item.id}`}
+                                        onClick={() =>
+                                            setIsMobileMenuOpen(false)
+                                        }
+                                        className={`nav-link d-flex align-items-center gap-3 px-3 py-2 mb-0 fw-bold ${
+                                            active
+                                                ? "btn-press-retro bg-retro-bg text-dark border border-2 border-dark rounded"
+                                                : "nav-link-retro"
+                                        }`}
+                                        style={{ letterSpacing: "0.5px" }}
+                                        aria-current={
+                                            active ? "page" : undefined
+                                        }
+                                    >
+                                        <i
+                                            className={`bi ${item.icon} fs-5 flex-shrink-0`}
+                                        ></i>
+                                        <span className="text-truncate">
+                                            {item.label}
+                                        </span>
+                                    </a>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                </nav>
+
+                <hr className="border-dark opacity-100 my-2" />
+
+                <div className="d-flex flex-column gap-2 flex-shrink-0">
+                    <div>
+                        <span
+                            className="d-block text-white opacity-75 fw-bold mb-1"
+                            style={{
+                                fontSize: "0.65rem",
+                                letterSpacing: "1px",
+                            }}
+                        >
+                            CHECK ENROLLMENT STATUS:
+                        </span>
+                        <form onSubmit={handleQuickSearch}>
+                            <div className="input-group w-100">
+                                <span className="input-group-text bg-white border-dark border-2 border-end-0">
+                                    <i className="bi bi-search text-dark"></i>
+                                </span>
+                                <input
+                                    type="text"
+                                    className="form-control border-dark border-2 border-start-0 ps-2 font-monospace fw-bold"
+                                    placeholder="12-Digit LRN..."
+                                    value={searchLrn}
+                                    onChange={onSearchChange}
+                                    disabled={isCheckingStatus}
+                                />
+                            </div>
+                        </form>
+                    </div>
+
+                    <Link
+                        to="/login"
+                        onClick={() => setIsMobileMenuOpen(false)}
+                        className="btn btn-warning btn-sm btn-press-retro w-100 py-2 d-flex align-items-center justify-content-center gap-2 fw-bold font-monospace border border-2 border-dark text-dark mt-1"
+                    >
+                        <i className="bi bi-shield-lock-fill"></i>
+                        LOGIN
+                    </Link>
+                </div>
+            </aside>
 
             <main
                 className="flex-grow-1 position-relative"

@@ -71,9 +71,9 @@ export default function StatusCheckModal({ show, student, onClose }) {
                                 >
                                     {fullName}
                                 </h4>
-                                <div className="text-muted font-monospace small fw-bold mb-3">
-                                    <i className="bi bi-person-vcard text-primary me-2"></i>
-                                    {student.student_number || "--------"}
+                                <div className="text-muted font-monospace fw-bold mb-3">
+                                    <i className="bi bi-person-vcard text-primary"></i>
+                                    : {student.student_number || "--------"}
                                 </div>
                                 <div
                                     className={`d-inline-block px-4 py-2 border border-2 border-dark font-monospace ${getStatusColor(student.status)}`}
