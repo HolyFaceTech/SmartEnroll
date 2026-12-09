@@ -25,6 +25,7 @@ const ResetPassword = lazy(() => import("./pages/auth/ResetPassword"));
 
 // Admin
 const Status = lazy(() => import("./pages/admin/Status"));
+const Backup = lazy(() => import("./pages/admin/Backup"));
 
 // Head
 const Settings = lazy(() => import("./pages/head/Setting"));
@@ -242,7 +243,7 @@ function App() {
                             />
                             <Route
                                 path="backup"
-                                element={<Placeholder title="System Backup" />}
+                                element={<Backup title="System Backup" />}
                             />
                             <Route
                                 path="activity-logs"

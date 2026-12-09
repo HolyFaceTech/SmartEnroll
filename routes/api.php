@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BackupController;
 use App\Http\Controllers\CORController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EnrollmentSettingController;
@@ -178,6 +179,20 @@ Route::middleware(['maintenance', 'auth:sanctum'])->group(function () {
         Route::post('/recycle-bin/restore', [RecycleBinController::class, 'restore']);
         Route::delete('/recycle-bin/force-delete', [RecycleBinController::class, 'forceDelete']);
     });
+
+    /** System Backups */
+    Route::middleware('throttle:60,1')->group(function () {
+        Route::get('backups', [BackupController::class, 'index']);
+        Route::get('backups/{id}', [BackupController::class, 'show']);
+        Route::post('backups/{id}/download-url', [BackupController::class, 'generateDownloadUrl']);
+        Route::post('backups/bulk-delete', [BackupController::class, 'bulkDelete']);
+        Route::post('backups/prune', [BackupController::class, 'prune']);
+        Route::delete('backups/{id}', [BackupController::class, 'destroy']);
+    });
+
+    Route::middleware('throttle:10,1')->group(function () {
+        Route::post('backups', [BackupController::class, 'store']);
+    });
 });
 
 /**
@@ -202,6 +217,11 @@ Route::get('/download/section-masterlist/{section}', [SectionController::class, 
 /** Download Formal Report PDF */
 Route::get('/download/report/{token}', [ReportController::class, 'downloadPdf'])
     ->name('reports.download.pdf')
+    ->middleware('signed');
+
+/** Download System Backup */
+Route::get('/download/backup/{backup}', [BackupController::class, 'download'])
+    ->name('backups.download')
     ->middleware('signed');
 
 /** Email Verification */

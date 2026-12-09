@@ -2,8 +2,8 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Seeder;
 use App\Models\Strand;
+use Illuminate\Database\Seeder;
 
 class StrandSeeder extends Seeder
 {
@@ -15,7 +15,7 @@ class StrandSeeder extends Seeder
         $strands = [
             ['code' => 'STEM', 'description' => 'Science, Technology, Engineering, and Mathematics'],
             ['code' => 'ABM',  'description' => 'Accountancy, Business, and Management'],
-            ['code' => 'HUMSS','description' => 'Humanities and Social Sciences'],
+            ['code' => 'HUMSS', 'description' => 'Humanities and Social Sciences'],
             ['code' => 'GAS',  'description' => 'General Academic Strand'],
             ['code' => 'ICT',  'description' => 'Information and Communications Technology'],
         ];
