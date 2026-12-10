@@ -25,6 +25,7 @@ class DatabaseSeeder extends Seeder
             ActivityLogSeeder::class,
             MaintenanceSeeder::class,
             EnrollmentSeeder::class,
+            RecycleBinSeeder::class,
         ]);
     }
 }

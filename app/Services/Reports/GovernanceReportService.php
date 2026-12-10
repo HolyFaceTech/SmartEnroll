@@ -424,7 +424,7 @@ class GovernanceReportService
                 'updated_at' => $m->updated_at ? $m->updated_at->format('Y-m-d h:i A') : 'N/A',
             ])->toArray();
 
-        // Real-Time Recycle Bin Snapshot (7 Soft-Deletable Modules)
+        // Real-Time Recycle Bin Snapshot (8 Soft-Deletable Modules)
         $recycleBin = [
             ['module' => 'Users', 'trashed_count' => User::onlyTrashed()->count()],
             ['module' => 'Students', 'trashed_count' => Student::onlyTrashed()->count()],
@@ -433,6 +433,7 @@ class GovernanceReportService
             ['module' => 'Subjects', 'trashed_count' => Subject::onlyTrashed()->count()],
             ['module' => 'Document Requests', 'trashed_count' => DocumentRequest::onlyTrashed()->count()],
             ['module' => 'System Statuses', 'trashed_count' => Status::onlyTrashed()->count()],
+            ['module' => 'Activity Logs', 'trashed_count' => ActivityLog::onlyTrashed()->count()],
         ];
 
         $totalTrashed = array_sum(array_column($recycleBin, 'trashed_count'));
@@ -452,7 +453,7 @@ class GovernanceReportService
             'kpis' => [
                 ['label' => 'Status Records', 'value' => count($statuses), 'sub' => "{$processingCount} processing"],
                 ['label' => 'Maintenance Logs', 'value' => count($maintenances)],
-                ['label' => 'Recycle Bin Items', 'value' => $totalTrashed, 'sub' => 'Across 7 modules'],
+                ['label' => 'Recycle Bin Items', 'value' => $totalTrashed, 'sub' => 'Across 8 modules'],
             ],
             'statuses' => $statuses,
             'maintenances' => $maintenances,

@@ -177,6 +177,7 @@ Route::middleware(['maintenance', 'auth:sanctum'])->group(function () {
     Route::middleware('throttle:60,1')->group(function () {
         Route::get('/recycle-bin', [RecycleBinController::class, 'index']);
         Route::post('/recycle-bin/restore', [RecycleBinController::class, 'restore']);
+        Route::post('/recycle-bin/prune', [RecycleBinController::class, 'prune']);
         Route::delete('/recycle-bin/force-delete', [RecycleBinController::class, 'forceDelete']);
     });
 

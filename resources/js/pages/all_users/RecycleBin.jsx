@@ -1,25 +1,108 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import axios from "axios";
 import Toast from "../../utils/toast";
 import Loading from "../../utils/Loading";
 import ConfirmationModal from "../../components/shared/ConfirmationModal";
 
 const BULK_ACTION_LIMIT = 50;
+const DEFAULT_RETENTION_DAYS = 30;
+
+const TABLE_ACTION_BTN_STYLE = {
+    width: "35px",
+    height: "35px",
+    transition: "all 0.2s ease-in-out",
+    boxShadow: "2px 2px 0 #000",
+};
+
+const CATEGORY_LABELS = {
+    students: "STUDENTS",
+    users: "USERS",
+    requests: "REQUESTS",
+    sections: "SECTIONS",
+    strands: "STRANDS",
+    subjects: "SUBJECTS",
+    statuses: "STATUSES",
+    activity_logs: "ACTIVITY LOGS",
+};
+
+const getStoredUserRole = () => {
+    try {
+        const rawUser =
+            localStorage.getItem("user") || sessionStorage.getItem("user");
+        if (!rawUser) return "";
+        const parsed = JSON.parse(rawUser);
+        return (parsed?.role || "").toLowerCase();
+    } catch {
+        return "";
+    }
+};
+
+const getItemKey = (item) => `${item.item_category}:${item.id}`;
+
+const formatFullName = (record) => {
+    if (!record) return "";
+    const fullName = [
+        record.first_name,
+        record.middle_name,
+        record.last_name,
+        record.suffix,
+    ]
+        .map((part) => (part ? String(part).trim() : ""))
+        .filter(Boolean)
+        .join(" ");
+
+    return fullName || record.name || "";
+};
+
+const formatDateTime = (dateString) => {
+    if (!dateString) return "N/A";
+    const date = new Date(dateString);
+    if (Number.isNaN(date.getTime())) return "N/A";
+
+    return new Intl.DateTimeFormat("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+        hour12: true,
+    }).format(date);
+};
+
+const formatDisplayId = (id) => {
+    if (id === null || id === undefined) return "N/A";
+    const str = String(id);
+    return str.length > 8 ? `#${str.slice(-8)}-0000` : `#${str}`;
+};
+
+const extractErrorMessage = (error, fallbackMessage) => {
+    const status = error.response?.status;
+    if (status === 429) {
+        return "Too many requests. Please wait a moment and try again.";
+    }
+    if (status === 422 && error.response?.data?.errors) {
+        return Object.values(error.response.data.errors).flat().join("\n");
+    }
+    return error.response?.data?.message || fallbackMessage;
+};
 
 export default function RecycleBin({ apiPrefix = "/api" }) {
-    const [userRole, setUserRole] = useState("");
+    const [userRole, setUserRole] = useState(getStoredUserRole);
     const [activeCategory, setActiveCategory] = useState("all");
     const [items, setItems] = useState([]);
+    const [summary, setSummary] = useState({
+        retention_days: DEFAULT_RETENTION_DAYS,
+        total_trashed: 0,
+        prunable_count: 0,
+        cutoff_date: null,
+    });
 
-    // UI & Loading States
     const [loading, setLoading] = useState(true);
     const [actionLoading, setActionLoading] = useState(false);
     const [loadingMessage, setLoadingMessage] = useState("LOADING TRASH...");
     const [confirmConfig, setConfirmConfig] = useState({ show: false });
 
-    // Pagination & Search States
     const [searchTerm, setSearchTerm] = useState("");
-    const [debouncedSearchTerm, setDebouncedSearchTerm] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage, setItemsPerPage] = useState(10);
     const [totalItems, setTotalItems] = useState(0);
@@ -27,36 +110,53 @@ export default function RecycleBin({ apiPrefix = "/api" }) {
     const [toItem, setToItem] = useState(0);
     const [lastPage, setLastPage] = useState(1);
 
-    const [selectedIds, setSelectedIds] = useState([]);
+    const [selectedKeys, setSelectedKeys] = useState([]);
 
-    const getToken = () =>
-        localStorage.getItem("token") || sessionStorage.getItem("token");
+    const isFirstFetchRef = useRef(true);
+    const abortControllerRef = useRef(null);
 
-    // FETCH USER ROLE (For RBAC)
-    const fetchUserRole = async () => {
-        try {
-            const res = await axios.get(`${apiPrefix}/user`, {
-                headers: { Authorization: `Bearer ${getToken()}` },
-            });
-            setUserRole(res.data.role);
-        } catch (error) {
-            console.error("Failed to load user info");
+    const isAdmin = userRole === "admin";
+    const canForceDelete = userRole === "admin" || userRole === "head";
+    const retentionDays = summary.retention_days || DEFAULT_RETENTION_DAYS;
+    const canPrune = canForceDelete && summary.prunable_count > 0;
+
+    useEffect(() => {
+        let isMounted = true;
+
+        const syncUserRole = async () => {
+            try {
+                const res = await axios.get(`${apiPrefix}/user`);
+                if (isMounted && res.data?.role) {
+                    setUserRole(String(res.data.role).toLowerCase());
+                }
+            } catch {}
+        };
+
+        syncUserRole();
+
+        return () => {
+            isMounted = false;
+        };
+    }, [apiPrefix]);
+
+    const fetchTrash = useCallback(async () => {
+        if (abortControllerRef.current) {
+            abortControllerRef.current.abort();
         }
-    };
+        const controller = new AbortController();
+        abortControllerRef.current = controller;
 
-    // FETCH TRASH DATA
-    const fetchTrash = async () => {
-        setLoadingMessage(`FETCHING DELETED DATA...`);
+        setLoadingMessage("FETCHING DELETED DATA...");
         setLoading(true);
         try {
             const res = await axios.get(`${apiPrefix}/recycle-bin`, {
                 params: {
                     type: activeCategory,
-                    search: debouncedSearchTerm,
+                    search: searchTerm,
                     page: currentPage,
                     per_page: itemsPerPage,
                 },
-                headers: { Authorization: `Bearer ${getToken()}` },
+                signal: controller.signal,
             });
 
             setItems(res.data.data || []);
@@ -64,173 +164,253 @@ export default function RecycleBin({ apiPrefix = "/api" }) {
             setFromItem(res.data.from || 0);
             setToItem(res.data.to || 0);
             setLastPage(res.data.last_page || 1);
+
+            if (res.data.summary) {
+                setSummary(res.data.summary);
+            }
         } catch (error) {
-            Toast.fire({ icon: "error", title: "Failed to load recycle bin." });
+            if (axios.isCancel(error) || error.code === "ERR_CANCELED") {
+                return;
+            }
+            Toast.fire({
+                icon: "error",
+                title: extractErrorMessage(
+                    error,
+                    "Failed to load recycle bin.",
+                ),
+            });
         } finally {
-            setLoading(false);
+            if (!controller.signal.aborted) {
+                setLoading(false);
+            }
         }
-    };
+    }, [apiPrefix, activeCategory, searchTerm, currentPage, itemsPerPage]);
 
     useEffect(() => {
-        fetchUserRole();
-    }, []);
+        setSelectedKeys([]);
 
-    useEffect(() => {
+        if (isFirstFetchRef.current) {
+            isFirstFetchRef.current = false;
+            fetchTrash();
+            return;
+        }
+
         const timerId = setTimeout(() => {
-            setDebouncedSearchTerm(searchTerm);
-        }, 500);
+            fetchTrash();
+        }, 400);
+
         return () => clearTimeout(timerId);
-    }, [searchTerm]);
+    }, [fetchTrash]);
 
     useEffect(() => {
-        fetchTrash();
-    }, [activeCategory, debouncedSearchTerm, currentPage, itemsPerPage]);
+        return () => {
+            if (abortControllerRef.current) {
+                abortControllerRef.current.abort();
+            }
+        };
+    }, []);
 
     const handleCategoryChange = (e) => {
         setActiveCategory(e.target.value);
         setCurrentPage(1);
         setSearchTerm("");
-        setSelectedIds([]);
+        setSelectedKeys([]);
     };
 
     const handleSelectAll = (e) => {
         if (e.target.checked) {
-            const idsToSelect = items
+            const keysToSelect = items
                 .slice(0, BULK_ACTION_LIMIT)
-                .map((item) => item.id);
-            setSelectedIds(idsToSelect);
+                .map(getItemKey);
+            setSelectedKeys(keysToSelect);
             if (items.length > BULK_ACTION_LIMIT) {
                 Toast.fire({
                     icon: "info",
-                    title: `Selection limited to ${BULK_ACTION_LIMIT} items only.`,
+                    title: `Selection limited to ${BULK_ACTION_LIMIT} items only for bulk.`,
                 });
             }
         } else {
-            setSelectedIds([]);
+            setSelectedKeys([]);
         }
     };
 
-    const handleSelectOne = (e, id) => {
+    const handleSelectOne = (e, itemKey) => {
         if (e.target.checked) {
-            if (selectedIds.length >= BULK_ACTION_LIMIT) {
+            if (selectedKeys.length >= BULK_ACTION_LIMIT) {
                 Toast.fire({
                     icon: "warning",
                     title: `Limit reached! Max ${BULK_ACTION_LIMIT} items.`,
                 });
                 return;
             }
-            setSelectedIds([...selectedIds, id]);
+            setSelectedKeys([...selectedKeys, itemKey]);
         } else {
-            setSelectedIds(selectedIds.filter((itemId) => itemId !== id));
+            setSelectedKeys(selectedKeys.filter((key) => key !== itemKey));
         }
     };
 
-    // DISPLAY HELPERS
     const getDisplayName = (item, actualCategory) => {
         if (!item) return "";
         if (actualCategory === "students" || actualCategory === "users") {
-            const last = item.last_name || "";
-            const first = item.first_name || item.name || "";
-            return last ? `${last}, ${first}` : first;
+            return formatFullName(item) || "Unknown";
         }
-        if (actualCategory === "sections" || actualCategory === "statuses")
-            return item.name;
-        if (actualCategory === "requests")
+        if (actualCategory === "sections" || actualCategory === "statuses") {
+            return item.name || "Unknown";
+        }
+        if (actualCategory === "requests") {
             return item.type || "Document Request";
-        if (actualCategory === "maintenances")
-            return item.message || "Maintenance Log";
+        }
+        if (actualCategory === "activity_logs") {
+            return item.user_full_name || "Deleted User";
+        }
 
         return item.code || "Unknown";
     };
 
-    const handleActionClick = (type, payloadId = null) => {
-        const ids = payloadId ? [payloadId] : selectedIds;
-        if (ids.length === 0) return;
+    const handleActionClick = (actionType, singleItem = null) => {
+        if (actionType === "prune") {
+            if (!canPrune) return;
 
-        const isDelete = type === "delete";
+            const itemText = summary.prunable_count > 1 ? "ITEMS" : "ITEM";
+
+            setConfirmConfig({
+                show: true,
+                actionType: "prune",
+                payloadSelections: [],
+                title: `PRUNE ${summary.prunable_count} OLD ${itemText}?`,
+                message: (
+                    <>
+                        Permanently delete{" "}
+                        <strong>{summary.prunable_count}</strong> trashed{" "}
+                        {summary.prunable_count > 1 ? "items" : "item"} that{" "}
+                        {summary.prunable_count > 1 ? "are" : "is"}{" "}
+                        <strong>{retentionDays} days or older</strong> across
+                        all allowed categories?
+                        <div className="small text-muted mt-3 border-top border-dark pt-2">
+                            Items deleted less than {retentionDays} days ago
+                            will remain safely in the Recycle Bin. This action
+                            cannot be undone.
+                        </div>
+                    </>
+                ),
+                confirmText: "YES, PRUNE OLD",
+                confirmColor: "#F4D03F",
+                iconClass: "bi-stars",
+            });
+            return;
+        }
+
+        const selections = singleItem
+            ? [{ id: singleItem.id, type: singleItem.item_category }]
+            : selectedKeys
+                  .map((key) => {
+                      const matched = items.find(
+                          (item) => getItemKey(item) === key,
+                      );
+                      return matched
+                          ? { id: matched.id, type: matched.item_category }
+                          : null;
+                  })
+                  .filter(Boolean);
+
+        if (selections.length === 0) return;
+
+        const isDelete = actionType === "delete";
+        const isBulk = selections.length > 1;
+        const itemText = isBulk ? "ITEMS" : "ITEM";
 
         setConfirmConfig({
             show: true,
-            actionType: type,
-            payloadIds: ids,
+            actionType,
+            payloadSelections: selections,
             title: isDelete
-                ? `PERMANENTLY DELETE ${ids.length} ITEM(S)?`
-                : `RESTORE ${ids.length} ITEM(S)?`,
+                ? `PERMANENTLY DELETE ${selections.length} ${itemText}?`
+                : `RESTORE ${selections.length} ${itemText}?`,
             message: isDelete
-                ? "This action cannot be undone. Data will be removed from the database forever."
-                : "The selected data will be returned to the active list.",
-            confirmText: isDelete ? "YES, DELETE FOREVER" : "YES, RESTORE",
+                ? "This action cannot be undone. Selected records (and any attached student files) will be permanently removed."
+                : "The selected records will be returned to their active lists.",
+            confirmText: isDelete
+                ? isBulk
+                    ? "YES, DELETE THEM"
+                    : "YES, DELETE IT"
+                : isBulk
+                  ? "YES, RESTORE THEM"
+                  : "YES, RESTORE IT",
             confirmColor: isDelete ? "#F96E5B" : "#27ae60",
             iconClass: isDelete ? "bi-trash-fill" : "bi-arrow-counterclockwise",
         });
     };
 
     const handleConfirmAction = async () => {
-        const { actionType, payloadIds } = confirmConfig;
+        const { actionType, payloadSelections = [] } = confirmConfig;
         setConfirmConfig({ show: false });
 
         setActionLoading(true);
-        setLoadingMessage(
-            actionType === "delete" ? "DELETING DATA..." : "RESTORING DATA...",
-        );
+        if (actionType === "prune") {
+            setLoadingMessage("PRUNING OLD TRASH...");
+        } else if (actionType === "delete") {
+            setLoadingMessage("DELETING DATA...");
+        } else {
+            setLoadingMessage("RESTORING DATA...");
+        }
 
         try {
-            // Group payload to support "ALL ITEMS" mixed submissions
-            const selections = payloadIds.map((id) => {
-                const matchedItem = items.find((i) => i.id === id);
-                return { id: id, type: matchedItem.item_category };
+            let res;
+
+            if (actionType === "prune") {
+                res = await axios.post(`${apiPrefix}/recycle-bin/prune`);
+            } else if (actionType === "delete") {
+                res = await axios.delete(
+                    `${apiPrefix}/recycle-bin/force-delete`,
+                    {
+                        data: { selections: payloadSelections },
+                    },
+                );
+            } else {
+                res = await axios.post(`${apiPrefix}/recycle-bin/restore`, {
+                    selections: payloadSelections,
+                });
+            }
+
+            Toast.fire({
+                icon: "success",
+                title: res.data?.message || "Action completed successfully.",
             });
+            setSelectedKeys([]);
 
-            const endpoint =
-                actionType === "delete" ? "force-delete" : "restore";
-            const method = actionType === "delete" ? axios.delete : axios.post;
-
-            const config =
-                actionType === "delete"
-                    ? {
-                          data: { selections },
-                          headers: { Authorization: `Bearer ${getToken()}` },
-                      }
-                    : { selections };
-
-            const res = await method(
-                `${apiPrefix}/recycle-bin/${endpoint}`,
-                actionType === "delete" ? config : config,
-                actionType === "delete"
-                    ? undefined
-                    : { headers: { Authorization: `Bearer ${getToken()}` } },
-            );
-
-            Toast.fire({ icon: "success", title: res.data.message });
-            setSelectedIds([]);
-
-            if (items.length === payloadIds.length && currentPage > 1) {
+            if (actionType === "prune") {
+                if (currentPage !== 1) {
+                    setCurrentPage(1);
+                } else {
+                    await fetchTrash();
+                }
+            } else if (
+                items.length === payloadSelections.length &&
+                currentPage > 1
+            ) {
                 setCurrentPage((prev) => prev - 1);
             } else {
-                fetchTrash();
+                await fetchTrash();
             }
         } catch (error) {
-            const errorMsg =
-                error.response?.data?.message ||
-                error.response?.data?.errors?.selections?.[0] ||
-                "Action failed due to a server error.";
-            Toast.fire({ icon: "error", title: errorMsg });
+            Toast.fire({
+                icon: "error",
+                title: extractErrorMessage(
+                    error,
+                    "Action failed due to a server error.",
+                ),
+            });
         } finally {
             setActionLoading(false);
         }
     };
 
-    const tableActionBtnStyle = {
-        width: "35px",
-        height: "35px",
-        transition: "all 0.2s ease-in-out",
-        boxShadow: "2px 2px 0 #000",
-    };
+    const colCount = isAdmin ? 7 : 6;
 
     return (
         <div className="container-fluid fade-in mb-5">
             <div
-                className="d-flex justify-content-between align-items-center mb-4 pb-3"
+                className="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4 pb-3"
                 style={{ borderBottom: "2px solid black" }}
             >
                 <div>
@@ -241,31 +421,49 @@ export default function RecycleBin({ apiPrefix = "/api" }) {
                         RECYCLE BIN
                     </h2>
                     <p className="text-muted small mb-0 font-monospace">
-                        Restore or Permanently Delete Data
+                        Restore or Permanently Delete Data and 30-Day Retention
+                        Policy
                     </p>
                 </div>
 
-                <div className="d-flex gap-2">
-                    {selectedIds.length > 0 && (
+                <div className="d-flex flex-wrap gap-2">
+                    {selectedKeys.length > 0 && (
                         <>
-                            <button
-                                className="btn btn-success btn-press-retro border-2 border-dark fw-bold px-4 py-2 d-flex align-items-center justify-content-center gap-2 text-white"
-                                onClick={() => handleActionClick("restore")}
-                            >
-                                <i className="bi bi-arrow-counterclockwise"></i>{" "}
-                                RESTORE ({selectedIds.length})
-                            </button>
-
-                            {(userRole === "admin" || userRole === "head") && (
+                            {canForceDelete && (
                                 <button
-                                    className="btn btn-danger btn-press-retro border-2 border-dark fw-bold px-4 py-2 d-flex align-items-center justify-content-center gap-2 text-white"
+                                    className="btn btn-danger btn-press-retro border-2 border-dark fw-bold px-4 py-2 d-flex align-items-center justify-content-center gap-2 text-white font-monospace"
+                                    style={{ backgroundColor: "#F96E5B" }}
                                     onClick={() => handleActionClick("delete")}
+                                    disabled={actionLoading}
+                                    title="Permanently Delete Item"
                                 >
                                     <i className="bi bi-trash-fill"></i> DELETE
-                                    ({selectedIds.length})
+                                    ({selectedKeys.length})
                                 </button>
                             )}
+                            <button
+                                className="btn btn-success btn-press-retro border-2 border-dark fw-bold px-4 py-2 d-flex align-items-center justify-content-center gap-2 text-white font-monospace"
+                                onClick={() => handleActionClick("restore")}
+                                disabled={actionLoading}
+                                title="Restore Item"
+                            >
+                                <i className="bi bi-arrow-counterclockwise"></i>{" "}
+                                RESTORE ({selectedKeys.length})
+                            </button>
                         </>
+                    )}
+
+                    {canPrune && (
+                        <button
+                            className="btn btn-press-retro border-2 border-dark fw-bold px-4 py-2 d-flex align-items-center justify-content-center gap-2 text-dark font-monospace"
+                            style={{ backgroundColor: "#F4D03F" }}
+                            onClick={() => handleActionClick("prune")}
+                            disabled={actionLoading}
+                            title={`Permanently delete trashed items aged ${retentionDays}+ days`}
+                        >
+                            <i className="bi bi-stars"></i> PRUNE OLD (
+                            {summary.prunable_count})
+                        </button>
                     )}
                 </div>
             </div>
@@ -305,25 +503,27 @@ export default function RecycleBin({ apiPrefix = "/api" }) {
                     <div className="d-flex justify-content-center align-items-center gap-2 flex-wrap flex-grow-1">
                         <select
                             className="form-control form-control-sm border-dark border-2 font-monospace fw-bold text-center cursor-pointer"
-                            style={{ maxWidth: "200px" }}
+                            style={{ maxWidth: "220px" }}
                             value={activeCategory}
                             onChange={handleCategoryChange}
+                            aria-label="Filter recycle bin category"
                         >
                             <option value="all">ALL ITEMS</option>
                             <option value="students">STUDENTS</option>
-                            <option value="users">USERS / ADMINS</option>
+                            <option value="users">
+                                {isAdmin ? "USERS / ADMINS" : "USERS"}
+                            </option>
                             <option value="requests">REQUESTS</option>
                             <option value="sections">SECTIONS</option>
                             <option value="strands">STRANDS</option>
                             <option value="subjects">SUBJECTS</option>
 
-                            {/* Rule 1: Admin only elements */}
-                            {userRole === "admin" && (
+                            {isAdmin && (
                                 <option value="statuses">STATUSES</option>
                             )}
-                            {userRole === "admin" && (
-                                <option value="maintenances">
-                                    MAINTENANCES
+                            {isAdmin && (
+                                <option value="activity_logs">
+                                    ACTIVITY LOGS
                                 </option>
                             )}
                         </select>
@@ -339,7 +539,7 @@ export default function RecycleBin({ apiPrefix = "/api" }) {
                         <input
                             type="text"
                             className="form-control border-dark border-2 border-start-0 ps-2 font-monospace"
-                            placeholder="Search trash..."
+                            placeholder="Search trashed item..."
                             value={searchTerm}
                             onChange={(e) => {
                                 setSearchTerm(e.target.value);
@@ -367,9 +567,11 @@ export default function RecycleBin({ apiPrefix = "/api" }) {
                                             type="checkbox"
                                             className="form-check-input border-dark border-2 cursor-pointer"
                                             onChange={handleSelectAll}
+                                            disabled={items.length === 0}
                                             checked={
-                                                selectedIds.length > 0 &&
-                                                selectedIds.length ===
+                                                items.length > 0 &&
+                                                selectedKeys.length > 0 &&
+                                                selectedKeys.length ===
                                                     Math.min(
                                                         items.length,
                                                         BULK_ACTION_LIMIT,
@@ -378,22 +580,31 @@ export default function RecycleBin({ apiPrefix = "/api" }) {
                                         />
                                     </th>
                                     <th className="py-3 font-monospace text-dark">
+                                        <i className="bi bi-trash3-fill me-1"></i>{" "}
                                         Deleted Item Name
                                     </th>
                                     <th className="py-3 font-monospace text-dark">
+                                        <i className="bi bi-card-text me-1"></i>{" "}
                                         Details
                                     </th>
                                     <th className="py-3 font-monospace text-dark text-center">
+                                        <i className="bi bi-calendar-x-fill me-1"></i>{" "}
                                         Date Deleted
                                     </th>
+                                    <th className="py-3 font-monospace text-dark text-center">
+                                        <i className="bi bi-hourglass-split me-1"></i>{" "}
+                                        Retention
+                                    </th>
 
-                                    {userRole === "admin" && (
+                                    {isAdmin && (
                                         <th className="py-3 font-monospace text-dark text-center">
+                                            <i className="bi bi-hash me-1"></i>{" "}
                                             ID
                                         </th>
                                     )}
 
                                     <th className="text-end pe-4 py-3 font-monospace text-dark">
+                                        <i className="bi bi-gear-fill me-1"></i>{" "}
                                         Actions
                                     </th>
                                 </tr>
@@ -402,28 +613,47 @@ export default function RecycleBin({ apiPrefix = "/api" }) {
                                 {items.length === 0 && !loading ? (
                                     <tr>
                                         <td
-                                            colSpan={
-                                                userRole === "admin" ? "6" : "5"
-                                            }
+                                            colSpan={colCount}
                                             className="text-center py-5"
                                         >
                                             <div className="d-flex flex-column align-items-center justify-content-center">
                                                 <i
-                                                    className="bi bi-recycle text-muted"
+                                                    className="bi bi-folder-x text-muted"
                                                     style={{ fontSize: "4rem" }}
                                                 ></i>
                                                 <h5 className="fw-bold font-monospace mt-3 text-dark text-uppercase">
                                                     RECYCLE BIN IS EMPTY
                                                 </h5>
+                                                <p className="text-muted small mb-0 font-monospace">
+                                                    We couldn't find any records
+                                                    matching your criteria in
+                                                    the database.
+                                                </p>
                                             </div>
                                         </td>
                                     </tr>
                                 ) : (
                                     items.map((item) => {
                                         const actualCat = item.item_category;
+                                        const itemKey = getItemKey(item);
+                                        const displayName = getDisplayName(
+                                            item,
+                                            actualCat,
+                                        );
+                                        const daysInTrash = Number(
+                                            item.days_in_trash ?? 0,
+                                        );
+                                        const isPrunable = Boolean(
+                                            item.is_prunable,
+                                        );
+                                        const daysLeft = Math.max(
+                                            0,
+                                            retentionDays - daysInTrash,
+                                        );
+
                                         return (
                                             <tr
-                                                key={item.id}
+                                                key={itemKey}
                                                 style={{
                                                     borderBottom:
                                                         "1px solid #000",
@@ -433,90 +663,133 @@ export default function RecycleBin({ apiPrefix = "/api" }) {
                                                     <input
                                                         type="checkbox"
                                                         className="form-check-input border-dark border-2 cursor-pointer"
-                                                        checked={selectedIds.includes(
-                                                            item.id,
+                                                        checked={selectedKeys.includes(
+                                                            itemKey,
                                                         )}
                                                         onChange={(e) =>
                                                             handleSelectOne(
                                                                 e,
-                                                                item.id,
+                                                                itemKey,
                                                             )
                                                         }
                                                     />
                                                 </td>
+
                                                 <td className="py-3 fw-bold font-monospace text-danger">
-                                                    {getDisplayName(
-                                                        item,
-                                                        actualCat,
-                                                    )}
+                                                    <div
+                                                        className="text-truncate text-uppercase"
+                                                        style={{
+                                                            maxWidth: "220px",
+                                                            cursor: "help",
+                                                        }}
+                                                        title={displayName}
+                                                    >
+                                                        {displayName}
+                                                    </div>
                                                     {activeCategory ===
                                                         "all" && (
-                                                        <span
-                                                            className="badge bg-dark text-white border border-dark rounded-0 mt-1 d-block"
-                                                            style={{
-                                                                width: "max-content",
-                                                                fontSize:
-                                                                    "0.65rem",
-                                                            }}
-                                                        >
-                                                            {actualCat.toUpperCase()}
-                                                        </span>
+                                                        <div className="small text-muted font-monospace fw-bold">
+                                                            TYPE:{" "}
+                                                            {CATEGORY_LABELS[
+                                                                actualCat
+                                                            ] ||
+                                                                actualCat.toUpperCase()}
+                                                        </div>
                                                     )}
                                                 </td>
-                                                <td className="py-3 small">
+
+                                                <td className="py-3">
                                                     {actualCat ===
                                                         "students" && (
-                                                        <span className="text-muted">
+                                                        <span className="text-muted font-monospace">
                                                             LRN: {item.lrn}
                                                         </span>
                                                     )}
+
                                                     {actualCat === "users" && (
-                                                        <span className="badge bg-light text-dark border border-dark rounded-0">
+                                                        <span className="badge bg-light text-dark border border-dark rounded-0 text-uppercase btn-action-retro">
                                                             {item.role}
                                                         </span>
                                                     )}
+
                                                     {actualCat ===
                                                         "sections" && (
-                                                        <span className="badge bg-light text-dark border border-dark rounded-0">
-                                                            {item.strand
-                                                                ?.code || "N/A"}
+                                                        <span
+                                                            className="text-muted fst-italic text-truncate d-inline-block"
+                                                            style={{
+                                                                maxWidth:
+                                                                    "220px",
+                                                                cursor: "help",
+                                                            }}
+                                                            title={
+                                                                item.strand
+                                                                    ?.description
+                                                            }
+                                                        >
+                                                            {
+                                                                item.strand
+                                                                    ?.description
+                                                            }
                                                         </span>
                                                     )}
+
                                                     {actualCat ===
                                                         "requests" && (
                                                         <span
                                                             className="text-muted fst-italic text-truncate d-inline-block"
                                                             style={{
                                                                 maxWidth:
-                                                                    "200px",
+                                                                    "220px",
+                                                                cursor: "help",
                                                             }}
+                                                            title={item.purpose}
                                                         >
-                                                            {item.purpose ||
-                                                                "No Purpose Provided"}
+                                                            {item.purpose}
                                                         </span>
                                                     )}
+
                                                     {actualCat ===
                                                         "statuses" && (
                                                         <span
                                                             className="text-muted fst-italic text-truncate d-inline-block"
                                                             style={{
                                                                 maxWidth:
-                                                                    "200px",
+                                                                    "220px",
+                                                                cursor: "help",
                                                             }}
+                                                            title={
+                                                                item.description
+                                                            }
                                                         >
                                                             {item.description}
                                                         </span>
                                                     )}
+
                                                     {actualCat ===
-                                                        "maintenances" && (
-                                                        <span
-                                                            className={`badge border border-dark rounded-0 ${item.is_enabled ? "bg-success text-white" : "bg-danger text-white"}`}
-                                                        >
-                                                            {item.is_enabled
-                                                                ? "Enabled"
-                                                                : "Disabled"}
-                                                        </span>
+                                                        "activity_logs" && (
+                                                        <div className="d-flex align-items-center gap-2">
+                                                            <span className="badge bg-light text-dark border border-dark rounded-0 text-uppercase btn-action-retro">
+                                                                {item.action}
+                                                            </span>
+                                                            :
+                                                            <span
+                                                                className="text-muted fst-italic text-truncate d-inline-block"
+                                                                style={{
+                                                                    maxWidth:
+                                                                        "200px",
+                                                                    cursor: "help",
+                                                                }}
+                                                                title={
+                                                                    item.description
+                                                                }
+                                                            >
+                                                                {
+                                                                    item.description
+                                                                }
+                                                            </span>
+                                                        </div>
                                                     )}
+
                                                     {(actualCat === "strands" ||
                                                         actualCat ===
                                                             "subjects") && (
@@ -524,25 +797,78 @@ export default function RecycleBin({ apiPrefix = "/api" }) {
                                                             className="text-muted fst-italic text-truncate d-inline-block"
                                                             style={{
                                                                 maxWidth:
-                                                                    "200px",
+                                                                    "220px",
+                                                                cursor: "help",
                                                             }}
+                                                            title={
+                                                                item.description
+                                                            }
                                                         >
                                                             {item.description}
                                                         </span>
                                                     )}
                                                 </td>
-                                                <td className="py-3 small text-muted text-center font-monospace">
-                                                    {new Date(
+
+                                                <td className="py-3 small text-danger fw-bold text-center font-monospace">
+                                                    {formatDateTime(
                                                         item.deleted_at,
-                                                    ).toLocaleDateString()}
+                                                    )}
                                                 </td>
 
-                                                {userRole === "admin" && (
-                                                    <td className="py-3 small text-muted text-center font-monospace">
-                                                        #
-                                                        {item.id
-                                                            .toString()
-                                                            .substring(0, 8)}
+                                                <td className="py-3 text-center font-monospace">
+                                                    {isPrunable ? (
+                                                        <span
+                                                            className="badge rounded-0 border border-dark text-white px-2 py-1 btn-action-retro"
+                                                            style={{
+                                                                backgroundColor:
+                                                                    "#F96E5B",
+                                                            }}
+                                                            title={`Deleted ${daysInTrash} ${
+                                                                daysInTrash > 1
+                                                                    ? "Days"
+                                                                    : "Day"
+                                                            } ago — eligible for Prune Old`}
+                                                        >
+                                                            {daysInTrash}{" "}
+                                                            {daysInTrash > 1
+                                                                ? "Days"
+                                                                : "Day"}{" "}
+                                                            Prunable
+                                                        </span>
+                                                    ) : (
+                                                        <span
+                                                            className="badge rounded-0 border border-dark bg-primary text-white px-2 py-1 btn-action-retro"
+                                                            title={`Deleted ${daysInTrash} ${
+                                                                daysInTrash > 1
+                                                                    ? "Days"
+                                                                    : "Day"
+                                                            } ago — ${daysLeft} ${
+                                                                daysLeft > 1
+                                                                    ? "Days"
+                                                                    : "Day"
+                                                            } before eligible for Prune Old`}
+                                                        >
+                                                            {daysInTrash}{" "}
+                                                            {daysInTrash > 1
+                                                                ? "Days"
+                                                                : "Day"}{" "}
+                                                            / {daysLeft}{" "}
+                                                            {daysLeft > 1
+                                                                ? "Days"
+                                                                : "Day"}{" "}
+                                                            left
+                                                        </span>
+                                                    )}
+                                                </td>
+
+                                                {isAdmin && (
+                                                    <td
+                                                        className="py-3 small text-secondary fw-bold text-center font-monospace"
+                                                        title={String(item.id)}
+                                                    >
+                                                        {formatDisplayId(
+                                                            item.id,
+                                                        )}
                                                     </td>
                                                 )}
 
@@ -551,37 +877,40 @@ export default function RecycleBin({ apiPrefix = "/api" }) {
                                                         <button
                                                             className="btn btn-sm rounded-circle border-2 border-dark fw-bold btn-action-retro d-flex align-items-center justify-content-center"
                                                             style={{
-                                                                ...tableActionBtnStyle,
+                                                                ...TABLE_ACTION_BTN_STYLE,
                                                                 backgroundColor:
                                                                     "#27ae60",
                                                             }}
                                                             onClick={() =>
                                                                 handleActionClick(
                                                                     "restore",
-                                                                    item.id,
+                                                                    item,
                                                                 )
+                                                            }
+                                                            disabled={
+                                                                actionLoading
                                                             }
                                                             title="Restore Item"
                                                         >
                                                             <i className="bi bi-arrow-counterclockwise text-white"></i>
                                                         </button>
 
-                                                        {(userRole ===
-                                                            "admin" ||
-                                                            userRole ===
-                                                                "head") && (
+                                                        {canForceDelete && (
                                                             <button
                                                                 className="btn btn-sm rounded-circle border-2 border-dark fw-bold btn-action-retro d-flex align-items-center justify-content-center"
                                                                 style={{
-                                                                    ...tableActionBtnStyle,
+                                                                    ...TABLE_ACTION_BTN_STYLE,
                                                                     backgroundColor:
                                                                         "#F96E5B",
                                                                 }}
                                                                 onClick={() =>
                                                                     handleActionClick(
                                                                         "delete",
-                                                                        item.id,
+                                                                        item,
                                                                     )
+                                                                }
+                                                                disabled={
+                                                                    actionLoading
                                                                 }
                                                                 title="Permanently Delete Item"
                                                             >
@@ -600,7 +929,7 @@ export default function RecycleBin({ apiPrefix = "/api" }) {
                 </div>
 
                 <div
-                    className="card-footer bg-white py-3 px-4 d-flex justify-content-between align-items-center"
+                    className="card-footer bg-white py-3 px-4 d-flex justify-content-between align-items-center flex-wrap gap-2"
                     style={{ borderTop: "2px solid black" }}
                 >
                     <small className="text-muted font-monospace">
@@ -612,12 +941,15 @@ export default function RecycleBin({ apiPrefix = "/api" }) {
                     <nav>
                         <ul className="pagination pagination-sm mb-0">
                             <li
-                                className={`page-item ${currentPage === 1 ? "disabled" : ""}`}
+                                className={`page-item ${currentPage <= 1 ? "disabled" : ""}`}
                             >
                                 <button
                                     className="page-link border-2 border-dark text-dark fw-bold rounded-0 me-1"
+                                    disabled={currentPage <= 1}
                                     onClick={() =>
-                                        setCurrentPage((prev) => prev - 1)
+                                        setCurrentPage((prev) =>
+                                            Math.max(prev - 1, 1),
+                                        )
                                     }
                                 >
                                     &laquo; PREV
@@ -633,8 +965,11 @@ export default function RecycleBin({ apiPrefix = "/api" }) {
                             >
                                 <button
                                     className="page-link border-2 border-dark text-dark fw-bold rounded-0 ms-1"
+                                    disabled={currentPage >= lastPage}
                                     onClick={() =>
-                                        setCurrentPage((prev) => prev + 1)
+                                        setCurrentPage((prev) =>
+                                            Math.min(prev + 1, lastPage),
+                                        )
                                     }
                                 >
                                     NEXT &raquo;
@@ -647,6 +982,7 @@ export default function RecycleBin({ apiPrefix = "/api" }) {
 
             <ConfirmationModal
                 {...confirmConfig}
+                disabled={actionLoading}
                 onCancel={() => setConfirmConfig({ show: false })}
                 onConfirm={handleConfirmAction}
             />
