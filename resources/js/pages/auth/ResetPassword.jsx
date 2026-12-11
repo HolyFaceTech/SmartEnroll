@@ -7,7 +7,6 @@ import {
     Link,
 } from "react-router-dom";
 import TermsModal from "../../components/shared/TermsModal";
-import AuthHelpModal from "../../components/help/AuthHelpModal";
 import Toast from "../../utils/toast";
 import Loading from "../../utils/Loading";
 import {
@@ -32,7 +31,6 @@ export default function ResetPassword() {
     const [showPassword, setShowPassword] = useState(false);
     const [showConfirm, setShowConfirm] = useState(false);
     const [showTerms, setShowTerms] = useState(false);
-    const [showHelp, setShowHelp] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
 
     const evaluatePassword = (pass) => {
@@ -318,13 +316,20 @@ export default function ResetPassword() {
                                 }}
                             ></i>
                         </button>
-                        <button
-                            type="button"
-                            className="btn btn-link text-primary text-decoration-none p-0 d-flex align-items-center"
-                            onClick={() => setShowHelp(true)}
-                            disabled={isLoading}
-                            title="Help"
-                            aria-label="Help"
+                        <Link
+                            to="/auth-help"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={`btn btn-link text-primary text-decoration-none p-0 d-flex align-items-center ${
+                                isLoading ? "disabled" : ""
+                            }`}
+                            aria-disabled={isLoading}
+                            tabIndex={isLoading ? -1 : 0}
+                            onClick={(e) => {
+                                if (isLoading) e.preventDefault();
+                            }}
+                            title="Help & Guide"
+                            aria-label="Help & Guide"
                         >
                             <i
                                 className="bi bi-question-circle-fill fs-6"
@@ -332,17 +337,13 @@ export default function ResetPassword() {
                                     textShadow: "1px 1px 0 #000",
                                 }}
                             ></i>
-                        </button>
+                        </Link>
                     </div>
                 </div>
 
                 <TermsModal
                     show={showTerms}
                     handleClose={() => setShowTerms(false)}
-                />
-                <AuthHelpModal
-                    show={showHelp}
-                    onClose={() => setShowHelp(false)}
                 />
             </div>
         </>

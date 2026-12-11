@@ -13,6 +13,12 @@ const AdminLayout = lazy(() => import("./layouts/AdminLayout"));
 const HeadLayout = lazy(() => import("./layouts/HeadLayout"));
 const StaffLayout = lazy(() => import("./layouts/StaffLayout"));
 
+// Help Pages (Role-Dedicated & Auth)
+const AuthHelp = lazy(() => import("./pages/auth/Help"));
+const AdminHelp = lazy(() => import("./pages/admin/Help"));
+const HeadHelp = lazy(() => import("./pages/head/Help"));
+const StaffHelp = lazy(() => import("./pages/staff/Help"));
+
 // Public
 const Home = lazy(() => import("./pages/public/Home"));
 const Maintenance = lazy(() => import("./pages/public/Maintenance"));
@@ -151,7 +157,7 @@ const Placeholder = ({ title }) => (
     </div>
 );
 
-// Fallback Loader habang nagda-download ang mga Lazy Components
+// Fallback Loader while downloading Lazy Components
 const PageLoader = () => (
     <Loading show={true} message="LOADING SMARTENROLL PAGE..." />
 );
@@ -164,6 +170,31 @@ function App() {
                     <Routes>
                         {/* Standalone Maintenance Route */}
                         <Route path="/maintenance" element={<Maintenance />} />
+                        <Route path="/auth-help" element={<AuthHelp />} />
+                        <Route
+                            path="/admin/help"
+                            element={
+                                <ProtectedRoute allowedRoles={["admin"]}>
+                                    <AdminHelp />
+                                </ProtectedRoute>
+                            }
+                        />
+                        <Route
+                            path="/head/help"
+                            element={
+                                <ProtectedRoute allowedRoles={["head"]}>
+                                    <HeadHelp />
+                                </ProtectedRoute>
+                            }
+                        />
+                        <Route
+                            path="/staff/help"
+                            element={
+                                <ProtectedRoute allowedRoles={["staff"]}>
+                                    <StaffHelp />
+                                </ProtectedRoute>
+                            }
+                        />
 
                         {/* Public Routes */}
                         <Route element={<PublicLayout />}>
@@ -255,7 +286,6 @@ function App() {
                                 path="system-status"
                                 element={<Status title="System Status" />}
                             />
-                            {/* Redirect lumang bookmark patungong System Status */}
                             <Route
                                 path="maintenance"
                                 element={

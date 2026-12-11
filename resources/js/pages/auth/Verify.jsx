@@ -2,7 +2,6 @@ import React, { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import axios from "axios";
 import TermsModal from "../../components/shared/TermsModal";
-import AuthHelpModal from "../../components/help/AuthHelpModal";
 import Toast from "../../utils/toast";
 import Loading from "../../utils/Loading";
 
@@ -10,7 +9,6 @@ export default function Verify() {
     const [searchParams] = useSearchParams();
     const email = searchParams.get("email") || "";
     const [showTerms, setShowTerms] = useState(false);
-    const [showHelp, setShowHelp] = useState(false);
     const [isResending, setIsResending] = useState(false);
 
     const handleResend = async () => {
@@ -105,13 +103,20 @@ export default function Verify() {
                                 }}
                             ></i>
                         </button>
-                        <button
-                            type="button"
-                            className="btn btn-link text-primary text-decoration-none p-0 d-flex align-items-center"
-                            onClick={() => setShowHelp(true)}
-                            disabled={isResending}
-                            title="Help"
-                            aria-label="Help"
+                        <Link
+                            to="/auth-help"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={`btn btn-link text-primary text-decoration-none p-0 d-flex align-items-center ${
+                                isLoading ? "disabled" : ""
+                            }`}
+                            aria-disabled={isLoading}
+                            tabIndex={isLoading ? -1 : 0}
+                            onClick={(e) => {
+                                if (isLoading) e.preventDefault();
+                            }}
+                            title="Help & Guide"
+                            aria-label="Help & Guide"
                         >
                             <i
                                 className="bi bi-question-circle-fill fs-6"
@@ -119,17 +124,13 @@ export default function Verify() {
                                     textShadow: "1px 1px 0 #000",
                                 }}
                             ></i>
-                        </button>
+                        </Link>
                     </div>
                 </div>
 
                 <TermsModal
                     show={showTerms}
                     handleClose={() => setShowTerms(false)}
-                />
-                <AuthHelpModal
-                    show={showHelp}
-                    onClose={() => setShowHelp(false)}
                 />
             </div>
         </>

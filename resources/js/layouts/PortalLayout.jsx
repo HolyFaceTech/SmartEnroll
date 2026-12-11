@@ -46,9 +46,9 @@ export default function PortalLayout({
     homePath = "/",
     navLinks = [],
     activityLogPath = "",
+    helpPath = "",
     defaultUser = { name: "User", email: "user@test.com", role: "User" },
     checkMaintenance = false,
-    HelpModalComponent = null,
 }) {
     const navigate = useNavigate();
     const location = useLocation();
@@ -59,7 +59,6 @@ export default function PortalLayout({
     );
     const [isMobile, setIsMobile] = useState(() => window.innerWidth < 992);
     const [showTerms, setShowTerms] = useState(false);
-    const [showHelp, setShowHelp] = useState(false);
     const [isDropdownOpen, setIsDropdownOpen] = useState(false);
     const [isLoggingOut, setIsLoggingOut] = useState(false);
     const [hoveredItem, setHoveredItem] = useState(null);
@@ -255,6 +254,7 @@ export default function PortalLayout({
 
     const showExpandedSidebar = isMobile ? true : isSidebarOpen;
     const isActivityLogActive = isRouteActive(activityLogPath);
+    const isHelpActive = isRouteActive(helpPath);
     const displayRole = getRoleLabel(user.role);
 
     return (
@@ -600,13 +600,17 @@ export default function PortalLayout({
                                     <span>Terms &amp; Policy</span>
                                 </button>
 
-                                {HelpModalComponent && (
-                                    <button
-                                        type="button"
+                                {helpPath && (
+                                    <Link
+                                        to={helpPath}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
                                         onClick={() => {
                                             setHoveredItem(null);
                                             setIsDropdownOpen(false);
-                                            setShowHelp(true);
+                                            if (isMobile) {
+                                                setIsSidebarOpen(false);
+                                            }
                                         }}
                                         onMouseEnter={() =>
                                             setHoveredItem("help")
@@ -616,17 +620,18 @@ export default function PortalLayout({
                                         }
                                         className="dropdown-item rounded d-flex align-items-center gap-2 px-3 py-2 fw-bold font-monospace small text-dark"
                                         style={{
-                                            backgroundColor:
-                                                hoveredItem === "help"
-                                                    ? "#fff6e0"
-                                                    : "transparent",
+                                            backgroundColor: isHelpActive
+                                                ? "var(--color-bg)"
+                                                : hoveredItem === "help"
+                                                  ? "#fff6e0"
+                                                  : "transparent",
                                             transition:
                                                 "background-color 0.15s ease",
                                         }}
                                     >
                                         <i className="bi bi-question-circle-fill fs-6 text-retro-primary"></i>
                                         <span>Help &amp; Guide</span>
-                                    </button>
+                                    </Link>
                                 )}
                             </div>
 
@@ -786,13 +791,6 @@ export default function PortalLayout({
                 show={showTerms}
                 handleClose={() => setShowTerms(false)}
             />
-
-            {HelpModalComponent && (
-                <HelpModalComponent
-                    show={showHelp}
-                    onClose={() => setShowHelp(false)}
-                />
-            )}
         </div>
     );
 }

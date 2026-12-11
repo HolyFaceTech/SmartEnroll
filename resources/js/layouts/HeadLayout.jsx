@@ -1,6 +1,5 @@
 import React from "react";
 import PortalLayout from "./PortalLayout";
-import AdminHelpModal from "../components/help/AdminHelpModal";
 
 const headLinks = [
     { path: "/head/dashboard", icon: "bi-speedometer2", label: "Dashboard" },
@@ -35,13 +34,13 @@ export default function HeadLayout() {
             homePath="/head/dashboard"
             navLinks={headLinks}
             activityLogPath="/head/activity-logs"
+            helpPath="/head/help"
             defaultUser={{
                 name: "Head User",
                 email: "head@test.com",
                 role: "Head",
             }}
             checkMaintenance={true}
-            HelpModalComponent={AdminHelpModal}
         />
     );
 }
