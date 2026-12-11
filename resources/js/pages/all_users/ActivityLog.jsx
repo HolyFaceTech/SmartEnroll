@@ -3,6 +3,9 @@ import axios from "axios";
 import Toast from "../../utils/toast";
 import Loading from "../../utils/Loading";
 import ActivityLogModal from "../../components/system/ActivityLogModal";
+import ConfirmationModal from "../../components/shared/ConfirmationModal";
+
+const DEFAULT_RETENTION_DAYS = 30;
 
 const ACTION_OPTIONS = [
     { value: "login", label: "Login" },
@@ -68,8 +71,15 @@ const getActionBadgeClass = (action) => {
 
 export default function ActivityLog({ apiPrefix = "/api" }) {
     const [logs, setLogs] = useState([]);
+    const [summary, setSummary] = useState({
+        retention_days: DEFAULT_RETENTION_DAYS,
+        total_logs: 0,
+        prunable_count: 0,
+        cutoff_date: null,
+    });
 
     const [loading, setLoading] = useState(true);
+    const [actionLoading, setActionLoading] = useState(false);
     const [loadingMessage, setLoadingMessage] = useState(
         "FETCHING ACTIVITY LOGS...",
     );
@@ -88,6 +98,7 @@ export default function ActivityLog({ apiPrefix = "/api" }) {
 
     const [showModal, setShowModal] = useState(false);
     const [modalType, setModalType] = useState("export");
+    const [confirmConfig, setConfirmConfig] = useState({ show: false });
 
     const userRole = useMemo(() => {
         try {
@@ -102,6 +113,8 @@ export default function ActivityLog({ apiPrefix = "/api" }) {
     }, []);
 
     const isAdmin = userRole === "admin";
+    const retentionDays = summary.retention_days || DEFAULT_RETENTION_DAYS;
+    const canPrune = isAdmin && summary.prunable_count > 0;
 
     const getToken = () =>
         localStorage.getItem("token") || sessionStorage.getItem("token");
@@ -148,6 +161,10 @@ export default function ActivityLog({ apiPrefix = "/api" }) {
                 setFromItem(0);
                 setToItem(0);
                 setLastPage(1);
+            }
+
+            if (res.data?.summary) {
+                setSummary(res.data.summary);
             }
         } catch (error) {
             if (axios.isCancel(error) || error.code === "ERR_CANCELED") {
@@ -201,6 +218,76 @@ export default function ActivityLog({ apiPrefix = "/api" }) {
         }
     };
 
+    const handlePruneClick = () => {
+        if (!canPrune) return;
+
+        const logText = summary.prunable_count > 1 ? "LOGS" : "LOG";
+
+        setConfirmConfig({
+            show: true,
+            title: `PRUNE ${summary.prunable_count} OLD ${logText}?`,
+            message: (
+                <>
+                    Move <strong>{summary.prunable_count}</strong> activity{" "}
+                    {summary.prunable_count > 1 ? "logs" : "log"} that{" "}
+                    {summary.prunable_count > 1 ? "are" : "is"}{" "}
+                    <strong>{retentionDays} days or older</strong> to the
+                    Recycle Bin?
+                    <div className="small text-muted mt-3 border-top border-dark pt-2">
+                        Activity logs newer than {retentionDays} days will
+                        remain active. Pruned logs can still be restored or
+                        permanently deleted in the Recycle Bin.
+                    </div>
+                </>
+            ),
+            confirmText: "YES, PRUNE OLD",
+            confirmColor: "#F4D03F",
+            iconClass: "bi-stars",
+        });
+    };
+
+    const handleConfirmPrune = async () => {
+        setConfirmConfig({ show: false });
+
+        if (!isAdmin) return;
+
+        setActionLoading(true);
+        setLoadingMessage("PRUNING OLD ACTIVITY LOGS...");
+
+        try {
+            const res = await axios.post(
+                `${apiPrefix}/activity-logs/prune`,
+                {},
+                { headers: { Authorization: `Bearer ${getToken()}` } },
+            );
+
+            Toast.fire({
+                icon: "success",
+                title:
+                    res.data?.message ||
+                    "Old activity logs pruned successfully.",
+            });
+
+            if (currentPage !== 1) {
+                setCurrentPage(1);
+            } else {
+                await fetchLogs();
+            }
+        } catch (error) {
+            Toast.fire({
+                icon: "error",
+                title: extractErrorMessage(
+                    error,
+                    "Failed to prune old activity logs.",
+                ),
+            });
+        } finally {
+            setActionLoading(false);
+        }
+    };
+
+    const colCount = isAdmin ? 6 : 5;
+
     return (
         <div className="container-fluid fade-in mb-5">
             <div
@@ -216,26 +303,41 @@ export default function ActivityLog({ apiPrefix = "/api" }) {
                     </h2>
                     <p className="text-muted small mb-0 font-monospace">
                         {isAdmin
-                            ? "System Audit Trail & All User Activities"
+                            ? `System Audit Trail, All User Activities & ${retentionDays}-Day Retention Policy`
                             : "Your Personal Account Activity History"}
                     </p>
                 </div>
 
                 {isAdmin && (
-                    <div className="d-flex gap-2">
+                    <div className="d-flex flex-wrap gap-2">
+                        {canPrune && (
+                            <button
+                                className="btn btn-press-retro border-2 border-dark fw-bold px-4 py-2 d-flex align-items-center justify-content-center gap-2 text-dark font-monospace"
+                                style={{ backgroundColor: "#F4D03F" }}
+                                onClick={handlePruneClick}
+                                disabled={actionLoading}
+                                title={`Move activity logs aged ${retentionDays}+ days to Recycle Bin`}
+                            >
+                                <i className="bi bi-stars"></i> PRUNE OLD (
+                                {summary.prunable_count})
+                            </button>
+                        )}
+
                         <button
-                            className="btn btn-danger btn-press-retro border-2 border-dark fw-bold px-4 py-2 d-flex align-items-center justify-content-center gap-2 text-white"
+                            className="btn btn-danger btn-press-retro border-2 border-dark fw-bold px-4 py-2 d-flex align-items-center justify-content-center gap-2 text-white font-monospace"
                             style={{ backgroundColor: "#F96E5B" }}
                             onClick={() => handleOpenModal("delete")}
+                            disabled={actionLoading}
                             title="Delete Logs"
                         >
                             <i className="bi bi-trash-fill"></i> DELETE LOGS
                         </button>
 
                         <button
-                            className="btn btn-info btn-press-retro border-2 border-dark fw-bold px-4 py-2 d-flex align-items-center justify-content-center gap-2"
+                            className="btn btn-info btn-press-retro border-2 border-dark fw-bold px-4 py-2 d-flex align-items-center justify-content-center gap-2 font-monospace"
                             style={{ backgroundColor: "#55efc4" }}
                             onClick={() => handleOpenModal("export")}
+                            disabled={actionLoading}
                             title="Export CSV"
                         >
                             <i className="bi bi-file-earmark-spreadsheet-fill text-dark"></i>{" "}
@@ -356,6 +458,12 @@ export default function ActivityLog({ apiPrefix = "/api" }) {
                                         <i className="bi bi-globe me-1"></i> IP
                                         Address
                                     </th>
+                                    {isAdmin && (
+                                        <th className="py-3 font-monospace text-dark text-center">
+                                            <i className="bi bi-hourglass-split me-1"></i>{" "}
+                                            Retention
+                                        </th>
+                                    )}
                                     <th className="text-end pe-4 py-3 font-monospace text-dark">
                                         <i className="bi bi-clock-history me-1"></i>{" "}
                                         Created At
@@ -366,7 +474,7 @@ export default function ActivityLog({ apiPrefix = "/api" }) {
                                 {logs.length === 0 && !loading ? (
                                     <tr>
                                         <td
-                                            colSpan={5}
+                                            colSpan={colCount}
                                             className="text-center py-5"
                                         >
                                             <div className="d-flex flex-column align-items-center justify-content-center">
@@ -390,6 +498,16 @@ export default function ActivityLog({ apiPrefix = "/api" }) {
                                         const fullName =
                                             log.user_full_name ||
                                             "Deleted User";
+                                        const daysOld = Number(
+                                            log.days_old ?? 0,
+                                        );
+                                        const isPrunable = Boolean(
+                                            log.is_prunable,
+                                        );
+                                        const daysLeft = Math.max(
+                                            0,
+                                            retentionDays - daysOld,
+                                        );
 
                                         return (
                                             <tr
@@ -409,7 +527,7 @@ export default function ActivityLog({ apiPrefix = "/api" }) {
                                                             alt="Avatar"
                                                         />
                                                         <div>
-                                                            <div className="fw-bold text-dark">
+                                                            <div className="fw-bold text-dark font-monospace">
                                                                 {fullName}
                                                             </div>
                                                             <div className="small text-muted font-monospace">
@@ -420,35 +538,78 @@ export default function ActivityLog({ apiPrefix = "/api" }) {
                                                 </td>
                                                 <td className="py-3 text-center">
                                                     <span
-                                                        className={`badge rounded-0 border border-dark px-3 py-2 btn-action-retro ${getActionBadgeClass(
+                                                        className={`badge rounded-0 border border-dark px-3 py-2 btn-action-retro font-monospace ${getActionBadgeClass(
                                                             log.action,
                                                         )}`}
                                                     >
                                                         {log.action.toUpperCase()}
                                                     </span>
                                                 </td>
-                                                <td
-                                                    className="py-3"
-                                                    style={{
-                                                        maxWidth: "300px",
-                                                    }}
-                                                >
+                                                <td className="py-3 align-middle">
                                                     <div
-                                                        className="text-truncate fst-italic"
-                                                        title={log.description}
+                                                        className="small text-muted font-monospace text-truncate fst-italic"
                                                         style={{
+                                                            maxWidth: "250px",
                                                             cursor: "help",
                                                         }}
+                                                        title={log.description}
                                                     >
                                                         {log.description}
                                                     </div>
                                                 </td>
                                                 <td className="py-3 text-center font-monospace small fw-bold">
-                                                    <span className="badge rounded-0 border border-dark text-white px-3 py-2 btn-action-retro bg-dark">
+                                                    <span className="badge rounded-0 border border-dark text-white px-3 py-2 btn-action-retro bg-dark font-monospace">
                                                         {log.ip_address}
                                                     </span>
                                                 </td>
-                                                <td className="text-end pe-4 py-3 font-monospace small fw-bold">
+                                                {isAdmin && (
+                                                    <td className="py-3 text-center font-monospace">
+                                                        {isPrunable ? (
+                                                            <span
+                                                                className="badge rounded-0 border border-dark text-white px-2 py-1 btn-action-retro"
+                                                                style={{
+                                                                    backgroundColor:
+                                                                        "#F96E5B",
+                                                                }}
+                                                                title={`Logged ${daysOld} ${
+                                                                    daysOld > 1
+                                                                        ? "Days"
+                                                                        : "Day"
+                                                                } ago — eligible for Prune Old`}
+                                                            >
+                                                                {daysOld}{" "}
+                                                                {daysOld > 1
+                                                                    ? "Days"
+                                                                    : "Day"}{" "}
+                                                                Prunable
+                                                            </span>
+                                                        ) : (
+                                                            <span
+                                                                className="badge rounded-0 border border-dark bg-primary text-white px-2 py-1 btn-action-retro font-monospace"
+                                                                title={`Logged ${daysOld} ${
+                                                                    daysOld > 1
+                                                                        ? "Days"
+                                                                        : "Day"
+                                                                } ago — ${daysLeft} ${
+                                                                    daysLeft > 1
+                                                                        ? "Days"
+                                                                        : "Day"
+                                                                } before eligible for Prune Old`}
+                                                            >
+                                                                {daysOld}{" "}
+                                                                {daysOld > 1
+                                                                    ? "Days"
+                                                                    : "Day"}{" "}
+                                                                * {daysLeft}{" "}
+                                                                {daysLeft > 1
+                                                                    ? "Days"
+                                                                    : "Day"}{" "}
+                                                                left
+                                                            </span>
+                                                        )}
+                                                    </td>
+                                                )}
+                                                <td className="text-end pe-4 py-3 font-monospace small fw-bold text-secondary">
                                                     {formatDateTime(
                                                         log.created_at,
                                                     )}
@@ -459,7 +620,7 @@ export default function ActivityLog({ apiPrefix = "/api" }) {
                                 ) : (
                                     <tr>
                                         <td
-                                            colSpan={5}
+                                            colSpan={colCount}
                                             className="text-center py-5"
                                         ></td>
                                     </tr>
@@ -522,16 +683,25 @@ export default function ActivityLog({ apiPrefix = "/api" }) {
             </div>
 
             {isAdmin && (
-                <ActivityLogModal
-                    show={showModal}
-                    type={modalType}
-                    onClose={() => setShowModal(false)}
-                    onSuccess={handleModalSuccess}
-                    apiPrefix={apiPrefix}
-                />
+                <>
+                    <ActivityLogModal
+                        show={showModal}
+                        type={modalType}
+                        onClose={() => setShowModal(false)}
+                        onSuccess={handleModalSuccess}
+                        apiPrefix={apiPrefix}
+                    />
+
+                    <ConfirmationModal
+                        {...confirmConfig}
+                        disabled={actionLoading}
+                        onCancel={() => setConfirmConfig({ show: false })}
+                        onConfirm={handleConfirmPrune}
+                    />
+                </>
             )}
 
-            <Loading show={loading} message={loadingMessage} />
+            <Loading show={loading || actionLoading} message={loadingMessage} />
         </div>
     );
 }

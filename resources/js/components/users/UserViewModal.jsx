@@ -90,8 +90,10 @@ export default function UserViewModal({ show, selectedUser, onClose }) {
                                 >
                                     {fullName}
                                 </h4>
-                                <div className="text-muted font-monospace small fw-bold mb-3">
-                                    <i className="bi bi-envelope-at-fill text-danger me-2"></i>
+                                <div className="text-primary font-monospace fw-bold mb-3">
+                                    <i className="bi bi-envelope-at-fill text-danger me-2">
+                                        :
+                                    </i>
                                     {selectedUser.email}
                                 </div>
                                 <div
@@ -117,18 +119,18 @@ export default function UserViewModal({ show, selectedUser, onClose }) {
                                     {[
                                         {
                                             label: "Role",
-                                            icon: "bi-shield-lock-fill",
+                                            icon: "bi-shield-lock",
                                             value: selectedUser.role.toUpperCase(),
                                             color: "text-primary",
                                         },
                                         {
                                             label: "Contact",
-                                            icon: "bi-telephone-fill",
+                                            icon: "bi-telephone",
                                             value: selectedUser.contact_number,
                                         },
                                         {
                                             label: "Birthday",
-                                            icon: "bi-calendar-event-fill",
+                                            icon: "bi-calendar-event",
                                             value: displayBirthday,
                                         },
                                         {
@@ -160,7 +162,7 @@ export default function UserViewModal({ show, selectedUser, onClose }) {
                                                 <i
                                                     className={`bi ${row.icon} me-2`}
                                                 ></i>
-                                                {row.label}
+                                                {row.label}:
                                             </span>
                                             <span
                                                 className={`fw-bolder text-uppercase text-end font-monospace ${row.color || "text-dark"}`}
@@ -185,7 +187,7 @@ export default function UserViewModal({ show, selectedUser, onClose }) {
                             <div className="d-flex justify-content-end gap-2 pt-3 border-top border-dark">
                                 <button
                                     type="button"
-                                    className="btn btn-dark fw-bold px-4 btn-press-retro"
+                                    className="btn btn-dark fw-bold px-4 btn-press-retro font-monospace"
                                     onClick={onClose}
                                 >
                                     CLOSE

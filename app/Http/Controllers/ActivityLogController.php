@@ -13,6 +13,8 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class ActivityLogController extends Controller
 {
+    private const RETENTION_DAYS = 30;
+
     /** Security Role (Read) - All Users */
     private function checkReadAccess($authUser)
     {
@@ -21,7 +23,7 @@ class ActivityLogController extends Controller
         }
     }
 
-    /** Security Role (Export & Bulk Delete) - Admin ONLY */
+    /** Security Role (Export, Bulk Delete & Prune) - Admin ONLY */
     private function checkAdminAccess($authUser)
     {
         if ($authUser->role !== 'admin') {
@@ -41,12 +43,26 @@ class ActivityLogController extends Controller
         return $stringValue;
     }
 
+    /** Global Retention Summary Metadata (Admin ONLY, Independent of Filters/Search) */
+    private function buildSummary(Carbon $cutoffDate): array
+    {
+        return [
+            'retention_days' => self::RETENTION_DAYS,
+            'total_logs' => ActivityLog::count(),
+            'prunable_count' => ActivityLog::where('created_at', '<=', $cutoffDate)->count(),
+            'cutoff_date' => $cutoffDate->toIso8601String(),
+        ];
+    }
+
     /** DataTable */
     public function index(Request $request)
     {
         try {
             $authUser = Auth::user();
             $this->checkReadAccess($authUser);
+
+            $now = now();
+            $cutoffDate = $now->copy()->subDays(self::RETENTION_DAYS);
 
             $query = ActivityLog::with([
                 'user:id,first_name,middle_name,last_name,suffix,email,role,deleted_at',
@@ -102,14 +118,26 @@ class ActivityLogController extends Controller
             $perPage = min(max((int) $request->input('per_page', 10), 1), 100);
             $logs = $query->latest()->paginate($perPage);
 
-            $logs->through(function ($log) {
+            $logs->through(function ($log) use ($now, $cutoffDate) {
                 $log->user_full_name = $log->user->full_name;
                 $log->user_email = $log->user->email ?? 'N/A';
+                $log->days_old = $log->created_at
+                    ? max(0, (int) floor($log->created_at->diffInDays($now)))
+                    : 0;
+                $log->is_prunable = $log->created_at
+                    ? $log->created_at->lte($cutoffDate)
+                    : false;
 
                 return $log;
             });
 
-            return response()->json($logs);
+            $summary = $authUser->role === 'admin'
+                ? $this->buildSummary($cutoffDate)
+                : null;
+
+            return response()->json(array_merge($logs->toArray(), [
+                'summary' => $summary,
+            ]));
 
         } catch (HttpExceptionInterface $e) {
             throw $e;
@@ -252,6 +280,47 @@ class ActivityLogController extends Controller
             Log::error('ActivityLogController bulkDelete Error: '.$e->getMessage().' on line '.$e->getLine());
 
             return response()->json(['message' => 'Unable to process bulk deletion due to a server error. Please try again.'], 500);
+        }
+    }
+
+    /** Prune Old Activity Logs (>= 30 Days, Soft Delete to Recycle Bin) */
+    public function prune(Request $request)
+    {
+        try {
+            $authUser = Auth::user();
+            $this->checkAdminAccess($authUser);
+
+            $cutoffDate = now()->subDays(self::RETENTION_DAYS);
+
+            $deletedCount = (int) ActivityLog::where('created_at', '<=', $cutoffDate)->delete();
+
+            if ($deletedCount === 0) {
+                return response()->json([
+                    'message' => 'No activity logs older than '.self::RETENTION_DAYS.' days to prune.',
+                    'pruned_count' => 0,
+                ]);
+            }
+
+            ActivityLog::create([
+                'user_id' => $authUser->id,
+                'action' => 'bulk_delete',
+                'description' => "Pruned {$deletedCount} activity log(s) older than ".self::RETENTION_DAYS.' days',
+                'ip_address' => $request->ip(),
+            ]);
+
+            return response()->json([
+                'message' => "Successfully pruned {$deletedCount} activity log(s) older than ".self::RETENTION_DAYS.' days.',
+                'pruned_count' => $deletedCount,
+            ]);
+
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
+        } catch (ValidationException $e) {
+            throw $e;
+        } catch (Exception $e) {
+            Log::error('ActivityLogController prune Error: '.$e->getMessage().' on line '.$e->getLine());
+
+            return response()->json(['message' => 'Unable to prune old activity logs due to a server error.'], 500);
         }
     }
 }

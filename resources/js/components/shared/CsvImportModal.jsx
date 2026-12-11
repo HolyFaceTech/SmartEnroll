@@ -249,7 +249,7 @@ export default function CsvImportModal({
                                     </li>
                                     <li className="mb-1">
                                         <strong>File Type:</strong> Strictly{" "}
-                                        <span className="badge bg-dark text-white">
+                                        <span className="badge bg-dark text-white btn-action-retro">
                                             .csv
                                         </span>{" "}
                                         only.
@@ -358,7 +358,7 @@ export default function CsvImportModal({
                                 <div className="d-flex justify-content-end gap-2 pt-3 border-top border-dark">
                                     <button
                                         type="button"
-                                        className="btn btn-dark fw-bold px-4 btn-press-retro"
+                                        className="btn btn-dark fw-bold px-4 btn-press-retro font-monospace"
                                         onClick={handleSafeClose}
                                         disabled={isLoading}
                                     >
@@ -366,7 +366,7 @@ export default function CsvImportModal({
                                     </button>
                                     <button
                                         type="submit"
-                                        className="btn border-dark border-2 fw-bold px-4 btn-press-retro text-dark d-flex align-items-center"
+                                        className="btn border-dark border-2 fw-bold px-4 btn-press-retro text-dark d-flex align-items-center font-monospace"
                                         style={{ backgroundColor: "#55efc4" }}
                                         disabled={isLoading || !file}
                                     >

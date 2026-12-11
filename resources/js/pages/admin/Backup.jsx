@@ -31,13 +31,14 @@ const formatBytes = (bytes) => {
 
 const formatFullName = (user) => {
     if (!user) return "Deleted User";
-    const fullName = [
-        user.first_name,
-        user.middle_name,
-        user.last_name,
-        user.suffix,
-    ]
-        .map((part) => (part ? String(part).trim() : ""))
+
+    const first = user.first_name ? String(user.first_name).trim() : "";
+    const middleRaw = user.middle_name ? String(user.middle_name).trim() : "";
+    const middleInitial = middleRaw ? `${middleRaw[0].toUpperCase()}.` : "";
+    const last = user.last_name ? String(user.last_name).trim() : "";
+    const suffix = user.suffix ? String(user.suffix).trim() : "";
+
+    const fullName = [first, middleInitial, last, suffix]
         .filter(Boolean)
         .join(" ");
 
@@ -497,6 +498,7 @@ export default function Backup() {
                                 style={{ backgroundColor: "#F96E5B" }}
                                 onClick={() => handleActionClick("delete_bulk")}
                                 disabled={actionLoading}
+                                title="Delete Backup"
                             >
                                 <i className="bi bi-trash-fill"></i> DELETE (
                                 {selectedIds.length})
@@ -519,6 +521,7 @@ export default function Backup() {
                             className="btn btn-retro btn-press-retro border-2 border-dark fw-bold px-4 py-2 d-flex align-items-center justify-content-center gap-2 font-monospace"
                             onClick={() => setShowCreateModal(true)}
                             disabled={actionLoading}
+                            title="Add Backup"
                         >
                             <i className="bi bi-cloud-plus-fill"></i> NEW BACKUP
                         </button>
@@ -647,7 +650,7 @@ export default function Backup() {
                                 ) : (
                                     <Link
                                         to="/admin/activity-logs"
-                                        className="text-decoration-none fw-bold small font-monospace"
+                                        className="btn btn-link p-0 text-decoration-none fw-bold small font-monospace"
                                         style={{ color: "#3F9AAE" }}
                                     >
                                         ACTIVITY LOGS &rarr;
@@ -903,6 +906,7 @@ export default function Backup() {
                                                                 true,
                                                             )
                                                         }
+                                                        title="Add Backup"
                                                     >
                                                         <i className="bi bi-plus-lg me-2"></i>{" "}
                                                         ADD NEW BACKUP
@@ -971,16 +975,13 @@ export default function Backup() {
                                                     </td>
                                                     <td className="py-3 text-center">
                                                         <span
-                                                            className={`badge rounded-0 border border-dark px-3 py-2 btn-action-retro ${getTypeBadgeClass(backupRecord.type)}`}
+                                                            className={`badge rounded-0 border border-dark px-3 py-2 btn-action-retro btn btn-link p-0 text-decoration-none fw-bold small font-monospace ${getTypeBadgeClass(backupRecord.type)}`}
                                                             style={{
                                                                 display:
                                                                     "inline-block",
                                                             }}
                                                         >
-                                                            {(
-                                                                backupRecord.type ||
-                                                                "N/A"
-                                                            ).toUpperCase()}
+                                                            {backupRecord.type.toUpperCase()}
                                                         </span>
                                                     </td>
                                                     <td className="py-3 font-monospace small fw-bold text-primary text-center">
@@ -993,7 +994,7 @@ export default function Backup() {
                                                         {creatorName ||
                                                             "Deleted User"}
                                                     </td>
-                                                    <td className="py-3 font-monospace small text-success fw-bold text-center">
+                                                    <td className="py-3 font-monospace small text-secondary fw-bold text-center">
                                                         {backupRecord.created_at
                                                             ? new Date(
                                                                   backupRecord.created_at,

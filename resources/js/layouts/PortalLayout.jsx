@@ -165,10 +165,15 @@ export default function PortalLayout({
         }
 
         const parsedUser = session.user;
+        const rawMiddle = parsedUser.middle_name?.trim();
+        const middleInitial = rawMiddle
+            ? `${rawMiddle.charAt(0).toUpperCase()}.`
+            : "";
+
         const displayName = parsedUser.first_name
             ? [
                   parsedUser.first_name,
-                  parsedUser.middle_name,
+                  middleInitial,
                   parsedUser.last_name,
                   parsedUser.suffix,
               ]
@@ -353,7 +358,7 @@ export default function PortalLayout({
                             style={{ whiteSpace: "nowrap", lineHeight: "1.1" }}
                         >
                             <span
-                                className="fw-900 d-block text-uppercase"
+                                className="fw-900 d-block text-uppercase font-monospace"
                                 style={{
                                     textShadow: "3px 3px 0 #000",
                                     fontSize: "1.35rem",
@@ -400,7 +405,7 @@ export default function PortalLayout({
                                 <li className="nav-item" key={item.path}>
                                     <Link
                                         to={item.path}
-                                        className={`nav-link d-flex align-items-center mb-0 fw-bold ${
+                                        className={`nav-link d-flex align-items-center mb-0 font-monospace fw-bold ${
                                             showExpandedSidebar
                                                 ? "gap-3 px-3 py-2"
                                                 : "justify-content-center p-0"
@@ -534,7 +539,7 @@ export default function PortalLayout({
                         >
                             <div className="px-3 py-2 border-bottom border-dark mb-1 bg-retro-bg rounded">
                                 <span className="d-block small fw-bold text-muted font-monospace">
-                                    SIGNED IN AS
+                                    SIGNED IN AS:
                                 </span>
                                 <span
                                     className="d-block text-truncate fw-bold text-dark font-monospace"

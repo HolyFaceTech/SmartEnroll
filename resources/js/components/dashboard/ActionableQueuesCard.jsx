@@ -78,6 +78,10 @@ export default function ActionableQueuesCard({
             : { to: `/${role}/reports`, label: "SECTION CAPACITY REPORT" };
     })();
 
+    const isStudentsFull = pendingStudents.length === MAX_ROWS;
+    const isRequestsFull = pendingRequests.length === MAX_ROWS;
+    const isSectionsFull = criticalSections.length === MAX_ROWS;
+
     return (
         <div className="card-retro bg-white h-100 d-flex flex-column">
             <div
@@ -124,11 +128,15 @@ export default function ActionableQueuesCard({
                 </div>
             </div>
 
-            <div className="card-body p-0 flex-grow-1">
+            <div className="card-body p-0 flex-grow-1 d-flex flex-column">
                 {activeTab === "students" &&
                     (pendingStudents.length > 0 ? (
-                        <div className="table-responsive">
-                            <table className="table table-hover align-middle mb-0 text-nowrap">
+                        <div
+                            className={`table-responsive ${isStudentsFull ? "flex-grow-1 d-flex flex-column" : ""}`}
+                        >
+                            <table
+                                className={`table table-hover align-middle mb-0 text-nowrap ${isStudentsFull ? "h-100" : ""}`}
+                            >
                                 <thead
                                     style={{
                                         backgroundColor:
@@ -149,71 +157,93 @@ export default function ActionableQueuesCard({
                                     </tr>
                                 </thead>
                                 <tbody className="font-monospace small">
-                                    {pendingStudents.map((s) => (
-                                        <tr
-                                            key={s.id}
-                                            style={{
-                                                borderBottom: "1px solid #000",
-                                            }}
-                                        >
-                                            <td
-                                                className="ps-3 py-2"
-                                                style={{ maxWidth: "210px" }}
+                                    {pendingStudents.map((s, idx) => {
+                                        const isLastFullRow =
+                                            isStudentsFull &&
+                                            idx === pendingStudents.length - 1;
+                                        const tdBorderClass = isLastFullRow
+                                            ? "border-bottom-0"
+                                            : "";
+
+                                        return (
+                                            <tr
+                                                key={s.id}
+                                                style={{
+                                                    borderBottom: isLastFullRow
+                                                        ? "none"
+                                                        : "1px solid #000",
+                                                }}
                                             >
-                                                <div
-                                                    className="fw-bold text-dark text-truncate"
-                                                    title={s.full_name}
-                                                >
-                                                    {s.full_name}
-                                                </div>
-                                                <div
-                                                    className="text-muted"
+                                                <td
+                                                    className={`ps-3 py-2 ${tdBorderClass}`}
                                                     style={{
-                                                        fontSize: "0.72rem",
+                                                        maxWidth: "210px",
                                                     }}
                                                 >
-                                                    LRN: {s.lrn}
-                                                </div>
-                                            </td>
-                                            <td className="py-2 text-center">
-                                                <span className="text-primary fw-bold me-1">
-                                                    {s.strand_code}
-                                                </span>{" "}
-                                                |{" "}
-                                                <span className="text-dark fw-bold">
-                                                    G-{s.grade_level}
-                                                </span>
-                                            </td>
-                                            <td className="pe-3 py-2 text-end">
-                                                <span
-                                                    className={`badge rounded-0 border border-dark btn-action-retro ${
-                                                        s.days_pending >= 7
-                                                            ? "bg-danger text-white"
-                                                            : "bg-warning text-dark"
-                                                    }`}
+                                                    <div
+                                                        className="fw-bold text-dark text-truncate"
+                                                        title={s.full_name}
+                                                    >
+                                                        {s.full_name}
+                                                    </div>
+                                                    <div
+                                                        className="text-muted"
+                                                        style={{
+                                                            fontSize: "0.72rem",
+                                                        }}
+                                                    >
+                                                        LRN: {s.lrn}
+                                                    </div>
+                                                </td>
+                                                <td
+                                                    className={`py-2 text-center ${tdBorderClass}`}
                                                 >
-                                                    {s.days_pending === 0
-                                                        ? "TODAY"
-                                                        : `${s.days_pending} Days(s)`}
-                                                </span>
-                                                <div
-                                                    className="text-success mt-1"
-                                                    style={{
-                                                        fontSize: "0.68rem",
-                                                    }}
+                                                    <span className="text-primary fw-bold me-1">
+                                                        {s.strand_code}
+                                                    </span>{" "}
+                                                    |{" "}
+                                                    <span className="text-dark fw-bold">
+                                                        G-{s.grade_level}
+                                                    </span>
+                                                </td>
+                                                <td
+                                                    className={`pe-3 py-2 text-end ${tdBorderClass}`}
                                                 >
-                                                    {formatShortDate(
-                                                        s.created_at,
-                                                    )}
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    ))}
+                                                    <span
+                                                        className={`badge rounded-0 border border-dark btn-action-retro ${
+                                                            s.days_pending >= 7
+                                                                ? "bg-danger text-white"
+                                                                : "bg-warning text-dark"
+                                                        }`}
+                                                    >
+                                                        {s.days_pending === 0
+                                                            ? "TODAY"
+                                                            : `${s.days_pending} ${
+                                                                  s.days_pending >
+                                                                  1
+                                                                      ? "Days"
+                                                                      : "Day"
+                                                              }`}
+                                                    </span>
+                                                    <div
+                                                        className="text-success mt-1"
+                                                        style={{
+                                                            fontSize: "0.68rem",
+                                                        }}
+                                                    >
+                                                        {formatShortDate(
+                                                            s.created_at,
+                                                        )}
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        );
+                                    })}
                                 </tbody>
                             </table>
                         </div>
                     ) : (
-                        <div className="text-center py-5 px-3">
+                        <div className="flex-grow-1 d-flex flex-column align-items-center justify-content-center text-center py-5 px-3">
                             <i
                                 className="bi bi-check2-circle text-success mb-2 d-block"
                                 style={{ fontSize: "2.3rem" }}
@@ -227,8 +257,12 @@ export default function ActionableQueuesCard({
 
                 {activeTab === "requests" &&
                     (pendingRequests.length > 0 ? (
-                        <div className="table-responsive">
-                            <table className="table table-hover align-middle mb-0 text-nowrap">
+                        <div
+                            className={`table-responsive ${isRequestsFull ? "flex-grow-1 d-flex flex-column" : ""}`}
+                        >
+                            <table
+                                className={`table table-hover align-middle mb-0 text-nowrap ${isRequestsFull ? "h-100" : ""}`}
+                            >
                                 <thead
                                     style={{
                                         backgroundColor:
@@ -249,82 +283,104 @@ export default function ActionableQueuesCard({
                                     </tr>
                                 </thead>
                                 <tbody className="font-monospace small">
-                                    {pendingRequests.map((r) => (
-                                        <tr
-                                            key={r.id}
-                                            style={{
-                                                borderBottom: "1px solid #000",
-                                            }}
-                                        >
-                                            <td
-                                                className="ps-3 py-2"
-                                                style={{ maxWidth: "190px" }}
+                                    {pendingRequests.map((r, idx) => {
+                                        const isLastFullRow =
+                                            isRequestsFull &&
+                                            idx === pendingRequests.length - 1;
+                                        const tdBorderClass = isLastFullRow
+                                            ? "border-bottom-0"
+                                            : "";
+
+                                        return (
+                                            <tr
+                                                key={r.id}
+                                                style={{
+                                                    borderBottom: isLastFullRow
+                                                        ? "none"
+                                                        : "1px solid #000",
+                                                }}
                                             >
-                                                <div
-                                                    className="fw-bold text-dark text-truncate"
-                                                    title={r.student_name}
-                                                >
-                                                    {r.student_name}
-                                                </div>
-                                                <div
-                                                    className="text-muted"
+                                                <td
+                                                    className={`ps-3 py-2 ${tdBorderClass}`}
                                                     style={{
-                                                        fontSize: "0.72rem",
+                                                        maxWidth: "190px",
                                                     }}
                                                 >
-                                                    LRN: {r.lrn}
-                                                </div>
-                                            </td>
-                                            <td
-                                                className="py-2"
-                                                style={{ maxWidth: "200px" }}
-                                            >
-                                                <div
-                                                    className="fw-bold text-dark text-truncate"
-                                                    title={r.type}
-                                                >
-                                                    {r.type}
-                                                </div>
-                                                <div
-                                                    className="text-muted text-truncate"
+                                                    <div
+                                                        className="fw-bold text-dark text-truncate"
+                                                        title={r.student_name}
+                                                    >
+                                                        {r.student_name}
+                                                    </div>
+                                                    <div
+                                                        className="text-muted"
+                                                        style={{
+                                                            fontSize: "0.72rem",
+                                                        }}
+                                                    >
+                                                        LRN: {r.lrn}
+                                                    </div>
+                                                </td>
+                                                <td
+                                                    className={`py-2 ${tdBorderClass}`}
                                                     style={{
-                                                        fontSize: "0.72rem",
-                                                    }}
-                                                    title={r.purpose}
-                                                >
-                                                    {r.purpose}
-                                                </div>
-                                            </td>
-                                            <td className="pe-3 py-2 text-end">
-                                                <span
-                                                    className={`badge rounded-0 border border-dark btn-action-retro ${
-                                                        r.days_waiting >= 5
-                                                            ? "bg-danger text-white"
-                                                            : "bg-warning text-dark"
-                                                    }`}
-                                                >
-                                                    {r.days_waiting === 0
-                                                        ? "TODAY"
-                                                        : `${r.days_waiting} Day(s)`}
-                                                </span>
-                                                <div
-                                                    className="text-success mt-1"
-                                                    style={{
-                                                        fontSize: "0.68rem",
+                                                        maxWidth: "200px",
                                                     }}
                                                 >
-                                                    {formatShortDate(
-                                                        r.created_at,
-                                                    )}
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    ))}
+                                                    <div
+                                                        className="fw-bold text-dark text-truncate"
+                                                        title={r.type}
+                                                    >
+                                                        {r.type}
+                                                    </div>
+                                                    <div
+                                                        className="text-muted text-truncate"
+                                                        style={{
+                                                            fontSize: "0.72rem",
+                                                        }}
+                                                        title={r.purpose}
+                                                    >
+                                                        {r.purpose}
+                                                    </div>
+                                                </td>
+                                                <td
+                                                    className={`pe-3 py-2 text-end ${tdBorderClass}`}
+                                                >
+                                                    <span
+                                                        className={`badge rounded-0 border border-dark btn-action-retro ${
+                                                            r.days_waiting >= 5
+                                                                ? "bg-danger text-white"
+                                                                : "bg-warning text-dark"
+                                                        }`}
+                                                    >
+                                                        {r.days_waiting === 0
+                                                            ? "TODAY"
+                                                            : `${r.days_waiting} ${
+                                                                  r.days_waiting >
+                                                                  1
+                                                                      ? "Days"
+                                                                      : "Day"
+                                                              }`}
+                                                    </span>
+                                                    <div
+                                                        className="text-success mt-1"
+                                                        style={{
+                                                            fontSize: "0.68rem",
+                                                        }}
+                                                    >
+                                                        {formatShortDate(
+                                                            r.created_at,
+                                                        )}
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        );
+                                    })}
                                 </tbody>
                             </table>
                         </div>
                     ) : (
-                        <div className="text-center py-5 px-3">
+                        <div className="flex-grow-1 d-flex flex-column align-items-center justify-content-center text-center py-5 px-3">
                             <i
                                 className="bi bi-check2-circle text-success mb-2 d-block"
                                 style={{ fontSize: "2.3rem" }}
@@ -337,8 +393,12 @@ export default function ActionableQueuesCard({
 
                 {activeTab === "sections" &&
                     (criticalSections.length > 0 ? (
-                        <div className="table-responsive">
-                            <table className="table table-hover align-middle mb-0 text-nowrap">
+                        <div
+                            className={`table-responsive ${isSectionsFull ? "flex-grow-1 d-flex flex-column" : ""}`}
+                        >
+                            <table
+                                className={`table table-hover align-middle mb-0 text-nowrap ${isSectionsFull ? "h-100" : ""}`}
+                            >
                                 <thead
                                     style={{
                                         backgroundColor:
@@ -359,58 +419,77 @@ export default function ActionableQueuesCard({
                                     </tr>
                                 </thead>
                                 <tbody className="font-monospace small">
-                                    {criticalSections.map((sec) => (
-                                        <tr
-                                            key={sec.section_id}
-                                            style={{
-                                                borderBottom: "1px solid #000",
-                                            }}
-                                        >
-                                            <td
-                                                className="ps-3 py-2"
-                                                style={{ maxWidth: "210px" }}
+                                    {criticalSections.map((sec, idx) => {
+                                        const isLastFullRow =
+                                            isSectionsFull &&
+                                            idx === criticalSections.length - 1;
+                                        const tdBorderClass = isLastFullRow
+                                            ? "border-bottom-0"
+                                            : "";
+
+                                        return (
+                                            <tr
+                                                key={sec.section_id}
+                                                style={{
+                                                    borderBottom: isLastFullRow
+                                                        ? "none"
+                                                        : "1px solid #000",
+                                                }}
                                             >
-                                                <div
-                                                    className="fw-bold text-dark text-truncate"
-                                                    title={sec.name}
-                                                >
-                                                    {sec.name}
-                                                </div>
-                                                <div
-                                                    className="text-muted"
+                                                <td
+                                                    className={`ps-3 py-2 ${tdBorderClass}`}
                                                     style={{
-                                                        fontSize: "0.72rem",
+                                                        maxWidth: "210px",
                                                     }}
                                                 >
-                                                    {sec.strand_code} • Grade{" "}
-                                                    {sec.grade_level}
-                                                </div>
-                                            </td>
-                                            <td className="py-2 text-center fw-bold">
-                                                {sec.enrolled} / {sec.capacity}
-                                            </td>
-                                            <td className="pe-3 py-2 text-end">
-                                                <span
-                                                    className={`badge rounded-0 border border-dark btn-action-retro ${
-                                                        sec.slot_status ===
-                                                        "full"
-                                                            ? "bg-danger text-white"
-                                                            : "bg-warning text-dark"
-                                                    }`}
+                                                    <div
+                                                        className="fw-bold text-dark text-truncate"
+                                                        title={sec.name}
+                                                    >
+                                                        {sec.name}
+                                                    </div>
+                                                    <div
+                                                        className="text-muted"
+                                                        style={{
+                                                            fontSize: "0.72rem",
+                                                        }}
+                                                    >
+                                                        {sec.strand_code} •
+                                                        Grade {sec.grade_level}
+                                                    </div>
+                                                </td>
+                                                <td
+                                                    className={`py-2 text-center fw-bold ${tdBorderClass}`}
                                                 >
-                                                    {sec.slot_status === "full"
-                                                        ? "FULL"
-                                                        : "NEAR FULL"}{" "}
-                                                    {sec.utilization_pct}%
-                                                </span>
-                                            </td>
-                                        </tr>
-                                    ))}
+                                                    {sec.enrolled} /{" "}
+                                                    {sec.capacity}
+                                                </td>
+                                                <td
+                                                    className={`pe-3 py-2 text-end ${tdBorderClass}`}
+                                                >
+                                                    <span
+                                                        className={`badge rounded-0 border border-dark btn-action-retro ${
+                                                            sec.slot_status ===
+                                                            "full"
+                                                                ? "bg-danger text-white"
+                                                                : "bg-warning text-dark"
+                                                        }`}
+                                                    >
+                                                        {sec.slot_status ===
+                                                        "full"
+                                                            ? "FULL"
+                                                            : "NEAR FULL"}{" "}
+                                                        {sec.utilization_pct}%
+                                                    </span>
+                                                </td>
+                                            </tr>
+                                        );
+                                    })}
                                 </tbody>
                             </table>
                         </div>
                     ) : (
-                        <div className="text-center py-5 px-3">
+                        <div className="flex-grow-1 d-flex flex-column align-items-center justify-content-center text-center py-5 px-3">
                             <i
                                 className="bi bi-grid-3x3-gap text-success mb-2 d-block"
                                 style={{ fontSize: "2.3rem" }}

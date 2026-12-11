@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import Toast from "../../utils/toast";
+import ConfirmationModal from "../shared/ConfirmationModal";
 
 export default function DashboardDateRangeModal({
     show,
@@ -12,6 +13,7 @@ export default function DashboardDateRangeModal({
         start_date: initialStart,
         end_date: initialEnd,
     });
+    const [confirmConfig, setConfirmConfig] = useState({ show: false });
 
     useEffect(() => {
         if (show) {
@@ -19,17 +21,26 @@ export default function DashboardDateRangeModal({
                 start_date: initialStart || "",
                 end_date: initialEnd || "",
             });
+            setConfirmConfig({ show: false });
         }
     }, [show, initialStart, initialEnd]);
 
-    useEffect(() => {
-        if (!show) return;
-        const handleKeyDown = (e) => {
-            if (e.key === "Escape") onClose();
-        };
-        document.addEventListener("keydown", handleKeyDown);
-        return () => document.removeEventListener("keydown", handleKeyDown);
-    }, [show, onClose]);
+    const handleSafeClose = () => {
+        setConfirmConfig({
+            show: true,
+            title: "CANCEL DATE RANGE?",
+            message:
+                "Are you sure you want to close? Any selected date range will be discarded.",
+            confirmText: "YES, CLOSE IT",
+            confirmColor: "#F4D03F",
+            iconClass: "bi-question-circle-fill",
+        });
+    };
+
+    const handleConfirmClose = () => {
+        setConfirmConfig({ show: false });
+        onClose?.();
+    };
 
     const handleChange = (e) => {
         const { name, value } = e.target;
@@ -99,6 +110,7 @@ export default function DashboardDateRangeModal({
             return;
         }
 
+        setConfirmConfig({ show: false });
         onApply({
             start_date: formData.start_date,
             end_date: formData.end_date,
@@ -131,7 +143,7 @@ export default function DashboardDateRangeModal({
                             <button
                                 type="button"
                                 className="btn-close btn-close-white"
-                                onClick={onClose}
+                                onClick={handleSafeClose}
                                 aria-label="Close"
                             ></button>
                         </div>
@@ -223,7 +235,7 @@ export default function DashboardDateRangeModal({
                                     <button
                                         type="button"
                                         className="btn btn-dark fw-bold px-4 btn-press-retro font-monospace"
-                                        onClick={onClose}
+                                        onClick={handleSafeClose}
                                     >
                                         CANCEL
                                     </button>
@@ -245,6 +257,12 @@ export default function DashboardDateRangeModal({
                     </div>
                 </div>
             </div>
+
+            <ConfirmationModal
+                {...confirmConfig}
+                onCancel={() => setConfirmConfig({ show: false })}
+                onConfirm={handleConfirmClose}
+            />
         </>
     );
 }

@@ -171,6 +171,7 @@ Route::middleware(['maintenance', 'auth:sanctum'])->group(function () {
         Route::get('/activity-logs', [ActivityLogController::class, 'index']);
         Route::post('/activity-logs/export-csv', [ActivityLogController::class, 'exportCsv']);
         Route::post('/activity-logs/bulk-delete', [ActivityLogController::class, 'bulkDelete']);
+        Route::post('/activity-logs/prune', [ActivityLogController::class, 'prune']);
     });
 
     /** Recycle Bin */

@@ -36,17 +36,23 @@ export default function BackupViewModal({ show, selectedBackup, onClose }) {
     const dbMeta = manifest.database || null;
     const filesMeta = manifest.files || null;
 
-    const creatorName = selectedBackup.user
-        ? [
-              selectedBackup.user.first_name,
-              selectedBackup.user.middle_name,
-              selectedBackup.user.last_name,
-              selectedBackup.user.suffix,
-          ]
-              .map((part) => (part ? String(part).trim() : ""))
-              .filter(Boolean)
-              .join(" ") || "Deleted User"
-        : "Deleted User";
+    const creatorName = (() => {
+        const user = selectedBackup.user;
+        if (!user) return "Deleted User";
+
+        const first = user.first_name ? String(user.first_name).trim() : "";
+        const middleRaw = user.middle_name
+            ? String(user.middle_name).trim()
+            : "";
+        const middleInitial = middleRaw ? `${middleRaw[0].toUpperCase()}.` : "";
+        const last = user.last_name ? String(user.last_name).trim() : "";
+        const suffix = user.suffix ? String(user.suffix).trim() : "";
+
+        return (
+            [first, middleInitial, last, suffix].filter(Boolean).join(" ") ||
+            "Deleted User"
+        );
+    })();
 
     const handleCopyChecksum = async () => {
         if (!selectedBackup.checksum_sha256) return;

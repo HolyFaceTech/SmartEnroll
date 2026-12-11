@@ -115,7 +115,7 @@ export default function StatusViewModal({ show, selectedStatus, onClose }) {
                             <div className="d-flex justify-content-end gap-2 pt-3 border-top border-dark">
                                 <button
                                     type="button"
-                                    className="btn btn-dark fw-bold px-4 btn-press-retro"
+                                    className="btn btn-dark fw-bold px-4 btn-press-retro font-monospace"
                                     onClick={onClose}
                                 >
                                     CLOSE

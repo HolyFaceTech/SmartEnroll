@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import ConfirmationModal from "../shared/ConfirmationModal";
 
 const BACKUP_TYPES = [
@@ -30,15 +30,15 @@ export default function BackupModal({
 }) {
     const [type, setType] = useState("full");
     const [notes, setNotes] = useState("");
-    const [notesError, setNotesError] = useState("");
     const [confirmConfig, setConfirmConfig] = useState({ show: false });
+    const notesInputRef = useRef(null);
 
     useEffect(() => {
         if (show) {
             setType("full");
             setNotes("");
-            setNotesError("");
             setConfirmConfig({ show: false });
+            notesInputRef.current?.setCustomValidity("");
         }
     }, [show]);
 
@@ -68,11 +68,15 @@ export default function BackupModal({
 
         const trimmedNotes = notes.trim();
         if (!trimmedNotes) {
-            setNotesError("Label / Notes is required.");
+            if (notesInputRef.current) {
+                notesInputRef.current.setCustomValidity(
+                    "Please fill out this field.",
+                );
+                notesInputRef.current.reportValidity();
+            }
             return;
         }
 
-        setNotesError("");
         onSubmit?.({
             type,
             notes: trimmedNotes,
@@ -111,7 +115,7 @@ export default function BackupModal({
                         </div>
 
                         <div className="modal-body bg-light">
-                            <form onSubmit={handleFormSubmit} noValidate>
+                            <form onSubmit={handleFormSubmit}>
                                 <div className="card border-2 border-dark mb-4">
                                     <div className="card-header border-bottom border-dark bg-white fw-bold font-monospace">
                                         <i className="bi bi-hdd-stack-fill me-2"></i>{" "}
@@ -211,30 +215,22 @@ export default function BackupModal({
                                                 </small>
                                             </div>
                                             <input
+                                                ref={notesInputRef}
                                                 id="backup-notes"
                                                 type="text"
                                                 maxLength={150}
                                                 required
                                                 disabled={submitting}
-                                                className={`form-control ${
-                                                    notesError
-                                                        ? "border-danger is-invalid"
-                                                        : "border-dark"
-                                                }`}
+                                                className="form-control border-dark"
                                                 placeholder="e.g., Before SY 2026-2027 rollover"
                                                 value={notes}
                                                 onChange={(e) => {
+                                                    e.target.setCustomValidity(
+                                                        "",
+                                                    );
                                                     setNotes(e.target.value);
-                                                    if (notesError)
-                                                        setNotesError("");
                                                 }}
                                             />
-                                            {notesError && (
-                                                <div className="invalid-feedback d-block font-monospace fw-bold small mt-1">
-                                                    <i className="bi bi-exclamation-circle-fill me-1"></i>
-                                                    {notesError}
-                                                </div>
-                                            )}
                                         </div>
 
                                         <div className="form-text mt-2 small text-muted font-monospace fst-italic">

@@ -518,6 +518,7 @@ export default function Status() {
                                 style={{ backgroundColor: "#F96E5B" }}
                                 onClick={() => handleActionClick("delete_bulk")}
                                 disabled={actionLoading}
+                                title="Delete Status"
                             >
                                 <i className="bi bi-trash-fill"></i> DELETE (
                                 {selectedIds.length})
@@ -558,6 +559,7 @@ export default function Status() {
                                         )
                                     }
                                     disabled={actionLoading || isTurnOnDisabled}
+                                    title="Maintenance Action"
                                 >
                                     <i
                                         className={`bi ${
@@ -577,6 +579,7 @@ export default function Status() {
                             className="btn btn-retro btn-press-retro border-2 border-dark fw-bold px-4 py-2 d-flex align-items-center justify-content-center gap-2 font-monospace"
                             onClick={handleOpenCreate}
                             disabled={actionLoading}
+                            title="Add Status"
                         >
                             <i className="bi bi-plus-square-fill"></i> NEW
                             STATUS
@@ -715,10 +718,11 @@ export default function Status() {
                                                         database.
                                                     </p>
                                                     <button
-                                                        className="btn btn-retro border-2 border-dark fw-bold btn-press-retro px-4 py-2"
+                                                        className="btn btn-retro border-2 border-dark fw-bold btn-press-retro px-4 py-2 font-monospace"
                                                         onClick={
                                                             handleOpenCreate
                                                         }
+                                                        title="Add Status"
                                                     >
                                                         <i className="bi bi-plus-lg me-2"></i>{" "}
                                                         ADD NEW STATUS
@@ -760,7 +764,11 @@ export default function Status() {
                                                         className="small text-muted font-monospace text-truncate fst-italic"
                                                         style={{
                                                             maxWidth: "250px",
+                                                            cursor: "help",
                                                         }}
+                                                        title={
+                                                            statusRecord.description
+                                                        }
                                                     >
                                                         {
                                                             statusRecord.description
@@ -769,7 +777,7 @@ export default function Status() {
                                                 </td>
                                                 <td className="py-3 text-center">
                                                     <span
-                                                        className={`badge rounded-0 border border-dark px-3 py-2 btn-action-retro ${
+                                                        className={`badge rounded-0 border border-dark px-3 py-2 btn-action-retro font-monospace ${
                                                             statusRecord.status ===
                                                             "done"
                                                                 ? "bg-success text-white"
@@ -785,7 +793,7 @@ export default function Status() {
                                                             : "PROCESSING"}
                                                     </span>
                                                 </td>
-                                                <td className="py-3 font-monospace small text-muted fw-bold text-center">
+                                                <td className="py-3 font-monospace small text-secondary fw-bold text-center">
                                                     {statusRecord.created_at
                                                         ? new Date(
                                                               statusRecord.created_at,

@@ -72,7 +72,7 @@ const formatDateTime = (dateString) => {
 const formatDisplayId = (id) => {
     if (id === null || id === undefined) return "N/A";
     const str = String(id);
-    return str.length > 8 ? `#${str.slice(-8)}-0000` : `#${str}`;
+    return str.length > 8 ? `#${str.slice(-8)}000` : `#${str}`;
 };
 
 const extractErrorMessage = (error, fallbackMessage) => {
@@ -677,7 +677,7 @@ export default function RecycleBin({ apiPrefix = "/api" }) {
 
                                                 <td className="py-3 fw-bold font-monospace text-danger">
                                                     <div
-                                                        className="text-truncate text-uppercase"
+                                                        className="fw-bold font-monospace"
                                                         style={{
                                                             maxWidth: "220px",
                                                             cursor: "help",
@@ -688,7 +688,7 @@ export default function RecycleBin({ apiPrefix = "/api" }) {
                                                     </div>
                                                     {activeCategory ===
                                                         "all" && (
-                                                        <div className="small text-muted font-monospace fw-bold">
+                                                        <div className="small text-muted font-monospace">
                                                             TYPE:{" "}
                                                             {CATEGORY_LABELS[
                                                                 actualCat
@@ -698,16 +698,16 @@ export default function RecycleBin({ apiPrefix = "/api" }) {
                                                     )}
                                                 </td>
 
-                                                <td className="py-3">
+                                                <td className="py-3 align-middle">
                                                     {actualCat ===
                                                         "students" && (
-                                                        <span className="text-muted font-monospace">
+                                                        <span className="small text-muted font-monospace text-truncate fst-italic">
                                                             LRN: {item.lrn}
                                                         </span>
                                                     )}
 
                                                     {actualCat === "users" && (
-                                                        <span className="badge bg-light text-dark border border-dark rounded-0 text-uppercase btn-action-retro">
+                                                        <span className="badge bg-light text-dark border border-dark rounded-0 text-uppercase btn-action-retro font-monospace">
                                                             {item.role}
                                                         </span>
                                                     )}
@@ -715,7 +715,7 @@ export default function RecycleBin({ apiPrefix = "/api" }) {
                                                     {actualCat ===
                                                         "sections" && (
                                                         <span
-                                                            className="text-muted fst-italic text-truncate d-inline-block"
+                                                            className="small text-muted font-monospace text-truncate fst-italic d-inline-block"
                                                             style={{
                                                                 maxWidth:
                                                                     "220px",
@@ -736,7 +736,7 @@ export default function RecycleBin({ apiPrefix = "/api" }) {
                                                     {actualCat ===
                                                         "requests" && (
                                                         <span
-                                                            className="text-muted fst-italic text-truncate d-inline-block"
+                                                            className="small text-muted font-monospace text-truncate fst-italic d-inline-block"
                                                             style={{
                                                                 maxWidth:
                                                                     "220px",
@@ -751,7 +751,7 @@ export default function RecycleBin({ apiPrefix = "/api" }) {
                                                     {actualCat ===
                                                         "statuses" && (
                                                         <span
-                                                            className="text-muted fst-italic text-truncate d-inline-block"
+                                                            className="small text-muted font-monospace text-truncate fst-italic d-inline-block"
                                                             style={{
                                                                 maxWidth:
                                                                     "220px",
@@ -768,15 +768,15 @@ export default function RecycleBin({ apiPrefix = "/api" }) {
                                                     {actualCat ===
                                                         "activity_logs" && (
                                                         <div className="d-flex align-items-center gap-2">
-                                                            <span className="badge bg-light text-dark border border-dark rounded-0 text-uppercase btn-action-retro">
+                                                            <span className="badge bg-light text-dark border border-dark rounded-0 text-uppercase btn-action-retro font-monospace">
                                                                 {item.action}
                                                             </span>
                                                             :
                                                             <span
-                                                                className="text-muted fst-italic text-truncate d-inline-block"
+                                                                className="small text-muted font-monospace text-truncate fst-italic d-inline-block"
                                                                 style={{
                                                                     maxWidth:
-                                                                        "200px",
+                                                                        "220px",
                                                                     cursor: "help",
                                                                 }}
                                                                 title={
@@ -794,7 +794,7 @@ export default function RecycleBin({ apiPrefix = "/api" }) {
                                                         actualCat ===
                                                             "subjects") && (
                                                         <span
-                                                            className="text-muted fst-italic text-truncate d-inline-block"
+                                                            className="small text-muted font-monospace text-truncate fst-italic d-inline-block"
                                                             style={{
                                                                 maxWidth:
                                                                     "220px",
@@ -837,7 +837,7 @@ export default function RecycleBin({ apiPrefix = "/api" }) {
                                                         </span>
                                                     ) : (
                                                         <span
-                                                            className="badge rounded-0 border border-dark bg-primary text-white px-2 py-1 btn-action-retro"
+                                                            className="badge rounded-0 border border-dark bg-primary text-white px-2 py-1 btn-action-retro font-monospace"
                                                             title={`Deleted ${daysInTrash} ${
                                                                 daysInTrash > 1
                                                                     ? "Days"
@@ -852,7 +852,7 @@ export default function RecycleBin({ apiPrefix = "/api" }) {
                                                             {daysInTrash > 1
                                                                 ? "Days"
                                                                 : "Day"}{" "}
-                                                            / {daysLeft}{" "}
+                                                            * {daysLeft}{" "}
                                                             {daysLeft > 1
                                                                 ? "Days"
                                                                 : "Day"}{" "}
@@ -863,7 +863,7 @@ export default function RecycleBin({ apiPrefix = "/api" }) {
 
                                                 {isAdmin && (
                                                     <td
-                                                        className="py-3 small text-secondary fw-bold text-center font-monospace"
+                                                        className="py-3 small text-dark fw-bold text-center font-monospace"
                                                         title={String(item.id)}
                                                     >
                                                         {formatDisplayId(

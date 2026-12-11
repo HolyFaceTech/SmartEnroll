@@ -1400,7 +1400,7 @@ export default function ReportModal({
                             <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-4 pt-3 border-top border-dark">
                                 <button
                                     type="button"
-                                    className="btn btn-dark fw-bold px-4 btn-press-retro"
+                                    className="btn btn-dark fw-bold px-4 btn-press-retro font-monospace"
                                     onClick={handleSafeClose}
                                     disabled={isLoading}
                                 >
@@ -1410,7 +1410,7 @@ export default function ReportModal({
                                 <div className="d-flex flex-wrap gap-2">
                                     <button
                                         type="button"
-                                        className="btn border-2 border-dark fw-bold px-4 btn-press-retro text-dark"
+                                        className="btn border-2 border-dark fw-bold px-4 btn-press-retro text-dark font-monospace"
                                         style={{ backgroundColor: "#55efc4" }}
                                         onClick={() => promptGenerate("csv")}
                                         disabled={isLoading}
@@ -1420,7 +1420,7 @@ export default function ReportModal({
 
                                     <button
                                         type="button"
-                                        className="btn border-2 border-dark fw-bold px-4 btn-press-retro text-white"
+                                        className="btn border-2 border-dark fw-bold px-4 btn-press-retro text-dark font-monospace"
                                         style={{ backgroundColor: "#F96E5B" }}
                                         onClick={() => promptGenerate("pdf")}
                                         disabled={isLoading}

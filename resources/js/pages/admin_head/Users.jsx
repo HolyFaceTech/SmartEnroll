@@ -243,7 +243,7 @@ export default function Users() {
                     <div className="d-flex gap-2">
                         {selectedIds.length > 0 && (
                             <button
-                                className="btn btn-danger btn-press-retro border-2 border-dark fw-bold px-4 py-2 d-flex align-items-center justify-content-center gap-2 text-white"
+                                className="btn btn-danger btn-press-retro border-2 border-dark fw-bold px-4 py-2 d-flex align-items-center justify-content-center gap-2 text-white font-monospace"
                                 style={{ backgroundColor: "#F96E5B" }}
                                 onClick={handleBulkDeleteClick}
                                 title="Delete Selected"
@@ -254,7 +254,7 @@ export default function Users() {
                         )}
                         {isAdmin && (
                             <button
-                                className="btn btn-info btn-press-retro border-2 border-dark fw-bold px-4 py-2 d-flex align-items-center justify-content-center gap-2"
+                                className="btn btn-info btn-press-retro border-2 border-dark fw-bold px-4 py-2 d-flex align-items-center justify-content-center gap-2 font-monospace"
                                 style={{ backgroundColor: "#55efc4" }}
                                 onClick={() => setShowImportModal(true)}
                                 title="Import CSV"
@@ -264,7 +264,7 @@ export default function Users() {
                             </button>
                         )}
                         <button
-                            className="btn btn-retro btn-press-retro border-2 border-dark fw-bold px-4 py-2 d-flex align-items-center justify-content-center gap-2"
+                            className="btn btn-retro btn-press-retro border-2 border-dark fw-bold px-4 py-2 d-flex align-items-center justify-content-center gap-2 font-monospace"
                             onClick={handleOpenCreate}
                             title="New User"
                         >
@@ -409,10 +409,11 @@ export default function Users() {
                                                         database.
                                                     </p>
                                                     <button
-                                                        className="btn btn-retro border-2 border-dark fw-bold btn-press-retro px-4 py-2"
+                                                        className="btn btn-retro border-2 border-dark fw-bold btn-press-retro px-4 py-2 font-monospace"
                                                         onClick={
                                                             handleOpenCreate
                                                         }
+                                                        title="Add User"
                                                     >
                                                         <i className="bi bi-plus-lg me-2"></i>{" "}
                                                         ADD NEW USER
@@ -474,11 +475,11 @@ export default function Users() {
                                                                 alt="Avatar"
                                                             />
                                                             <div>
-                                                                <div className="fw-bold text-dark d-flex align-items-center gap-2">
+                                                                <div className="fw-bold text-dark d-flex align-items-center gap-2 font-monospace">
                                                                     {fullName}
                                                                     {isSelf && (
                                                                         <span
-                                                                            className="badge bg-dark text-white border border-dark rounded-0"
+                                                                            className="badge bg-dark text-white border border-dark rounded-0 font-monospace btn-action-retro"
                                                                             style={{
                                                                                 fontSize:
                                                                                     "0.6rem",
@@ -518,7 +519,7 @@ export default function Users() {
                                                     </td>
                                                     <td className="py-3 text-center">
                                                         <span
-                                                            className={`badge rounded-0 border border-dark text-dark px-3 py-2 btn-action-retro ${user.role === "admin" ? "bg-warning" : user.role === "head" ? "bg-info" : "bg-white"}`}
+                                                            className={`badge rounded-0 border border-dark px-3 py-2 btn-action-retro font-monospace ${user.role === "admin" ? "bg-dark text-warning" : user.role === "head" ? "bg-primary text-white" : "bg-warning text-dark"}`}
                                                             style={{
                                                                 display:
                                                                     "inline-block",
@@ -554,21 +555,25 @@ export default function Users() {
                                                     <td className="py-3 font-monospace fw-bold text-dark text-center">
                                                         {user.contact_number}
                                                     </td>
-                                                    <td className="py-3 font-monospace small text-muted fw-bold text-center">
-                                                        {user.login_at
-                                                            ? new Date(
-                                                                  user.login_at,
-                                                              ).toLocaleString(
-                                                                  "en-US",
-                                                                  {
-                                                                      month: "short",
-                                                                      day: "numeric",
-                                                                      year: "numeric",
-                                                                      hour: "numeric",
-                                                                      minute: "2-digit",
-                                                                  },
-                                                              )
-                                                            : "- -, -, - -"}
+                                                    <td className="py-3 font-monospace small text-success fw-bold text-center">
+                                                        {user.login_at ? (
+                                                            new Date(
+                                                                user.login_at,
+                                                            ).toLocaleString(
+                                                                "en-US",
+                                                                {
+                                                                    month: "short",
+                                                                    day: "numeric",
+                                                                    year: "numeric",
+                                                                    hour: "numeric",
+                                                                    minute: "2-digit",
+                                                                },
+                                                            )
+                                                        ) : (
+                                                            <span className="text-muted">
+                                                                - -, -, - -
+                                                            </span>
+                                                        )}
                                                     </td>
                                                     <td className="text-end pe-4 py-3">
                                                         <div className="d-flex justify-content-end gap-2">

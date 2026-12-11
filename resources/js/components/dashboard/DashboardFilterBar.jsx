@@ -129,17 +129,19 @@ export default function DashboardFilterBar({
                             type="button"
                             onClick={onReset}
                             className="btn btn-sm btn-dark btn-press-retro font-monospace fw-bold px-3 py-2"
+                            title="Reset Filter"
                         >
-                            <i className="bi bi-arrow-counterclockwise me-1"></i>
+                            <i className="bi bi-arrow-counterclockwise me-2"></i>
                             RESET FILTERS
                         </button>
                         <button
                             type="button"
                             onClick={() => setIsMobileExpanded((prev) => !prev)}
-                            className="btn btn-sm btn-dark border border-2 border-dark font-monospace fw-bold d-lg-none px-3 py-2"
+                            className="btn btn-sm btn-dark btn-press-retro font-monospace fw-bold px-3 py-2 d-lg-none"
+                            title="Hide or Show"
                         >
                             <i
-                                className={`bi ${isMobileExpanded ? "bi-chevron-up" : "bi-chevron-down"} me-1`}
+                                className={`bi ${isMobileExpanded ? "bi-chevron-up" : "bi-chevron-down"} me-2`}
                             ></i>
                             {isMobileExpanded ? "HIDE" : "SHOW"}
                         </button>
