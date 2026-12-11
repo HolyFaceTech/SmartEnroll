@@ -241,7 +241,7 @@ class ManagementDashboardMetrics
                 'creates' => (int) $r->creates_count,
                 'updates' => (int) $r->updates_count,
                 'exports' => (int) $r->exports_count,
-                'deletes' => (int) ($row->deletes ?? 0),
+                'deletes' => (int) ($r->deletes ?? 0),
                 'total_actions' => (int) $r->total_actions,
                 'last_activity_at' => $r->last_activity_at
                     ? Carbon::parse($r->last_activity_at)->setTimezone($displayTz)->toIso8601String()
