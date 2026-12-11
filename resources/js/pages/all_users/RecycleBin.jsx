@@ -41,9 +41,16 @@ const getItemKey = (item) => `${item.item_category}:${item.id}`;
 
 const formatFullName = (record) => {
     if (!record) return "";
+    const cleanMiddle = record.middle_name
+        ? String(record.middle_name).replace(/\.+$/, "").trim()
+        : "";
+    const middleInitial = cleanMiddle
+        ? `${cleanMiddle.charAt(0).toUpperCase()}.`
+        : "";
+
     const fullName = [
         record.first_name,
-        record.middle_name,
+        middleInitial,
         record.last_name,
         record.suffix,
     ]

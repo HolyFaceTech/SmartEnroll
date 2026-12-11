@@ -92,12 +92,19 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /** Get Fullname */
-    public function getFullNameAttribute()
+    public function getFullNameAttribute(): string
     {
-        $middle = $this->middle_name ? ' '.$this->middle_name.' ' : ' ';
-        $suffix = $this->suffix ? ' '.$this->suffix : '';
+        $cleanMiddle = trim((string) $this->middle_name, " \t\n\r\0\x0B.");
+        $middleInitial = $cleanMiddle !== ''
+            ? mb_strtoupper(mb_substr($cleanMiddle, 0, 1)).'.'
+            : '';
 
-        return "{$this->first_name}{$middle}{$this->last_name}{$suffix}";
+        return collect([
+            trim((string) $this->first_name),
+            $middleInitial,
+            trim((string) $this->last_name),
+            trim((string) $this->suffix),
+        ])->filter()->implode(' ');
     }
 
     /** Automatic Compute Age */
