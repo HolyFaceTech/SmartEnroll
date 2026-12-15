@@ -119,7 +119,7 @@ export default function Setting() {
         );
 
     const btnClass =
-        "btn font-monospace fw-bold btn-retro-effect border-2 border-dark rounded-0 py-2 d-flex align-items-center justify-content-center";
+        "btn font-monospace fw-bold btn-press-retro border-2 border-dark py-2 d-flex align-items-center justify-content-center";
 
     return (
         <div className="container-fluid fade-in mb-5">
@@ -142,16 +142,13 @@ export default function Setting() {
                 {!settings?.start_date && (
                     <div>
                         <button
-                            className={`${btnClass} px-4 shadow-sm`}
-                            style={{
-                                backgroundColor: "#3F9AAE",
-                                color: "#fff",
-                            }}
+                            className={`${btnClass} btn-retro px-4 gap-2 text-dark`}
                             onClick={() =>
                                 setModalConfig({ show: true, type: "create" })
                             }
+                            title="Create Schedule"
                         >
-                            <i className="bi bi-calendar-plus me-2"></i> SETUP
+                            <i className="bi bi-calendar-plus"></i> SETUP
                             SCHEDULE
                         </button>
                     </div>
@@ -390,6 +387,7 @@ export default function Setting() {
                                             type: "edit",
                                         })
                                     }
+                                    title="Update Schedule"
                                 >
                                     <i className="bi bi-pencil-square me-2"></i>
                                     UPDATE SCHEDULE
@@ -399,9 +397,10 @@ export default function Setting() {
                                     className={`${btnClass} w-100`}
                                     style={{
                                         backgroundColor: "#F96E5B",
-                                        color: "#fff",
+                                        color: "#000",
                                     }}
                                     onClick={handleDeleteClick}
+                                    title="Delete Schedule"
                                 >
                                     <i className="bi bi-trash-fill me-2"></i>
                                     RESET SCHEDULE

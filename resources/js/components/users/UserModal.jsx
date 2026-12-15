@@ -300,7 +300,7 @@ export default function UserModal({
                                             <input
                                                 type="text"
                                                 name="first_name"
-                                                className="form-control border-dark"
+                                                className="form-control border-dark font-monospace"
                                                 placeholder="e.g., Juan"
                                                 value={formData.first_name}
                                                 onChange={handleChange}
@@ -315,7 +315,7 @@ export default function UserModal({
                                             <input
                                                 type="text"
                                                 name="middle_name"
-                                                className="form-control border-dark"
+                                                className="form-control border-dark font-monospace"
                                                 placeholder="e.g., Santos"
                                                 value={formData.middle_name}
                                                 onChange={handleChange}
@@ -332,7 +332,7 @@ export default function UserModal({
                                             <input
                                                 type="text"
                                                 name="last_name"
-                                                className="form-control border-dark"
+                                                className="form-control border-dark font-monospace"
                                                 placeholder="e.g., Dela Cruz"
                                                 value={formData.last_name}
                                                 onChange={handleChange}
@@ -347,7 +347,7 @@ export default function UserModal({
                                             <input
                                                 type="text"
                                                 name="suffix"
-                                                className="form-control border-dark"
+                                                className="form-control border-dark font-monospace"
                                                 placeholder="e.g., Jr."
                                                 value={formData.suffix}
                                                 onChange={handleChange}
@@ -364,7 +364,7 @@ export default function UserModal({
                                             <input
                                                 type="date"
                                                 name="birthday"
-                                                className="form-control border-dark"
+                                                className="form-control border-dark font-monospace fw-bold text-center"
                                                 value={formData.birthday}
                                                 onChange={handleChange}
                                                 onWheel={(e) => e.target.blur()}
@@ -382,7 +382,7 @@ export default function UserModal({
                                             <input
                                                 type="text"
                                                 name="age"
-                                                className="form-control border-dark bg-secondary bg-opacity-10 text-center"
+                                                className="form-control border-dark bg-secondary bg-opacity-10 text-center fw-bold font-monospace"
                                                 placeholder="0"
                                                 value={formData.age}
                                                 readOnly
@@ -398,7 +398,7 @@ export default function UserModal({
                                             </label>
                                             <select
                                                 name="gender"
-                                                className="form-select fw-bold border-dark"
+                                                className="form-control fw-bold border-dark font-monospace text-center"
                                                 value={formData.gender}
                                                 onChange={handleChange}
                                                 required
@@ -434,7 +434,7 @@ export default function UserModal({
                                             <input
                                                 type="email"
                                                 name="email"
-                                                className="form-control border-dark"
+                                                className="form-control border-dark font-monospace"
                                                 placeholder="e.g., example@gmail.com"
                                                 value={formData.email}
                                                 onChange={handleChange}
@@ -452,7 +452,7 @@ export default function UserModal({
                                             <input
                                                 type="text"
                                                 name="contact_number"
-                                                className="form-control border-dark"
+                                                className="form-control border-dark font-monospace"
                                                 placeholder="e.g., 09*********"
                                                 minLength="11"
                                                 maxLength="11"
@@ -471,7 +471,7 @@ export default function UserModal({
                                             </label>
                                             <select
                                                 name="role"
-                                                className={`form-select fw-bold border-dark ${!isAdmin || isSelfEdit ? "bg-secondary bg-opacity-10" : ""}`}
+                                                className={`form-control fw-bold border-dark font-monospace text-center ${!isAdmin || isSelfEdit ? "bg-secondary bg-opacity-10" : ""}`}
                                                 value={formData.role}
                                                 onChange={handleChange}
                                                 disabled={
@@ -507,7 +507,7 @@ export default function UserModal({
                                             </label>
                                             <select
                                                 name="status"
-                                                className={`form-select fw-bold border-dark ${formData.status === "active" ? "text-white bg-success" : formData.status === "inactive" ? "text-white bg-danger" : ""}`}
+                                                className={`form-control fw-bold border-dark font-monospace text-center ${formData.status === "active" ? "text-white bg-success" : formData.status === "inactive" ? "text-white bg-danger" : ""}`}
                                                 value={formData.status}
                                                 onChange={handleChange}
                                                 disabled={
@@ -557,7 +557,7 @@ export default function UserModal({
                                                             : "password"
                                                     }
                                                     name="password"
-                                                    className="form-control border-dark pe-5"
+                                                    className="form-control border-dark font-monospace pe-5"
                                                     placeholder={
                                                         isUpdate
                                                             ? "Leave blank to keep current"
@@ -620,7 +620,7 @@ export default function UserModal({
                                     </button>
                                     <button
                                         type="submit"
-                                        className={`btn border-2 border-dark fw-bold px-4 btn-press-retro d-flex align-items-center font-monospace ${!isUpdate ? "text-white" : "text-dark"}`}
+                                        className="btn border-2 border-dark fw-bold px-4 btn-press-retro d-flex align-items-center font-monospace text-dark"
                                         style={{
                                             backgroundColor: headerBgColor,
                                         }}

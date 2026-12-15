@@ -324,7 +324,7 @@ export default function ActivityLog({ apiPrefix = "/api" }) {
                         )}
 
                         <button
-                            className="btn btn-danger btn-press-retro border-2 border-dark fw-bold px-4 py-2 d-flex align-items-center justify-content-center gap-2 text-white font-monospace"
+                            className="btn btn-danger btn-press-retro border-2 border-dark fw-bold px-4 py-2 d-flex align-items-center justify-content-center gap-2 text-dark font-monospace"
                             style={{ backgroundColor: "#F96E5B" }}
                             onClick={() => handleOpenModal("delete")}
                             disabled={actionLoading}

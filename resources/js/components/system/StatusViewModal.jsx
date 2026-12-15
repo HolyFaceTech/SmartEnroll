@@ -71,7 +71,7 @@ export default function StatusViewModal({ show, selectedStatus, onClose }) {
                                             borderBottomStyle: "dashed",
                                         }}
                                     >
-                                        <span className="fw-bold text-muted small text-uppercase font-monospace d-block mb-1">
+                                        <span className="fw-bold text-dark small text-uppercase font-monospace d-block mb-1">
                                             <i className="bi bi-card-text me-2"></i>{" "}
                                             Description:
                                         </span>
@@ -85,7 +85,8 @@ export default function StatusViewModal({ show, selectedStatus, onClose }) {
                                             borderBottomStyle: "dashed",
                                         }}
                                     >
-                                        <span className="fw-bold text-muted small text-uppercase font-monospace">
+                                        <span className="fw-bold text-dark small text-uppercase font-monospace">
+                                            <i className="bi bi-calendar-plus me-2"></i>{" "}
                                             Created At:
                                         </span>
                                         <span className="fw-bolder font-monospace text-dark text-end">
@@ -97,7 +98,8 @@ export default function StatusViewModal({ show, selectedStatus, onClose }) {
                                         </span>
                                     </div>
                                     <div className="d-flex justify-content-between align-items-center py-2">
-                                        <span className="fw-bold text-muted small text-uppercase font-monospace">
+                                        <span className="fw-bold text-dark small text-uppercase font-monospace">
+                                            <i className="bi bi-calendar-check me-2"></i>{" "}
                                             Done At:
                                         </span>
                                         <span

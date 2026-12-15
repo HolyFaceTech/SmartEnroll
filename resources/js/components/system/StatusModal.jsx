@@ -190,7 +190,7 @@ export default function StatusModal({
                                             <input
                                                 type="text"
                                                 name="name"
-                                                className="form-control border-dark"
+                                                className="form-control border-dark font-monospace"
                                                 placeholder="e.g., Server Update"
                                                 value={formData.name}
                                                 onChange={handleChange}
@@ -207,7 +207,7 @@ export default function StatusModal({
                                             </label>
                                             <textarea
                                                 name="description"
-                                                className="form-control border-dark"
+                                                className="form-control border-dark font-monospace"
                                                 rows="3"
                                                 placeholder="Brief description of this status..."
                                                 value={formData.description}
@@ -228,7 +228,7 @@ export default function StatusModal({
                                     </button>
                                     <button
                                         type="submit"
-                                        className={`btn border-2 border-dark fw-bold px-4 btn-press-retro d-flex align-items-center font-monospace ${!isUpdate ? "text-white" : "text-dark"}`}
+                                        className="btn border-2 border-dark fw-bold px-4 btn-press-retro d-flex align-items-center font-monospace text-dark"
                                         style={{
                                             backgroundColor: headerBgColor,
                                         }}

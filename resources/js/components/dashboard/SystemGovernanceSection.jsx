@@ -96,11 +96,12 @@ export default function SystemGovernanceSection({ governance }) {
                                 Maintenance &amp; Runtime Status
                             </span>
                             <Link
+                                type="button"
                                 to="/admin/system-status"
-                                className="small fw-bold font-monospace text-decoration-none text-retro-primary"
+                                className="btn btn-link p-0 text-decoration-none fw-bold small font-monospace"
+                                style={{ color: "#3F9AAE" }}
                             >
-                                SYSTEM STATUS{" "}
-                                <i className="bi bi-arrow-right"></i>
+                                SYSTEM STATUS &rarr;
                             </Link>
                         </div>
 
@@ -314,11 +315,12 @@ export default function SystemGovernanceSection({ governance }) {
                                 Real-time soft-deleted counts
                             </small>
                             <Link
+                                type="button"
                                 to="/admin/recycle-bin"
-                                className="small fw-bold font-monospace text-decoration-none text-retro-primary"
+                                className="btn btn-link p-0 text-decoration-none fw-bold small font-monospace"
+                                style={{ color: "#3F9AAE" }}
                             >
-                                OPEN RECYCLE BIN{" "}
-                                <i className="bi bi-arrow-right"></i>
+                                OPEN RECYCLE BIN &rarr;
                             </Link>
                         </div>
                     </div>

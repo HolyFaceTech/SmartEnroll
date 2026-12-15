@@ -175,13 +175,13 @@ export default function StudentViewModal({ show, selectedStudent, onClose }) {
                                 backgroundColor: "var(--color-primary)",
                             }}
                         >
-                            <h4
+                            <h5
                                 className="modal-title fw-black font-monospace mb-0 text-white"
                                 style={{ letterSpacing: "2px" }}
                             >
                                 <i className="bi bi-file-earmark-person-fill me-2"></i>
                                 STUDENT DATA
-                            </h4>
+                            </h5>
                             <button
                                 type="button"
                                 className="btn-close btn-close-white"
@@ -193,7 +193,7 @@ export default function StudentViewModal({ show, selectedStudent, onClose }) {
                             <div className="row mb-4 align-items-center">
                                 <div className="col-md-9 order-2 order-md-1">
                                     <h1
-                                        className="fw-black text-dark text-uppercase mb-1 text-break"
+                                        className="fw-black text-dark text-uppercase mb-1 text-break font-monospace"
                                         style={{
                                             letterSpacing: "1px",
                                             fontSize:
@@ -660,12 +660,13 @@ export default function StudentViewModal({ show, selectedStudent, onClose }) {
                                                                 }}
                                                             >
                                                                 <div
-                                                                    className="text-truncate fw-bold text-dark"
+                                                                    className="text-truncate fw-bold text-dark font-monospace"
                                                                     style={{
                                                                         maxWidth:
                                                                             "150px",
                                                                         wordBreak:
                                                                             "break-word",
+                                                                        cursor: "help",
                                                                     }}
                                                                     title={
                                                                         fileName
@@ -739,7 +740,7 @@ export default function StudentViewModal({ show, selectedStudent, onClose }) {
                             <div className="d-flex justify-content-end gap-2 pt-3 border-top border-dark">
                                 <button
                                     type="button"
-                                    className="btn btn-dark fw-bold px-4 btn-press-retro"
+                                    className="btn btn-dark fw-bold px-4 btn-press-retro font-monospace"
                                     onClick={onClose}
                                 >
                                     CLOSE

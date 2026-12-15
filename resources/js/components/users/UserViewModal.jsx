@@ -137,7 +137,7 @@ export default function UserViewModal({ show, selectedUser, onClose }) {
                                             label: "Age",
                                             icon: "bi-hourglass-split",
                                             value: computedAge
-                                                ? `${computedAge} yrs`
+                                                ? `${computedAge} years old`
                                                 : "",
                                         },
                                         {
@@ -158,7 +158,7 @@ export default function UserViewModal({ show, selectedUser, onClose }) {
                                                     : {}
                                             }
                                         >
-                                            <span className="fw-bold text-muted small text-uppercase font-monospace">
+                                            <span className="fw-bold text-dark small text-uppercase font-monospace">
                                                 <i
                                                     className={`bi ${row.icon} me-2`}
                                                 ></i>

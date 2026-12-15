@@ -34,12 +34,21 @@ export default function DashboardDateRangeModal({
             confirmText: "YES, CLOSE IT",
             confirmColor: "#F4D03F",
             iconClass: "bi-question-circle-fill",
+            isSubmitType: false,
         });
     };
 
-    const handleConfirmClose = () => {
-        setConfirmConfig({ show: false });
-        onClose?.();
+    const handleConfirmAction = () => {
+        if (confirmConfig.isSubmitType) {
+            setConfirmConfig({ show: false });
+            onApply?.({
+                start_date: formData.start_date,
+                end_date: formData.end_date,
+            });
+        } else {
+            setConfirmConfig({ show: false });
+            onClose?.();
+        }
     };
 
     const handleChange = (e) => {
@@ -110,10 +119,20 @@ export default function DashboardDateRangeModal({
             return;
         }
 
-        setConfirmConfig({ show: false });
-        onApply({
-            start_date: formData.start_date,
-            end_date: formData.end_date,
+        setConfirmConfig({
+            show: true,
+            title: "APPLY CUSTOM DATE RANGE?",
+            message: (
+                <>
+                    Are you sure you want to apply the date range from <br />
+                    <strong>{formData.start_date}</strong> to{" "}
+                    <strong>{formData.end_date}</strong>?
+                </>
+            ),
+            confirmText: "YES, APPLY RANGE",
+            confirmColor: "#3F9AAE",
+            iconClass: "bi-calendar-range-fill",
+            isSubmitType: true,
         });
     };
 
@@ -168,7 +187,7 @@ export default function DashboardDateRangeModal({
                                                 <input
                                                     type="date"
                                                     name="start_date"
-                                                    className="form-control border-dark font-monospace"
+                                                    className="form-control border-dark font-monospace fw-bold text-center"
                                                     value={formData.start_date}
                                                     onChange={handleChange}
                                                     required
@@ -186,7 +205,7 @@ export default function DashboardDateRangeModal({
                                                 <input
                                                     type="date"
                                                     name="end_date"
-                                                    className={`form-control font-monospace ${
+                                                    className={`form-control font-monospace fw-bold text-center ${
                                                         isEndBeforeStart ||
                                                         isSpanTooLong
                                                             ? "border-danger is-invalid"
@@ -242,7 +261,7 @@ export default function DashboardDateRangeModal({
                                     <button
                                         type="submit"
                                         disabled={isInvalid}
-                                        className="btn border-2 border-dark fw-bold px-4 btn-press-retro text-white font-monospace d-flex align-items-center gap-2"
+                                        className="btn border-2 border-dark fw-bold px-4 btn-press-retro text-dark font-monospace d-flex align-items-center gap-2"
                                         style={{
                                             backgroundColor:
                                                 "var(--color-primary)",
@@ -261,7 +280,7 @@ export default function DashboardDateRangeModal({
             <ConfirmationModal
                 {...confirmConfig}
                 onCancel={() => setConfirmConfig({ show: false })}
-                onConfirm={handleConfirmClose}
+                onConfirm={handleConfirmAction}
             />
         </>
     );

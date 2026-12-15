@@ -313,8 +313,7 @@ export default function Reports({ title = "System Reports" }) {
                                     className="btn btn-sm btn-dark font-monospace fw-bold py-2 btn-press-retro w-100"
                                     title="Create Report"
                                 >
-                                    CONFIGURE &amp; GENERATE{" "}
-                                    <i className="bi bi-arrow-right ms-1"></i>
+                                    CONFIGURE &amp; GENERATE &rarr;
                                 </button>
                             </div>
                         </div>

@@ -592,7 +592,7 @@ export default function ReportModal({
             </label>
             <select
                 name="school_year"
-                className="form-select border-dark fw-bold"
+                className="form-control border-dark fw-bold font-monospace text-center"
                 value={formData.school_year || ""}
                 onChange={handleChange}
                 disabled={isLoading}
@@ -620,7 +620,7 @@ export default function ReportModal({
                     <input
                         type="date"
                         name="start_date"
-                        className="form-control border-dark font-monospace"
+                        className="form-control border-dark font-monospace text-center fw-bold"
                         value={formData.start_date || ""}
                         max={formData.end_date || undefined}
                         onChange={handleChange}
@@ -636,7 +636,7 @@ export default function ReportModal({
                     <input
                         type="date"
                         name="end_date"
-                        className="form-control border-dark font-monospace"
+                        className="form-control border-dark font-monospace text-center fw-bold"
                         value={formData.end_date || ""}
                         min={formData.start_date || undefined}
                         onChange={handleChange}
@@ -656,7 +656,7 @@ export default function ReportModal({
             </label>
             <select
                 name="grade_level"
-                className="form-select border-dark"
+                className="form-control border-dark fw-bold font-monospace text-center"
                 value={formData.grade_level || "all"}
                 onChange={handleChange}
                 disabled={isLoading}
@@ -675,7 +675,7 @@ export default function ReportModal({
             </label>
             <select
                 name="term"
-                className="form-select border-dark"
+                className="form-control border-dark fw-bold font-monospace text-center"
                 value={formData.term || "all"}
                 onChange={handleChange}
                 disabled={isLoading}
@@ -695,7 +695,7 @@ export default function ReportModal({
             </label>
             <select
                 name="strand_id"
-                className="form-select border-dark"
+                className="form-control border-dark fw-bold font-monospace"
                 value={formData.strand_id ?? ""}
                 onChange={handleChange}
                 disabled={isLoading}
@@ -721,7 +721,7 @@ export default function ReportModal({
             </label>
             <select
                 name="status"
-                className="form-select border-dark"
+                className="form-control border-dark fw-bold font-monospace text-center"
                 value={formData.status || "all"}
                 onChange={handleChange}
                 disabled={isLoading}
@@ -744,7 +744,7 @@ export default function ReportModal({
             </label>
             <select
                 name="role"
-                className="form-select border-dark"
+                className="form-control border-dark fw-bold font-monospace text-center"
                 value={formData.role || "all"}
                 onChange={handleChange}
                 disabled={isLoading}
@@ -817,7 +817,7 @@ export default function ReportModal({
                                                     </label>
                                                     <select
                                                         name="report_type"
-                                                        className="form-select border-dark fw-bold"
+                                                        className="form-control border-dark fw-bold font-monospace"
                                                         value={
                                                             formData.report_type ||
                                                             "overview"
@@ -868,7 +868,7 @@ export default function ReportModal({
                                                     </label>
                                                     <select
                                                         name="layout"
-                                                        className="form-select border-dark fw-bold"
+                                                        className="form-control border-dark fw-bold font-monospace"
                                                         value={
                                                             formData.layout ||
                                                             "grouped"
@@ -897,7 +897,7 @@ export default function ReportModal({
                                                     </label>
                                                     <select
                                                         name="learning_modality"
-                                                        className="form-select border-dark"
+                                                        className="form-control border-dark fw-bold font-monospace"
                                                         value={
                                                             formData.learning_modality ||
                                                             "all"
@@ -931,7 +931,7 @@ export default function ReportModal({
                                                     </label>
                                                     <select
                                                         name="slot_status"
-                                                        className="form-select border-dark"
+                                                        className="form-control border-dark fw-bold font-monospace"
                                                         value={
                                                             formData.slot_status ||
                                                             "all"
@@ -971,7 +971,7 @@ export default function ReportModal({
                                                     </label>
                                                     <select
                                                         name="check_mode"
-                                                        className="form-select border-dark fw-bold"
+                                                        className="form-control border-dark fw-bold font-monospace"
                                                         value={
                                                             formData.check_mode ||
                                                             "both"
@@ -1000,7 +1000,7 @@ export default function ReportModal({
                                                     </label>
                                                     <select
                                                         name="section_id"
-                                                        className="form-select border-dark"
+                                                        className="form-control border-dark fw-bold font-monospace text-center"
                                                         value={
                                                             formData.section_id ||
                                                             ""
@@ -1040,7 +1040,7 @@ export default function ReportModal({
                                                     </label>
                                                     <select
                                                         name="missing_doc"
-                                                        className="form-select border-dark"
+                                                        className="form-control border-dark fw-bold font-monospace"
                                                         value={
                                                             formData.missing_doc ||
                                                             "all"
@@ -1095,7 +1095,7 @@ export default function ReportModal({
                                                     </label>
                                                     <select
                                                         name="status"
-                                                        className="form-select border-dark"
+                                                        className="form-control border-dark fw-bold font-monospace text-center"
                                                         value={
                                                             formData.status ||
                                                             "all"
@@ -1121,7 +1121,7 @@ export default function ReportModal({
                                                     </label>
                                                     <select
                                                         name="document_type"
-                                                        className="form-select border-dark"
+                                                        className="form-control border-dark fw-bold font-monospace"
                                                         value={
                                                             formData.document_type ||
                                                             ""
@@ -1151,7 +1151,7 @@ export default function ReportModal({
                                                     </label>
                                                     <select
                                                         name="user_id"
-                                                        className="form-select border-dark"
+                                                        className="form-control border-dark fw-bold font-monospace"
                                                         value={
                                                             formData.user_id ||
                                                             ""
@@ -1204,7 +1204,7 @@ export default function ReportModal({
                                                     </label>
                                                     <select
                                                         name="grouping"
-                                                        className="form-select border-dark fw-bold"
+                                                        className="form-control border-dark fw-bold font-monospace text-center"
                                                         value={
                                                             formData.grouping ||
                                                             "daily"
@@ -1240,7 +1240,7 @@ export default function ReportModal({
                                                     </label>
                                                     <select
                                                         name="status"
-                                                        className="form-select border-dark"
+                                                        className="form-control border-dark fw-bold font-monospace text-center"
                                                         value={
                                                             formData.status ||
                                                             "all"
@@ -1266,7 +1266,7 @@ export default function ReportModal({
                                                     </label>
                                                     <select
                                                         name="verification"
-                                                        className="form-select border-dark"
+                                                        className="form-control border-dark fw-bold font-monospace text-center"
                                                         value={
                                                             formData.verification ||
                                                             "all"
@@ -1300,7 +1300,7 @@ export default function ReportModal({
                                                     </label>
                                                     <select
                                                         name="action"
-                                                        className="form-select border-dark"
+                                                        className="form-control border-dark fw-bold font-monospace"
                                                         value={
                                                             formData.action ||
                                                             ""
@@ -1337,7 +1337,7 @@ export default function ReportModal({
                                                     </label>
                                                     <select
                                                         name="system_status"
-                                                        className="form-select border-dark"
+                                                        className="form-control border-dark fw-bold font-monospace text-center"
                                                         value={
                                                             formData.system_status ||
                                                             "all"
@@ -1383,7 +1383,7 @@ export default function ReportModal({
                                     <input
                                         type="text"
                                         name="registrar_name"
-                                        className="form-control border-dark text-uppercase"
+                                        className="form-control border-dark text-uppercase font-monospace fw-bold"
                                         placeholder="e.g., MARIA CLARA DE LOS SANTOS (Leave blank for N/A)"
                                         value={formData.registrar_name || ""}
                                         onChange={handleChange}

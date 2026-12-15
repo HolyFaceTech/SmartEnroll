@@ -149,7 +149,7 @@ export default function CsvImportModal({
 
         setConfirmConfig({
             show: true,
-            title: "CONFIRM IMPORT",
+            title: "CONFIRM IMPORT?",
             message: (
                 <>
                     Are you sure you want to import <br />{" "}
@@ -158,7 +158,7 @@ export default function CsvImportModal({
             ),
             confirmText: "YES, IMPORT IT",
             confirmColor: "#55efc4",
-            iconClass: "bi-file-earmark-spreadsheet-fill",
+            iconClass: "bi-filetype-csv",
             isSubmitType: true,
         });
     };
@@ -349,7 +349,7 @@ export default function CsvImportModal({
                                                 onClick={handleClearFile}
                                                 title="Remove File"
                                             >
-                                                <i className="bi bi-trash-fill text-white"></i>
+                                                <i className="bi bi-trash-fill text-dark"></i>
                                             </button>
                                         )}
                                     </div>

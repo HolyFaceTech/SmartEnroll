@@ -655,7 +655,7 @@ export default function CORModal({
                                                                             }
                                                                             title="Remove row"
                                                                         >
-                                                                            <i className="bi bi-trash text-white"></i>
+                                                                            <i className="bi bi-trash-fill text-dark"></i>
                                                                         </button>
                                                                     </td>
                                                                 </tr>
@@ -705,7 +705,7 @@ export default function CORModal({
                                                                             )
                                                                         }
                                                                     >
-                                                                        <i className="bi bi-trash text-white"></i>
+                                                                        <i className="bi bi-trash-fill text-dark"></i>
                                                                     </button>
                                                                     <input
                                                                         type="text"
@@ -832,7 +832,7 @@ export default function CORModal({
                                                             required
                                                         />
                                                         <label className="form-label small fw-bold text-center font-monospace w-100">
-                                                            FINANCE OFFICER
+                                                            FINANCE OFFICER{" "}
                                                             <span className="text-danger ms-1">
                                                                 *
                                                             </span>
@@ -880,7 +880,7 @@ export default function CORModal({
                                                             required
                                                         />
                                                         <label className="form-label small fw-bold text-center font-monospace w-100">
-                                                            CLASS ADVISER
+                                                            CLASS ADVISER{" "}
                                                             <span className="text-danger ms-1">
                                                                 *
                                                             </span>
@@ -938,7 +938,7 @@ export default function CORModal({
                                                             required
                                                         />
                                                         <label className="form-label small fw-bold text-center font-monospace w-100">
-                                                            SCHOOL REGISTRAR
+                                                            SCHOOL REGISTRAR{" "}
                                                             <span className="text-danger ms-1">
                                                                 *
                                                             </span>
@@ -1167,7 +1167,7 @@ export default function CORModal({
                         <div className="modal-footer bg-light border-top border-dark p-3">
                             <button
                                 type="button"
-                                className="btn btn-dark fw-bold px-4 btn-press-retro"
+                                className="btn btn-dark fw-bold px-4 btn-press-retro font-monospace"
                                 onClick={handleSafeClose}
                                 disabled={submitting}
                             >
@@ -1176,7 +1176,7 @@ export default function CORModal({
                             <button
                                 form="corForm"
                                 type="submit"
-                                className="btn border-2 border-dark fw-bold px-4 btn-press-retro d-flex align-items-center"
+                                className="btn border-2 border-dark fw-bold px-4 btn-press-retro d-flex align-items-center font-monospace"
                                 style={{ backgroundColor: "#74b9ff" }}
                                 disabled={submitting || fetchingData}
                             >

@@ -190,21 +190,35 @@ export default function SectionModal({
                                     </div>
                                     <div className="card-body row g-3">
                                         <div className="col-12">
-                                            <label className="form-label small fw-bold font-monospace">
-                                                <i className="bi bi-door-open-fill me-1"></i>{" "}
-                                                SECTION NAME{" "}
-                                                <span className="text-danger ms-1">
-                                                    *
-                                                </span>
-                                            </label>
+                                            <div className="d-flex justify-content-between align-items-center mb-1">
+                                                <label
+                                                    htmlFor="section-name"
+                                                    className="form-label small fw-bold font-monospace mb-0"
+                                                >
+                                                    <i className="bi bi-door-open-fill me-1"></i>{" "}
+                                                    SECTION NAME{" "}
+                                                    <span className="text-danger ms-1">
+                                                        *
+                                                    </span>
+                                                </label>
+                                                <small className="text-muted font-monospace">
+                                                    {
+                                                        (formData.name || "")
+                                                            .length
+                                                    }
+                                                    /50
+                                                </small>
+                                            </div>
                                             <input
+                                                id="section-name"
                                                 type="text"
                                                 name="name"
-                                                className="form-control border-dark fw-bold text-uppercase"
+                                                className="form-control border-dark fw-bold text-uppercase font-monospace"
                                                 placeholder="e.g., EINSTEIN"
                                                 value={formData.name}
                                                 onChange={handleChange}
                                                 required
+                                                maxLength={50}
                                                 disabled={isLoading}
                                             />
                                         </div>
@@ -219,7 +233,7 @@ export default function SectionModal({
                                             </label>
                                             <select
                                                 name="strand_id"
-                                                className="form-select fw-bold border-dark"
+                                                className="form-control fw-bold border-dark font-monospace"
                                                 value={formData.strand_id}
                                                 onChange={handleChange}
                                                 required
@@ -250,7 +264,7 @@ export default function SectionModal({
                                             </label>
                                             <select
                                                 name="grade_level"
-                                                className="form-select fw-bold border-dark"
+                                                className="form-control fw-bold border-dark font-monospace text-center"
                                                 value={formData.grade_level}
                                                 onChange={handleChange}
                                                 required
@@ -279,7 +293,7 @@ export default function SectionModal({
                                             <input
                                                 type="number"
                                                 name="capacity"
-                                                className="form-control border-dark text-center"
+                                                className="form-control border-dark text-center fw-bold font-monospace"
                                                 value={formData.capacity}
                                                 onChange={handleChange}
                                                 min="1"
@@ -293,7 +307,7 @@ export default function SectionModal({
                                 <div className="d-flex justify-content-end gap-2 mt-4 pt-3 border-top border-dark">
                                     <button
                                         type="button"
-                                        className="btn btn-dark fw-bold px-4 btn-press-retro"
+                                        className="btn btn-dark fw-bold px-4 btn-press-retro font-monospace"
                                         onClick={handleSafeClose}
                                         disabled={isLoading}
                                     >
@@ -301,7 +315,7 @@ export default function SectionModal({
                                     </button>
                                     <button
                                         type="submit"
-                                        className={`btn border-2 border-dark fw-bold px-4 btn-press-retro d-flex align-items-center ${!isUpdate ? "text-white" : "text-dark"}`}
+                                        className="btn border-2 border-dark fw-bold px-4 btn-press-retro d-flex align-items-center font-monospace text-dark"
                                         style={{
                                             backgroundColor: headerBgColor,
                                         }}

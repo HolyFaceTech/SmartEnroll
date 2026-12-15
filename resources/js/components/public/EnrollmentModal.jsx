@@ -6,8 +6,59 @@ import Loading from "../../utils/Loading";
 import ConfirmationModal from "../shared/ConfirmationModal";
 import EnrollmentSuccessModal from "./EnrollmentSuccessModal";
 
+const StepIndicator = ({ num, label, icon, currentStep }) => {
+    const isCompleted = currentStep > num;
+    const isCurrent = currentStep === num;
+
+    return (
+        <div
+            className="d-flex flex-column align-items-center"
+            style={{ flex: 1, position: "relative" }}
+        >
+            <div
+                className={`rounded-circle d-flex align-items-center justify-content-center fw-bold border border-2 border-dark mb-2 shadow-sm ${
+                    isCurrent
+                        ? "bg-warning text-dark scale-up"
+                        : isCompleted
+                          ? "bg-success text-white"
+                          : "bg-light text-muted"
+                }`}
+                style={{
+                    width: isCurrent ? "45px" : "35px",
+                    height: isCurrent ? "45px" : "35px",
+                    transition: "all 0.3s ease",
+                    zIndex: 2,
+                }}
+            >
+                {isCompleted ? (
+                    <i className="bi bi-check-lg fs-5"></i>
+                ) : (
+                    <i className={`bi ${icon} ${isCurrent ? "fs-5" : ""}`}></i>
+                )}
+            </div>
+            <small
+                className={`fw-bold font-monospace text-uppercase text-center ${
+                    isCurrent ? "text-dark" : "text-muted d-none d-md-block"
+                }`}
+                style={{ fontSize: "0.65rem", letterSpacing: "1px" }}
+            >
+                {label}
+            </small>
+        </div>
+    );
+};
+
+const FieldLabel = ({ icon, text, required = false }) => (
+    <label className="form-label small fw-bold font-monospace text-uppercase text-nowrap">
+        <i className={`bi ${icon} me-1`}></i> {text}{" "}
+        {required && <span className="text-danger ms-1">*</span>}
+    </label>
+);
+
 export default function EnrollmentModal({ initialData, settings, onClose }) {
     const formRef = useRef(null);
+    const modalBodyRef = useRef(null);
+
     const [step, setStep] = useState(1);
     const [strands, setStrands] = useState([]);
     const [loading, setLoading] = useState(false);
@@ -15,7 +66,6 @@ export default function EnrollmentModal({ initialData, settings, onClose }) {
     const [captchaVal, setCaptchaVal] = useState(null);
 
     const [confirmConfig, setConfirmConfig] = useState({ show: false });
-
     const [showSuccessModal, setShowSuccessModal] = useState(false);
     const [submittedName, setSubmittedName] = useState("");
 
@@ -27,10 +77,10 @@ export default function EnrollmentModal({ initialData, settings, onClose }) {
         suffix: "",
         date_of_birth: "",
         age: "",
-        gender: "Male",
+        gender: "",
         place_of_birth: "",
         citizenship: "Filipino",
-        civil_status: "Single",
+        civil_status: "",
         religion: "Roman Catholic",
         home_address: "",
         provincial_address: "",
@@ -54,7 +104,7 @@ export default function EnrollmentModal({ initialData, settings, onClose }) {
         current_school_attended: "",
         general_average: "",
         strand_id: "",
-        learning_modality: "Face-to-Face",
+        learning_modality: "",
     };
 
     const [form, setForm] = useState(initialForm);
@@ -148,9 +198,9 @@ export default function EnrollmentModal({ initialData, settings, onClose }) {
         if (!allowedTypes.includes(file.type)) {
             Toast.fire({
                 icon: "warning",
-                title: "Invalid file type! Upload PDF, JPG, or PNG only.",
+                title: "Invalid file type! Please upload PDF, JPG, JPEG, or PNG only.",
             });
-            const fileInput = document.getElementById(`file_${reqId}`);
+            const fileInput = document.getElementById(reqId);
             if (fileInput) fileInput.value = "";
             return;
         }
@@ -159,9 +209,9 @@ export default function EnrollmentModal({ initialData, settings, onClose }) {
         if (file.size > MAX_FILE_SIZE_MB * 1024 * 1024) {
             Toast.fire({
                 icon: "warning",
-                title: `File is too large! Maximum is ${MAX_FILE_SIZE_MB}MB.`,
+                title: `File is too large! Maximum allowed size is ${MAX_FILE_SIZE_MB}MB.`,
             });
-            const fileInput = document.getElementById(`file_${reqId}`);
+            const fileInput = document.getElementById(reqId);
             if (fileInput) fileInput.value = "";
             return;
         }
@@ -171,7 +221,7 @@ export default function EnrollmentModal({ initialData, settings, onClose }) {
 
     const handleClearNewFile = (reqId) => {
         setFiles((prev) => ({ ...prev, [reqId]: null }));
-        const fileInput = document.getElementById(`file_${reqId}`);
+        const fileInput = document.getElementById(reqId);
         if (fileInput) fileInput.value = "";
     };
 
@@ -205,16 +255,19 @@ export default function EnrollmentModal({ initialData, settings, onClose }) {
             if (!isValid) return;
         }
 
-        setStep(step + 1);
-        document
-            .querySelector(".modal-body")
-            .scrollTo({ top: 0, behavior: "smooth" });
+        setStep((prev) => prev + 1);
+        modalBodyRef.current?.scrollTo({ top: 0, behavior: "smooth" });
     };
 
-    const prevStep = () => setStep(step - 1);
+    const prevStep = () => {
+        setStep((prev) => prev - 1);
+        modalBodyRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+    };
 
     const handleFormSubmit = (e) => {
         e.preventDefault();
+
+        if (formRef.current && !formRef.current.reportValidity()) return;
 
         if (!isAgreed) {
             return Toast.fire({
@@ -229,6 +282,9 @@ export default function EnrollmentModal({ initialData, settings, onClose }) {
             });
         }
 
+        const fullName =
+            `${form.first_name || ""} ${form.middle_name ? form.middle_name[0] + "." : ""} ${form.last_name || ""} ${form.suffix || ""}`.trim();
+
         setConfirmConfig({
             show: true,
             title: "CONFIRM SUBMISSION?",
@@ -236,11 +292,7 @@ export default function EnrollmentModal({ initialData, settings, onClose }) {
                 <>
                     Are you sure you want to submit the enrollment application
                     of <br />
-                    <strong>
-                        {form.first_name} {form.middle_name} {form.last_name}{" "}
-                        {form.suffix}
-                    </strong>
-                    ?
+                    <strong>{fullName}</strong>?
                 </>
             ),
             confirmText: "YES, SUBMIT",
@@ -274,10 +326,22 @@ export default function EnrollmentModal({ initialData, settings, onClose }) {
             setShowSuccessModal(true);
         } catch (error) {
             setLoading(false);
-            Toast.fire({
-                icon: "error",
-                title: error.response?.data?.message || "Submission failed.",
-            });
+            if (
+                error.response &&
+                error.response.status === 422 &&
+                error.response.data.errors
+            ) {
+                const backendErrs = error.response.data.errors;
+                const firstErrorKey = Object.keys(backendErrs)[0];
+                const specificErrorMessage = backendErrs[firstErrorKey][0];
+                Toast.fire({ icon: "warning", title: specificErrorMessage });
+            } else {
+                Toast.fire({
+                    icon: "error",
+                    title:
+                        error.response?.data?.message || "Submission failed.",
+                });
+            }
         }
     };
 
@@ -295,49 +359,7 @@ export default function EnrollmentModal({ initialData, settings, onClose }) {
         onClose();
     };
 
-    const Indicator = ({ num, label, icon }) => {
-        const isCompleted = step > num;
-        const isCurrent = step === num;
-        return (
-            <div
-                className="d-flex flex-column align-items-center"
-                style={{ flex: 1, position: "relative" }}
-            >
-                <div
-                    className={`rounded-circle d-flex align-items-center justify-content-center fw-bold border border-2 border-dark mb-2 shadow-sm ${isCurrent ? "bg-warning text-dark scale-up" : isCompleted ? "bg-success text-white" : "bg-light text-muted"}`}
-                    style={{
-                        width: isCurrent ? "45px" : "35px",
-                        height: isCurrent ? "45px" : "35px",
-                        transition: "all 0.3s ease",
-                        zIndex: 2,
-                    }}
-                >
-                    {isCompleted ? (
-                        <i className="bi bi-check-lg fs-5"></i>
-                    ) : (
-                        <i
-                            className={`bi ${icon} ${isCurrent ? "fs-5" : ""}`}
-                        ></i>
-                    )}
-                </div>
-                <small
-                    className={`fw-bold font-monospace text-uppercase text-center ${isCurrent ? "text-dark" : "text-muted d-none d-md-block"}`}
-                    style={{ fontSize: "0.65rem", letterSpacing: "1px" }}
-                >
-                    {label}
-                </small>
-            </div>
-        );
-    };
-
-    const Label = ({ icon, text, required = false }) => (
-        <label className="form-label fw-bold small mb-1 font-monospace text-uppercase text-nowrap d-flex justify-content-between w-100">
-            <span>
-                <i className={`bi ${icon} me-1`}></i> {text}{" "}
-                {required && <span className="text-danger ms-1">*</span>}
-            </span>
-        </label>
-    );
+    const safeStrands = Array.isArray(strands) ? strands : strands?.data || [];
 
     return (
         <>
@@ -378,8 +400,12 @@ export default function EnrollmentModal({ initialData, settings, onClose }) {
                             ></button>
                         </div>
 
-                        <div className="modal-body bg-light p-4 p-md-5 pb-3 pb-md-3 overflow-auto flex-grow-1 position-relative">
-                            <div className="d-flex justify-content-between mb-5 position-relative px-md-4 mt-2">
+                        <div
+                            ref={modalBodyRef}
+                            className="modal-body bg-light p-3 p-md-4 overflow-auto flex-grow-1 position-relative"
+                        >
+                            {/* STEP INDICATOR */}
+                            <div className="d-flex justify-content-between mb-4 position-relative px-md-4 mt-2">
                                 <div
                                     className="position-absolute top-50 start-0 w-100 border-top border-2 border-dark"
                                     style={{
@@ -388,64 +414,76 @@ export default function EnrollmentModal({ initialData, settings, onClose }) {
                                     }}
                                 ></div>
                                 <div className="position-relative w-100 d-flex justify-content-between">
-                                    <Indicator
+                                    <StepIndicator
                                         num={1}
                                         label="Personal"
                                         icon="bi-person-lines-fill"
+                                        currentStep={step}
                                     />
-                                    <Indicator
+                                    <StepIndicator
                                         num={2}
                                         label="Contact"
                                         icon="bi-telephone-fill"
+                                        currentStep={step}
                                     />
-                                    <Indicator
+                                    <StepIndicator
                                         num={3}
                                         label="Employment"
                                         icon="bi-briefcase-fill"
+                                        currentStep={step}
                                     />
-                                    <Indicator
+                                    <StepIndicator
                                         num={4}
                                         label="Family"
                                         icon="bi-people-fill"
+                                        currentStep={step}
                                     />
-                                    <Indicator
+                                    <StepIndicator
                                         num={5}
                                         label="Academic"
                                         icon="bi-mortarboard-fill"
+                                        currentStep={step}
                                     />
-                                    <Indicator
+                                    <StepIndicator
                                         num={6}
                                         label="Requirements"
                                         icon="bi-folder-check"
+                                        currentStep={step}
                                     />
                                 </div>
                             </div>
 
-                            <div className="alert bg-white border border-2 border-dark text-dark font-monospace shadow-sm mb-4">
-                                <h6 className="fw-bold mb-1 text-primary">
+                            {/* INSTRUCTIONS CARD */}
+                            <div className="card border-2 border-dark mb-4">
+                                <div className="card-header border-bottom border-dark bg-white fw-bold font-monospace text-primary">
                                     <i className="bi bi-info-circle-fill me-2"></i>
-                                    INSTRUCTIONS:
-                                </h6>
-                                <ul className="mb-0 small text-muted">
-                                    <li>
-                                        Fill out all required fields marked with
-                                        a red asterisk (
-                                        <span className="text-danger fw-bold fs-6">
-                                            *
-                                        </span>
-                                        ).
-                                    </li>
-                                    <li>
-                                        Fields without an asterisk are optional
-                                        and may be left blank.
-                                    </li>
-                                    <li>
-                                        <strong>File Uploads (Step 6):</strong>{" "}
-                                        Accepted file types are PDF, JPG, JPEG,
-                                        and PNG. The maximum file size allowed
-                                        is <strong>2MB per document</strong>.
-                                    </li>
-                                </ul>
+                                    INSTRUCTIONS
+                                </div>
+                                <div className="card-body py-2 px-3 font-monospace">
+                                    <ul className="mb-0 small text-muted">
+                                        <li>
+                                            Fill out all required fields marked
+                                            with a red asterisk (
+                                            <span className="text-danger fw-bold fs-6">
+                                                *
+                                            </span>
+                                            ).
+                                        </li>
+                                        <li>
+                                            Fields without an asterisk are
+                                            optional and may be left blank.
+                                        </li>
+                                        <li>
+                                            <strong>
+                                                File Uploads (Step 6):
+                                            </strong>{" "}
+                                            Accepted file types are PDF, JPG,
+                                            JPEG, and PNG. The maximum file size
+                                            allowed is{" "}
+                                            <strong>2MB per document</strong>.
+                                        </li>
+                                    </ul>
+                                </div>
                             </div>
 
                             <form
@@ -455,711 +493,824 @@ export default function EnrollmentModal({ initialData, settings, onClose }) {
                             >
                                 {/* STEP 1: PERSONAL INFO */}
                                 {step === 1 && (
-                                    <div className="row g-3 fade-in">
-                                        <div className="col-12">
-                                            <h5 className="fw-black border-bottom border-dark pb-2 mb-2 font-monospace text-dark">
-                                                <i className="bi bi-person-lines-fill me-2"></i>
-                                                1. PERSONAL INFO
-                                            </h5>
+                                    <div className="card border-2 border-dark mb-4 fade-in">
+                                        <div className="card-header border-bottom border-dark bg-white fw-bold font-monospace">
+                                            <i className="bi bi-person-lines-fill me-2"></i>
+                                            1. PERSONAL INFORMATION
                                         </div>
-
-                                        <div className="col-12">
-                                            <div className="row g-2">
-                                                <div className="col-md-4 col-lg">
-                                                    <Label
-                                                        icon="bi-person-bounding-box"
-                                                        text="FIRST NAME"
-                                                        required
-                                                    />
-                                                    <input
-                                                        type="text"
-                                                        name="first_name"
-                                                        className="form-control border-dark"
-                                                        placeholder="e.g., Juan"
-                                                        value={form.first_name}
-                                                        onChange={handleChange}
-                                                        required
-                                                    />
-                                                </div>
-                                                <div className="col-md-4 col-lg">
-                                                    <Label
-                                                        icon="bi-person-bounding-box"
-                                                        text="MIDDLE NAME"
-                                                    />
-                                                    <input
-                                                        type="text"
-                                                        name="middle_name"
-                                                        className="form-control border-dark"
-                                                        placeholder="e.g., Santos"
-                                                        value={form.middle_name}
-                                                        onChange={handleChange}
-                                                    />
-                                                </div>
-                                                <div className="col-md-4 col-lg">
-                                                    <Label
-                                                        icon="bi-person-bounding-box"
-                                                        text="LAST NAME"
-                                                        required
-                                                    />
-                                                    <input
-                                                        type="text"
-                                                        name="last_name"
-                                                        className="form-control border-dark"
-                                                        placeholder="e.g., Dela Cruz"
-                                                        value={form.last_name}
-                                                        onChange={handleChange}
-                                                        required
-                                                    />
-                                                </div>
-                                                <div className="col-md-3 col-lg-2">
-                                                    <Label
-                                                        icon="bi-person-badge"
-                                                        text="SUFFIX"
-                                                    />
-                                                    <input
-                                                        type="text"
-                                                        name="suffix"
-                                                        className="form-control border-dark text-center"
-                                                        placeholder="e.g., Jr."
-                                                        value={form.suffix}
-                                                        onChange={handleChange}
-                                                    />
+                                        <div className="card-body row g-3">
+                                            <div className="col-12">
+                                                <div className="row g-3">
+                                                    <div className="col-md-4 col-lg">
+                                                        <FieldLabel
+                                                            icon="bi-person-bounding-box"
+                                                            text="FIRST NAME"
+                                                            required
+                                                        />
+                                                        <input
+                                                            type="text"
+                                                            name="first_name"
+                                                            className="form-control border-dark font-monospace"
+                                                            placeholder="e.g., Juan"
+                                                            value={
+                                                                form.first_name
+                                                            }
+                                                            onChange={
+                                                                handleChange
+                                                            }
+                                                            disabled={loading}
+                                                            required
+                                                        />
+                                                    </div>
+                                                    <div className="col-md-4 col-lg">
+                                                        <FieldLabel
+                                                            icon="bi-person-bounding-box"
+                                                            text="MIDDLE NAME"
+                                                        />
+                                                        <input
+                                                            type="text"
+                                                            name="middle_name"
+                                                            className="form-control border-dark font-monospace"
+                                                            placeholder="e.g., Santos"
+                                                            value={
+                                                                form.middle_name
+                                                            }
+                                                            onChange={
+                                                                handleChange
+                                                            }
+                                                            disabled={loading}
+                                                        />
+                                                    </div>
+                                                    <div className="col-md-4 col-lg">
+                                                        <FieldLabel
+                                                            icon="bi-person-bounding-box"
+                                                            text="LAST NAME"
+                                                            required
+                                                        />
+                                                        <input
+                                                            type="text"
+                                                            name="last_name"
+                                                            className="form-control border-dark font-monospace"
+                                                            placeholder="e.g., Dela Cruz"
+                                                            value={
+                                                                form.last_name
+                                                            }
+                                                            onChange={
+                                                                handleChange
+                                                            }
+                                                            disabled={loading}
+                                                            required
+                                                        />
+                                                    </div>
+                                                    <div className="col-md-3 col-lg-2">
+                                                        <FieldLabel
+                                                            icon="bi-person-badge"
+                                                            text="SUFFIX"
+                                                        />
+                                                        <input
+                                                            type="text"
+                                                            name="suffix"
+                                                            className="form-control border-dark font-monospace"
+                                                            placeholder="e.g., Jr., II."
+                                                            value={form.suffix}
+                                                            onChange={
+                                                                handleChange
+                                                            }
+                                                            disabled={loading}
+                                                        />
+                                                    </div>
                                                 </div>
                                             </div>
-                                        </div>
 
-                                        <div className="col-md-3">
-                                            <Label
-                                                icon="bi-calendar-event-fill"
-                                                text="BIRTH DATE"
-                                                required
-                                            />
-                                            <input
-                                                type="date"
-                                                name="date_of_birth"
-                                                className="form-control border-dark"
-                                                value={form.date_of_birth}
-                                                onChange={handleChange}
-                                                required
-                                            />
-                                        </div>
-                                        <div className="col-md-2">
-                                            <Label
-                                                icon="bi-hourglass-split"
-                                                text="AGE"
-                                                required
-                                            />
-                                            <input
-                                                type="text"
-                                                className="form-control border-dark bg-light fw-bold text-center"
-                                                placeholder="0"
-                                                value={form.age}
-                                                readOnly
-                                            />
-                                        </div>
-                                        <div className="col-md-3">
-                                            <Label
-                                                icon="bi-gender-ambiguous"
-                                                text="GENDER"
-                                                required
-                                            />
-                                            <select
-                                                name="gender"
-                                                className="form-select border-dark"
-                                                value={form.gender}
-                                                onChange={handleChange}
-                                                required
-                                            >
-                                                <option value="Male">
-                                                    Male
-                                                </option>
-                                                <option value="Female">
-                                                    Female
-                                                </option>
-                                            </select>
-                                        </div>
-                                        <div className="col-md-4">
-                                            <Label
-                                                icon="bi-heart-fill"
-                                                text="CIVIL STATUS"
-                                                required
-                                            />
-                                            <select
-                                                name="civil_status"
-                                                className="form-select border-dark"
-                                                value={form.civil_status}
-                                                onChange={handleChange}
-                                                required
-                                            >
-                                                <option value="Single">
-                                                    Single
-                                                </option>
-                                                <option value="Married">
-                                                    Married
-                                                </option>
-                                                <option value="Seperated">
-                                                    Seperated
-                                                </option>
-                                                <option value="Widowed">
-                                                    Widowed
-                                                </option>
-                                            </select>
-                                        </div>
+                                            <div className="col-md-3">
+                                                <FieldLabel
+                                                    icon="bi-calendar-event-fill"
+                                                    text="BIRTH DATE"
+                                                    required
+                                                />
+                                                <input
+                                                    type="date"
+                                                    name="date_of_birth"
+                                                    className="form-control border-dark font-monospace fw-bold text-center"
+                                                    value={form.date_of_birth}
+                                                    onChange={handleChange}
+                                                    onWheel={(e) =>
+                                                        e.target.blur()
+                                                    }
+                                                    disabled={loading}
+                                                    required
+                                                />
+                                            </div>
+                                            <div className="col-md-2">
+                                                <FieldLabel
+                                                    icon="bi-hourglass-split"
+                                                    text="AGE"
+                                                    required
+                                                />
+                                                <input
+                                                    type="text"
+                                                    className="form-control border-dark bg-secondary bg-opacity-10 text-center fw-bold font-monospace"
+                                                    placeholder="0"
+                                                    value={form.age}
+                                                    readOnly
+                                                />
+                                            </div>
+                                            <div className="col-md-3">
+                                                <FieldLabel
+                                                    icon="bi-gender-ambiguous"
+                                                    text="GENDER"
+                                                    required
+                                                />
+                                                <select
+                                                    name="gender"
+                                                    className="form-control fw-bold border-dark font-monospace text-center"
+                                                    value={form.gender}
+                                                    onChange={handleChange}
+                                                    disabled={loading}
+                                                    required
+                                                >
+                                                    <option value="">
+                                                        -- Select Gender --
+                                                    </option>
+                                                    <option value="Male">
+                                                        Male
+                                                    </option>
+                                                    <option value="Female">
+                                                        Female
+                                                    </option>
+                                                </select>
+                                            </div>
+                                            <div className="col-md-4">
+                                                <FieldLabel
+                                                    icon="bi-heart-fill"
+                                                    text="CIVIL STATUS"
+                                                    required
+                                                />
+                                                <select
+                                                    name="civil_status"
+                                                    className="form-control fw-bold border-dark font-monospace text-center"
+                                                    value={form.civil_status}
+                                                    onChange={handleChange}
+                                                    disabled={loading}
+                                                    required
+                                                >
+                                                    <option value="">
+                                                        -- Select Civil Status
+                                                        --
+                                                    </option>
+                                                    <option value="Single">
+                                                        Single
+                                                    </option>
+                                                    <option value="Married">
+                                                        Married
+                                                    </option>
+                                                    <option value="Seperated">
+                                                        Separated
+                                                    </option>
+                                                    <option value="Widowed">
+                                                        Widowed
+                                                    </option>
+                                                </select>
+                                            </div>
 
-                                        <div className="col-md-4">
-                                            <Label
-                                                icon="bi-globe"
-                                                text="CITIZENSHIP"
-                                                required
-                                            />
-                                            <input
-                                                type="text"
-                                                name="citizenship"
-                                                className="form-control border-dark"
-                                                placeholder="e.g., Filipino"
-                                                value={form.citizenship}
-                                                onChange={handleChange}
-                                                required
-                                            />
-                                        </div>
-                                        <div className="col-md-4">
-                                            <Label
-                                                icon="bi-bookmark-heart-fill"
-                                                text="RELIGION"
-                                                required
-                                            />
-                                            <input
-                                                type="text"
-                                                name="religion"
-                                                className="form-control border-dark"
-                                                placeholder="e.g., Roman Catholic"
-                                                value={form.religion}
-                                                onChange={handleChange}
-                                                required
-                                            />
-                                        </div>
-                                        <div className="col-md-4">
-                                            <Label
-                                                icon="bi-hospital-fill"
-                                                text="PLACE OF BIRTH"
-                                                required
-                                            />
-                                            <input
-                                                type="text"
-                                                name="place_of_birth"
-                                                className="form-control border-dark"
-                                                placeholder="e.g., Quezon City"
-                                                value={form.place_of_birth}
-                                                onChange={handleChange}
-                                                required
-                                            />
-                                        </div>
+                                            <div className="col-md-4">
+                                                <FieldLabel
+                                                    icon="bi-globe"
+                                                    text="CITIZENSHIP"
+                                                    required
+                                                />
+                                                <input
+                                                    type="text"
+                                                    name="citizenship"
+                                                    className="form-control border-dark font-monospace"
+                                                    placeholder="e.g., Filipino"
+                                                    value={form.citizenship}
+                                                    onChange={handleChange}
+                                                    disabled={loading}
+                                                    required
+                                                />
+                                            </div>
+                                            <div className="col-md-4">
+                                                <FieldLabel
+                                                    icon="bi-bookmark-heart-fill"
+                                                    text="RELIGION"
+                                                    required
+                                                />
+                                                <input
+                                                    type="text"
+                                                    name="religion"
+                                                    className="form-control border-dark font-monospace"
+                                                    placeholder="e.g., Roman Catholic"
+                                                    value={form.religion}
+                                                    onChange={handleChange}
+                                                    disabled={loading}
+                                                    required
+                                                />
+                                            </div>
+                                            <div className="col-md-4">
+                                                <FieldLabel
+                                                    icon="bi-hospital-fill"
+                                                    text="PLACE OF BIRTH"
+                                                    required
+                                                />
+                                                <input
+                                                    type="text"
+                                                    name="place_of_birth"
+                                                    className="form-control border-dark font-monospace"
+                                                    placeholder="e.g., Quezon City"
+                                                    value={form.place_of_birth}
+                                                    onChange={handleChange}
+                                                    disabled={loading}
+                                                    required
+                                                />
+                                            </div>
 
-                                        <div className="col-md-12">
-                                            <Label
-                                                icon="bi-house-fill"
-                                                text="HOME ADDRESS"
-                                                required
-                                            />
-                                            <input
-                                                type="text"
-                                                name="home_address"
-                                                className="form-control border-dark"
-                                                placeholder="House No., Street, Brgy, City, Province"
-                                                value={form.home_address}
-                                                onChange={handleChange}
-                                                required
-                                            />
-                                        </div>
-                                        <div className="col-md-12">
-                                            <Label
-                                                icon="bi-map-fill"
-                                                text="PROVINCIAL ADDRESS"
-                                            />
-                                            <input
-                                                type="text"
-                                                name="provincial_address"
-                                                className="form-control border-dark"
-                                                placeholder="House No., Street, Brgy, Province"
-                                                value={form.provincial_address}
-                                                onChange={handleChange}
-                                            />
+                                            <div className="col-md-12">
+                                                <FieldLabel
+                                                    icon="bi-house-fill"
+                                                    text="HOME ADDRESS"
+                                                    required
+                                                />
+                                                <input
+                                                    type="text"
+                                                    name="home_address"
+                                                    className="form-control border-dark font-monospace"
+                                                    placeholder="House No., Street, Brgy, City, Province"
+                                                    value={form.home_address}
+                                                    onChange={handleChange}
+                                                    disabled={loading}
+                                                    required
+                                                />
+                                            </div>
+                                            <div className="col-md-12">
+                                                <FieldLabel
+                                                    icon="bi-map-fill"
+                                                    text="PROVINCIAL ADDRESS"
+                                                />
+                                                <input
+                                                    type="text"
+                                                    name="provincial_address"
+                                                    className="form-control border-dark font-monospace"
+                                                    placeholder="House No., Street, Brgy, Province"
+                                                    value={
+                                                        form.provincial_address
+                                                    }
+                                                    onChange={handleChange}
+                                                    disabled={loading}
+                                                />
+                                            </div>
                                         </div>
                                     </div>
                                 )}
 
-                                {/* STEP 2: CONTACT INFO */}
+                                {/* STEP 2: CONTACT */}
                                 {step === 2 && (
-                                    <div className="row g-3 fade-in">
-                                        <div className="col-12">
-                                            <h5 className="fw-black border-bottom border-dark pb-2 mb-2 font-monospace text-dark">
-                                                <i className="bi bi-telephone-fill me-2"></i>
-                                                2. CONTACT INFO
-                                            </h5>
+                                    <div className="card border-2 border-dark mb-4 fade-in">
+                                        <div className="card-header border-bottom border-dark bg-white fw-bold font-monospace">
+                                            <i className="bi bi-telephone-fill me-2"></i>
+                                            2. CONTACT INFORMATION
                                         </div>
-
-                                        <div className="col-md-6">
-                                            <Label
-                                                icon="bi-envelope-at-fill"
-                                                text="EMAIL ADDRESS"
-                                                required
-                                            />
-                                            <input
-                                                type="email"
-                                                name="email"
-                                                className="form-control border-dark"
-                                                placeholder="e.g., example@gmail.com"
-                                                value={form.email}
-                                                onChange={handleChange}
-                                                required
-                                            />
-                                        </div>
-                                        <div className="col-md-6">
-                                            <Label
-                                                icon="bi-telephone-fill"
-                                                text="CONTACT NO."
-                                                required
-                                            />
-                                            <input
-                                                type="text"
-                                                name="contact_number"
-                                                className="form-control border-dark"
-                                                placeholder="e.g., 09*********"
-                                                minLength="11"
-                                                maxLength="11"
-                                                value={form.contact_number}
-                                                onChange={handleChange}
-                                                required
-                                            />
+                                        <div className="card-body row g-3">
+                                            <div className="col-md-6">
+                                                <FieldLabel
+                                                    icon="bi-envelope-at-fill"
+                                                    text="EMAIL ADDRESS"
+                                                    required
+                                                />
+                                                <input
+                                                    type="email"
+                                                    name="email"
+                                                    className="form-control border-dark font-monospace"
+                                                    placeholder="e.g., example@gmail.com"
+                                                    value={form.email}
+                                                    onChange={handleChange}
+                                                    disabled={loading}
+                                                    required
+                                                />
+                                            </div>
+                                            <div className="col-md-6">
+                                                <FieldLabel
+                                                    icon="bi-telephone-fill"
+                                                    text="CONTACT NUMBER"
+                                                    required
+                                                />
+                                                <input
+                                                    type="text"
+                                                    name="contact_number"
+                                                    className="form-control border-dark font-monospace"
+                                                    placeholder="e.g., 09*********"
+                                                    minLength="11"
+                                                    maxLength="11"
+                                                    value={form.contact_number}
+                                                    onChange={handleChange}
+                                                    disabled={loading}
+                                                    required
+                                                />
+                                            </div>
                                         </div>
                                     </div>
                                 )}
 
                                 {/* STEP 3: EMPLOYMENT */}
                                 {step === 3 && (
-                                    <div className="row g-3 fade-in">
-                                        <div className="col-12">
-                                            <h5 className="fw-black border-bottom border-dark pb-2 mb-2 font-monospace text-dark">
-                                                <i className="bi bi-briefcase-fill me-2"></i>
-                                                3. EMPLOYMENT INFO
-                                            </h5>
+                                    <div className="card border-2 border-dark mb-4 fade-in">
+                                        <div className="card-header border-bottom border-dark bg-white fw-bold font-monospace">
+                                            <i className="bi bi-briefcase-fill me-2"></i>
+                                            3. EMPLOYMENT INFORMATION
                                         </div>
-                                        <div className="col-12">
-                                            <p className="small text-muted font-monospace fst-italic">
-                                                For working students only. Leave
-                                                blank if not applicable.
-                                            </p>
-                                        </div>
+                                        <div className="card-body row g-3">
+                                            <div className="col-12">
+                                                <p className="small text-muted font-monospace fst-italic mb-0">
+                                                    <i className="bi bi-info-circle-fill me-1"></i>
+                                                    For working students only.
+                                                    Leave blank if not
+                                                    applicable.
+                                                </p>
+                                            </div>
 
-                                        <div className="col-md-6">
-                                            <Label
-                                                icon="bi-building-fill"
-                                                text="EMPLOYER NAME"
-                                            />
-                                            <input
-                                                type="text"
-                                                name="employer_name"
-                                                className="form-control border-dark"
-                                                placeholder="Company Name"
-                                                value={form.employer_name}
-                                                onChange={handleChange}
-                                            />
-                                        </div>
-                                        <div className="col-md-6">
-                                            <Label
-                                                icon="bi-telephone-fill"
-                                                text="EMPLOYER CONTACT"
-                                            />
-                                            <input
-                                                type="text"
-                                                name="employer_contact"
-                                                className="form-control border-dark"
-                                                placeholder="Company Contact No."
-                                                minLength="11"
-                                                maxLength="11"
-                                                value={form.employer_contact}
-                                                onChange={handleChange}
-                                            />
+                                            <div className="col-md-6">
+                                                <FieldLabel
+                                                    icon="bi-building-fill"
+                                                    text="EMPLOYER NAME"
+                                                />
+                                                <input
+                                                    type="text"
+                                                    name="employer_name"
+                                                    className="form-control border-dark font-monospace"
+                                                    placeholder="Company Name"
+                                                    value={form.employer_name}
+                                                    onChange={handleChange}
+                                                    disabled={loading}
+                                                />
+                                            </div>
+                                            <div className="col-md-6">
+                                                <FieldLabel
+                                                    icon="bi-telephone-fill"
+                                                    text="EMPLOYER CONTACT"
+                                                />
+                                                <input
+                                                    type="text"
+                                                    name="employer_contact"
+                                                    className="form-control border-dark font-monospace"
+                                                    placeholder="Company Contact No."
+                                                    minLength="11"
+                                                    maxLength="11"
+                                                    value={
+                                                        form.employer_contact
+                                                    }
+                                                    onChange={handleChange}
+                                                    disabled={loading}
+                                                />
+                                            </div>
                                         </div>
                                     </div>
                                 )}
 
                                 {/* STEP 4: FAMILY */}
                                 {step === 4 && (
-                                    <div className="row g-3 fade-in">
-                                        <div className="col-12">
-                                            <h5 className="fw-black border-bottom border-dark pb-2 mb-2 font-monospace text-dark">
+                                    <div className="fade-in">
+                                        <div className="card border-2 border-dark mb-4">
+                                            <div className="card-header border-bottom border-dark bg-white fw-bold font-monospace">
                                                 <i className="bi bi-people-fill me-2"></i>
-                                                4. FAMILY BACKGROUND
-                                            </h5>
+                                                4. FATHER'S INFORMATION
+                                            </div>
+                                            <div className="card-body row g-3">
+                                                <div className="col-md-6">
+                                                    <FieldLabel
+                                                        icon="bi-person-badge"
+                                                        text="FULL NAME"
+                                                    />
+                                                    <input
+                                                        type="text"
+                                                        name="father_name"
+                                                        className="form-control border-dark font-monospace"
+                                                        placeholder="Father's Full Name"
+                                                        value={form.father_name}
+                                                        onChange={handleChange}
+                                                        disabled={loading}
+                                                    />
+                                                </div>
+                                                <div className="col-md-3">
+                                                    <FieldLabel
+                                                        icon="bi-briefcase-fill"
+                                                        text="OCCUPATION"
+                                                    />
+                                                    <input
+                                                        type="text"
+                                                        name="father_occupation"
+                                                        className="form-control border-dark font-monospace"
+                                                        placeholder="Job Title"
+                                                        value={
+                                                            form.father_occupation
+                                                        }
+                                                        onChange={handleChange}
+                                                        disabled={loading}
+                                                    />
+                                                </div>
+                                                <div className="col-md-3">
+                                                    <FieldLabel
+                                                        icon="bi-telephone-fill"
+                                                        text="CONTACT NO."
+                                                    />
+                                                    <input
+                                                        type="text"
+                                                        name="father_contact"
+                                                        className="form-control border-dark font-monospace"
+                                                        placeholder="e.g., 09*********"
+                                                        minLength="11"
+                                                        maxLength="11"
+                                                        value={
+                                                            form.father_contact
+                                                        }
+                                                        onChange={handleChange}
+                                                        disabled={loading}
+                                                    />
+                                                </div>
+                                            </div>
                                         </div>
 
-                                        <div className="col-12 mt-2">
-                                            <h6 className="fw-bold text-decoration-underline font-monospace text-primary">
-                                                FATHER'S INFO
-                                            </h6>
-                                        </div>
-                                        <div className="col-md-6">
-                                            <Label
-                                                icon="bi-person-badge"
-                                                text="FULL NAME"
-                                            />
-                                            <input
-                                                type="text"
-                                                name="father_name"
-                                                className="form-control border-dark"
-                                                placeholder="Father's Full Name"
-                                                value={form.father_name}
-                                                onChange={handleChange}
-                                            />
-                                        </div>
-                                        <div className="col-md-3">
-                                            <Label
-                                                icon="bi-briefcase-fill"
-                                                text="OCCUPATION"
-                                            />
-                                            <input
-                                                type="text"
-                                                name="father_occupation"
-                                                className="form-control border-dark"
-                                                placeholder="Job Title"
-                                                value={form.father_occupation}
-                                                onChange={handleChange}
-                                            />
-                                        </div>
-                                        <div className="col-md-3">
-                                            <Label
-                                                icon="bi-telephone-fill"
-                                                text="CONTACT NO."
-                                            />
-                                            <input
-                                                type="text"
-                                                name="father_contact"
-                                                className="form-control border-dark"
-                                                placeholder="e.g., 09*********"
-                                                minLength="11"
-                                                maxLength="11"
-                                                value={form.father_contact}
-                                                onChange={handleChange}
-                                            />
-                                        </div>
-
-                                        <div className="col-12 mt-3">
-                                            <h6 className="fw-bold text-decoration-underline font-monospace text-primary">
-                                                MOTHER'S INFO
-                                            </h6>
-                                        </div>
-                                        <div className="col-md-6">
-                                            <Label
-                                                icon="bi-person-badge"
-                                                text="FULL NAME"
-                                            />
-                                            <input
-                                                type="text"
-                                                name="mother_name"
-                                                className="form-control border-dark"
-                                                placeholder="Mother's Full Name"
-                                                value={form.mother_name}
-                                                onChange={handleChange}
-                                            />
-                                        </div>
-                                        <div className="col-md-3">
-                                            <Label
-                                                icon="bi-briefcase-fill"
-                                                text="OCCUPATION"
-                                            />
-                                            <input
-                                                type="text"
-                                                name="mother_occupation"
-                                                className="form-control border-dark"
-                                                placeholder="Job Title"
-                                                value={form.mother_occupation}
-                                                onChange={handleChange}
-                                            />
-                                        </div>
-                                        <div className="col-md-3">
-                                            <Label
-                                                icon="bi-telephone-fill"
-                                                text="CONTACT NO."
-                                            />
-                                            <input
-                                                type="text"
-                                                name="mother_contact"
-                                                className="form-control border-dark"
-                                                placeholder="e.g., 09*********"
-                                                minLength="11"
-                                                maxLength="11"
-                                                value={form.mother_contact}
-                                                onChange={handleChange}
-                                            />
+                                        <div className="card border-2 border-dark mb-4">
+                                            <div className="card-header border-bottom border-dark bg-white fw-bold font-monospace">
+                                                <i className="bi bi-people-fill me-2"></i>
+                                                MOTHER'S INFORMATION
+                                            </div>
+                                            <div className="card-body row g-3">
+                                                <div className="col-md-6">
+                                                    <FieldLabel
+                                                        icon="bi-person-badge"
+                                                        text="FULL NAME (MOTHER'S MAIDEN NAME)"
+                                                    />
+                                                    <input
+                                                        type="text"
+                                                        name="mother_name"
+                                                        className="form-control border-dark font-monospace"
+                                                        placeholder="Mother's Full Name"
+                                                        value={form.mother_name}
+                                                        onChange={handleChange}
+                                                        disabled={loading}
+                                                    />
+                                                </div>
+                                                <div className="col-md-3">
+                                                    <FieldLabel
+                                                        icon="bi-briefcase-fill"
+                                                        text="OCCUPATION"
+                                                    />
+                                                    <input
+                                                        type="text"
+                                                        name="mother_occupation"
+                                                        className="form-control border-dark font-monospace"
+                                                        placeholder="Job Title"
+                                                        value={
+                                                            form.mother_occupation
+                                                        }
+                                                        onChange={handleChange}
+                                                        disabled={loading}
+                                                    />
+                                                </div>
+                                                <div className="col-md-3">
+                                                    <FieldLabel
+                                                        icon="bi-telephone-fill"
+                                                        text="CONTACT NO."
+                                                    />
+                                                    <input
+                                                        type="text"
+                                                        name="mother_contact"
+                                                        className="form-control border-dark font-monospace"
+                                                        placeholder="e.g., 09*********"
+                                                        minLength="11"
+                                                        maxLength="11"
+                                                        value={
+                                                            form.mother_contact
+                                                        }
+                                                        onChange={handleChange}
+                                                        disabled={loading}
+                                                    />
+                                                </div>
+                                            </div>
                                         </div>
 
-                                        <div className="col-12 mt-3">
-                                            <h6 className="fw-bold text-decoration-underline font-monospace text-primary">
-                                                GUARDIAN'S INFO{" "}
+                                        <div className="card border-2 border-dark mb-4">
+                                            <div className="card-header border-bottom border-dark bg-white fw-bold font-monospace">
+                                                <i className="bi bi-person-check-fill me-2"></i>
+                                                GUARDIAN'S INFORMATION{" "}
                                                 <span className="text-danger">
                                                     *
                                                 </span>
-                                            </h6>
-                                        </div>
-                                        <div className="col-md-6">
-                                            <Label
-                                                icon="bi-person-check-fill"
-                                                text="FULL NAME"
-                                                required
-                                            />
-                                            <input
-                                                type="text"
-                                                name="guardian_name"
-                                                className="form-control border-dark"
-                                                placeholder="Guardian's Full Name"
-                                                value={form.guardian_name}
-                                                onChange={handleChange}
-                                                required
-                                            />
-                                        </div>
-                                        <div className="col-md-3">
-                                            <Label
-                                                icon="bi-briefcase-fill"
-                                                text="OCCUPATION"
-                                                required
-                                            />
-                                            <input
-                                                type="text"
-                                                name="guardian_occupation"
-                                                className="form-control border-dark"
-                                                placeholder="Job Title"
-                                                value={form.guardian_occupation}
-                                                onChange={handleChange}
-                                                required
-                                            />
-                                        </div>
-                                        <div className="col-md-3">
-                                            <Label
-                                                icon="bi-telephone-fill"
-                                                text="CONTACT NO."
-                                                required
-                                            />
-                                            <input
-                                                type="text"
-                                                name="guardian_contact"
-                                                className="form-control border-dark"
-                                                placeholder="e.g., 09*********"
-                                                minLength="11"
-                                                maxLength="11"
-                                                value={form.guardian_contact}
-                                                onChange={handleChange}
-                                                required
-                                            />
+                                            </div>
+                                            <div className="card-body row g-3">
+                                                <div className="col-md-6">
+                                                    <FieldLabel
+                                                        icon="bi-person-check-fill"
+                                                        text="FULL NAME"
+                                                        required
+                                                    />
+                                                    <input
+                                                        type="text"
+                                                        name="guardian_name"
+                                                        className="form-control border-dark font-monospace"
+                                                        placeholder="Guardian's Full Name"
+                                                        value={
+                                                            form.guardian_name
+                                                        }
+                                                        onChange={handleChange}
+                                                        disabled={loading}
+                                                        required
+                                                    />
+                                                </div>
+                                                <div className="col-md-3">
+                                                    <FieldLabel
+                                                        icon="bi-briefcase-fill"
+                                                        text="OCCUPATION"
+                                                        required
+                                                    />
+                                                    <input
+                                                        type="text"
+                                                        name="guardian_occupation"
+                                                        className="form-control border-dark font-monospace"
+                                                        placeholder="Job Title"
+                                                        value={
+                                                            form.guardian_occupation
+                                                        }
+                                                        onChange={handleChange}
+                                                        disabled={loading}
+                                                        required
+                                                    />
+                                                </div>
+                                                <div className="col-md-3">
+                                                    <FieldLabel
+                                                        icon="bi-telephone-fill"
+                                                        text="CONTACT NO."
+                                                        required
+                                                    />
+                                                    <input
+                                                        type="text"
+                                                        name="guardian_contact"
+                                                        className="form-control border-dark font-monospace"
+                                                        placeholder="e.g., 09*********"
+                                                        minLength="11"
+                                                        maxLength="11"
+                                                        value={
+                                                            form.guardian_contact
+                                                        }
+                                                        onChange={handleChange}
+                                                        disabled={loading}
+                                                        required
+                                                    />
+                                                </div>
+                                            </div>
                                         </div>
                                     </div>
                                 )}
 
                                 {/* STEP 5: ACADEMIC */}
                                 {step === 5 && (
-                                    <div className="row g-3 fade-in">
-                                        <div className="col-12">
-                                            <h4 className="fw-black border-bottom border-dark pb-2 mb-3 font-monospace text-dark">
-                                                <i className="bi bi-mortarboard-fill me-2"></i>
-                                                5. ACADEMIC INFO
-                                            </h4>
+                                    <div className="card border-2 border-dark mb-4 fade-in">
+                                        <div className="card-header border-bottom border-dark bg-white fw-bold font-monospace">
+                                            <i className="bi bi-mortarboard-fill me-2"></i>
+                                            5. ACADEMIC INFORMATION
                                         </div>
+                                        <div className="card-body row g-3">
+                                            <div className="col-md-9">
+                                                <FieldLabel
+                                                    icon="bi-building-fill"
+                                                    text="PREVIOUS SCHOOL"
+                                                    required
+                                                />
+                                                <input
+                                                    type="text"
+                                                    name="current_school_attended"
+                                                    className="form-control border-dark font-monospace"
+                                                    placeholder="Name of last school attended"
+                                                    value={
+                                                        form.current_school_attended
+                                                    }
+                                                    onChange={handleChange}
+                                                    disabled={loading}
+                                                    required
+                                                />
+                                            </div>
+                                            <div className="col-md-3">
+                                                <FieldLabel
+                                                    icon="bi-bar-chart-fill"
+                                                    text="GEN. AVERAGE"
+                                                />
+                                                <input
+                                                    type="number"
+                                                    name="general_average"
+                                                    className="form-control border-dark text-center fw-bold font-monospace"
+                                                    placeholder="00.00"
+                                                    min="75"
+                                                    max="100"
+                                                    step="0.01"
+                                                    value={form.general_average}
+                                                    onChange={handleChange}
+                                                    onWheel={(e) =>
+                                                        e.target.blur()
+                                                    }
+                                                    disabled={loading}
+                                                />
+                                            </div>
 
-                                        <div className="col-md-9">
-                                            <Label
-                                                icon="bi-building-fill"
-                                                text="PREVIOUS SCHOOL"
-                                                required
-                                            />
-                                            <input
-                                                type="text"
-                                                name="current_school_attended"
-                                                className="form-control border-dark"
-                                                placeholder="Name of last school attended"
-                                                value={
-                                                    form.current_school_attended
-                                                }
-                                                onChange={handleChange}
-                                                required
-                                            />
-                                        </div>
-                                        <div className="col-md-3">
-                                            <Label
-                                                icon="bi-bar-chart-fill"
-                                                text="GEN. AVERAGE"
-                                            />
-                                            <input
-                                                type="number"
-                                                name="general_average"
-                                                className="form-control border-dark text-center fw-bold"
-                                                placeholder="00.00"
-                                                min="75"
-                                                max="100"
-                                                step="0.01"
-                                                value={form.general_average}
-                                                onChange={handleChange}
-                                            />
-                                        </div>
-
-                                        <div className="col-md-4">
-                                            <Label
-                                                icon="bi-journal-text"
-                                                text="STRAND"
-                                                required
-                                            />
-                                            <select
-                                                name="strand_id"
-                                                className="form-select border-dark"
-                                                value={form.strand_id}
-                                                onChange={handleChange}
-                                                required
-                                            >
-                                                <option value="">
-                                                    -- Select Strand --
-                                                </option>
-                                                {strands.map((s) => (
-                                                    <option
-                                                        key={s.id}
-                                                        value={s.id}
-                                                    >
-                                                        {s.code} -{" "}
-                                                        {s.description}
+                                            <div className="col-md-4">
+                                                <FieldLabel
+                                                    icon="bi-calendar-date-fill"
+                                                    text="SCHOOL YEAR"
+                                                    required
+                                                />
+                                                <input
+                                                    type="text"
+                                                    className="form-control border-dark bg-secondary bg-opacity-10 font-monospace text-center fw-bold"
+                                                    value={
+                                                        settings?.school_year ||
+                                                        ""
+                                                    }
+                                                    readOnly
+                                                />
+                                            </div>
+                                            <div className="col-md-4">
+                                                <FieldLabel
+                                                    icon="bi-clock-fill"
+                                                    text="TERM"
+                                                    required
+                                                />
+                                                <input
+                                                    type="text"
+                                                    className="form-control border-dark bg-secondary bg-opacity-10 font-monospace text-center fw-bold"
+                                                    value="1st Term"
+                                                    readOnly
+                                                />
+                                            </div>
+                                            <div className="col-md-4">
+                                                <FieldLabel
+                                                    icon="bi-laptop-fill"
+                                                    text="LEARNING MODALITY"
+                                                    required
+                                                />
+                                                <select
+                                                    name="learning_modality"
+                                                    className="form-control fw-bold border-dark font-monospace text-center"
+                                                    value={
+                                                        form.learning_modality
+                                                    }
+                                                    onChange={handleChange}
+                                                    disabled={loading}
+                                                    required
+                                                >
+                                                    <option value="">
+                                                        -- Select Modality --
                                                     </option>
-                                                ))}
-                                            </select>
-                                        </div>
-                                        <div className="col-md-4">
-                                            <Label
-                                                icon="bi-laptop-fill"
-                                                text="LEARNING MODALITY"
-                                                required
-                                            />
-                                            <select
-                                                name="learning_modality"
-                                                className="form-select border-dark"
-                                                value={form.learning_modality}
-                                                onChange={handleChange}
-                                                required
-                                            >
-                                                <option value="Face-to-Face">
-                                                    Face-to-Face
-                                                </option>
-                                                <option value="Modular">
-                                                    Modular
-                                                </option>
-                                            </select>
-                                        </div>
-                                        <div className="col-md-4">
-                                            <Label
-                                                icon="bi-calendar-date-fill"
-                                                text="SCHOOL YEAR"
-                                                required
-                                            />
-                                            <input
-                                                type="text"
-                                                className="form-control border-dark fw-bold bg-light text-center"
-                                                value={
-                                                    settings?.school_year || ""
-                                                }
-                                                readOnly
-                                            />
-                                        </div>
+                                                    <option value="Face-to-Face">
+                                                        Face-to-Face
+                                                    </option>
+                                                    <option value="Modular">
+                                                        Modular
+                                                    </option>
+                                                </select>
+                                            </div>
 
-                                        <div className="col-md-4 mt-3">
-                                            <Label
-                                                icon="bi-upc-scan"
-                                                text="VERIFIED LRN"
-                                                required
-                                            />
-                                            <input
-                                                type="text"
-                                                className="form-control border-dark fw-bold bg-warning bg-opacity-10 text-center"
-                                                value={form.lrn}
-                                                readOnly
-                                            />
-                                        </div>
-                                        <div className="col-md-4 mt-3">
-                                            <Label
-                                                icon="bi-bar-chart-steps"
-                                                text="GRADE LEVEL"
-                                                required
-                                            />
-                                            <input
-                                                type="text"
-                                                className="form-control border-dark fw-bold bg-light text-center"
-                                                value="11"
-                                                readOnly
-                                            />
-                                        </div>
-                                        <div className="col-md-4 mt-3">
-                                            <Label
-                                                icon="bi-clock-fill"
-                                                text="TERM"
-                                                required
-                                            />
-                                            <input
-                                                type="text"
-                                                className="form-control border-dark fw-bold bg-light text-center"
-                                                value="1st"
-                                                readOnly
-                                            />
-                                        </div>
+                                            <div className="col-md-4">
+                                                <FieldLabel
+                                                    icon="bi-bar-chart-steps"
+                                                    text="GRADE LEVEL"
+                                                    required
+                                                />
+                                                <input
+                                                    type="text"
+                                                    className="form-control border-dark bg-secondary bg-opacity-10 font-monospace text-center fw-bold"
+                                                    value="Grade 11"
+                                                    readOnly
+                                                />
+                                            </div>
+                                            {(() => {
+                                                const selectedStrand =
+                                                    safeStrands.find(
+                                                        (s) =>
+                                                            String(s.id) ===
+                                                            String(
+                                                                form.strand_id,
+                                                            ),
+                                                    );
+                                                const strandTooltip =
+                                                    selectedStrand
+                                                        ? selectedStrand.description
+                                                            ? `${selectedStrand.code} - ${selectedStrand.description}`
+                                                            : selectedStrand.code
+                                                        : "";
 
-                                        <div className="col-md-12 mt-1">
-                                            <div className="form-text small text-muted font-monospace fst-italic text-center">
-                                                <i className="bi bi-info-circle-fill"></i>{" "}
-                                                This LRN was verified during the
-                                                New Student Check step. Grade
-                                                Level, Term, and School Year are
-                                                automatically assigned.
+                                                return (
+                                                    <div className="col-md-4">
+                                                        <FieldLabel
+                                                            icon="bi-journal-text"
+                                                            text="STRAND"
+                                                            required
+                                                        />
+                                                        <select
+                                                            name="strand_id"
+                                                            className="form-control fw-bold border-dark font-monospace"
+                                                            value={
+                                                                form.strand_id
+                                                            }
+                                                            onChange={
+                                                                handleChange
+                                                            }
+                                                            title={
+                                                                strandTooltip
+                                                            }
+                                                            disabled={loading}
+                                                            required
+                                                        >
+                                                            <option value="">
+                                                                -- Select Strand
+                                                                --
+                                                            </option>
+                                                            {safeStrands.map(
+                                                                (s) => (
+                                                                    <option
+                                                                        key={
+                                                                            s.id
+                                                                        }
+                                                                        value={
+                                                                            s.id
+                                                                        }
+                                                                    >
+                                                                        {s.description
+                                                                            ? `${s.code} - ${s.description}`
+                                                                            : s.code}
+                                                                    </option>
+                                                                ),
+                                                            )}
+                                                        </select>
+                                                    </div>
+                                                );
+                                            })()}
+                                            <div className="col-md-4">
+                                                <FieldLabel
+                                                    icon="bi-upc-scan"
+                                                    text="VERIFIED LRN"
+                                                    required
+                                                />
+                                                <input
+                                                    type="text"
+                                                    className="form-control border-dark bg-warning bg-opacity-10 fw-bold font-monospace text-center"
+                                                    value={form.lrn}
+                                                    readOnly
+                                                />
+                                            </div>
+
+                                            <div className="col-12">
+                                                <p className="small text-muted font-monospace fst-italic mb-0 text-center">
+                                                    <i className="bi bi-info-circle-fill me-1"></i>
+                                                    This LRN was verified during
+                                                    the New Student Check step.
+                                                    Grade Level, Term, and
+                                                    School Year are
+                                                    automatically assigned.
+                                                </p>
                                             </div>
                                         </div>
                                     </div>
                                 )}
 
-                                {/* STEP 6: REQUIREMENTS & REVIEW */}
+                                {/* STEP 6: REQUIREMENTS & VERIFICATION */}
                                 {step === 6 && (
-                                    <div className="row g-3 fade-in">
-                                        <div className="col-12">
-                                            <h5 className="fw-black border-bottom border-dark pb-2 mb-3 font-monospace text-dark">
-                                                <i className="bi bi-folder-check me-2"></i>
-                                                6. REQUIREMENTS & REVIEW
-                                            </h5>
-                                        </div>
-
-                                        <div className="col-12 text-center">
-                                            <h6 className="fw-bold font-monospace mb-3 border-bottom border-dark pb-2 text-primary">
+                                    <div className="fade-in">
+                                        <div className="card border-2 border-dark mb-4">
+                                            <div className="card-header border-bottom border-dark bg-white fw-bold font-monospace">
                                                 <i className="bi bi-cloud-arrow-up-fill me-2"></i>
-                                                UPLOAD SOFT COPIES (OPTIONAL)
-                                            </h6>
-                                            <div
-                                                className="row g-3 text-start mx-auto"
-                                                style={{ maxWidth: "800px" }}
-                                            >
+                                                6. UPLOADED SOFT COPIES
+                                                (OPTIONAL)
+                                            </div>
+                                            <div className="card-body row g-3">
                                                 {[
                                                     {
                                                         id: "file_psa",
                                                         label: "PSA Birth Certificate",
+                                                        icon: "bi-file-earmark-person-fill",
                                                     },
                                                     {
                                                         id: "file_form137",
                                                         label: "Form 137 / SF10",
+                                                        icon: "bi-file-earmark-text-fill",
                                                     },
                                                     {
                                                         id: "file_good_moral",
                                                         label: "Certificate of Good Moral",
+                                                        icon: "bi-patch-check-fill",
                                                     },
                                                     {
                                                         id: "file_diploma",
                                                         label: "Grade 10 Diploma",
+                                                        icon: "bi-award-fill",
                                                     },
                                                     {
                                                         id: "file_card",
                                                         label: "Report Card (F138)",
+                                                        icon: "bi-card-checklist",
                                                     },
                                                     {
                                                         id: "file_picture",
                                                         label: "2x2 Picture (2pcs)",
+                                                        icon: "bi-person-square",
                                                     },
                                                 ].map((req) => {
                                                     const newFile =
@@ -1170,14 +1321,22 @@ export default function EnrollmentModal({ initialData, settings, onClose }) {
                                                             className="col-md-6"
                                                             key={req.id}
                                                         >
-                                                            <div className="p-3 border border-dark bg-white d-inline-block w-100 shadow-sm h-100">
-                                                                <label className="fw-bold small font-monospace d-block mb-2 text-uppercase text-muted">
+                                                            <div className="p-3 border border-dark bg-light d-inline-block w-100 h-100">
+                                                                <label
+                                                                    htmlFor={
+                                                                        req.id
+                                                                    }
+                                                                    className="form-label fw-bold small font-monospace d-block mb-2 text-uppercase text-dark"
+                                                                >
+                                                                    <i
+                                                                        className={`bi ${req.icon} me-1`}
+                                                                    ></i>{" "}
                                                                     {req.label}
                                                                 </label>
 
                                                                 <input
                                                                     type="file"
-                                                                    id={`file_${req.id}`}
+                                                                    id={req.id}
                                                                     className="form-control form-control-sm border-dark rounded-0 font-monospace mb-2"
                                                                     accept=".pdf,.jpg,.jpeg,.png"
                                                                     onChange={(
@@ -1190,9 +1349,12 @@ export default function EnrollmentModal({ initialData, settings, onClose }) {
                                                                                 .files[0],
                                                                         )
                                                                     }
+                                                                    disabled={
+                                                                        loading
+                                                                    }
                                                                 />
 
-                                                                {newFile && (
+                                                                {newFile ? (
                                                                     <div className="d-flex justify-content-between align-items-center bg-white border border-2 border-dark p-3 font-monospace mt-2 shadow-sm text-start">
                                                                         <div className="d-flex align-items-center overflow-hidden">
                                                                             <i className="bi bi-file-earmark-check-fill text-success fs-2 me-3"></i>
@@ -1201,8 +1363,12 @@ export default function EnrollmentModal({ initialData, settings, onClose }) {
                                                                                     className="text-truncate fw-bold text-dark"
                                                                                     style={{
                                                                                         maxWidth:
-                                                                                            "150px",
+                                                                                            "180px",
+                                                                                        cursor: "help",
                                                                                     }}
+                                                                                    title={
+                                                                                        newFile.name
+                                                                                    }
                                                                                 >
                                                                                     {
                                                                                         newFile.name
@@ -1220,23 +1386,30 @@ export default function EnrollmentModal({ initialData, settings, onClose }) {
                                                                                 </div>
                                                                             </div>
                                                                         </div>
-                                                                        <button
-                                                                            type="button"
-                                                                            className="btn btn-sm border border-dark border-2 fw-bold btn-press-retro px-3 ms-2"
-                                                                            style={{
-                                                                                backgroundColor:
-                                                                                    "#F96E5B",
-                                                                            }}
-                                                                            onClick={() =>
-                                                                                handleClearNewFile(
-                                                                                    req.id,
-                                                                                )
-                                                                            }
-                                                                            title="Remove File"
-                                                                        >
-                                                                            <i className="bi bi-trash-fill text-white"></i>
-                                                                        </button>
+                                                                        {!loading && (
+                                                                            <button
+                                                                                type="button"
+                                                                                className="btn btn-sm border border-dark border-2 fw-bold btn-press-retro px-3 ms-2"
+                                                                                style={{
+                                                                                    backgroundColor:
+                                                                                        "#F96E5B",
+                                                                                }}
+                                                                                onClick={() =>
+                                                                                    handleClearNewFile(
+                                                                                        req.id,
+                                                                                    )
+                                                                                }
+                                                                                title="Remove New Upload"
+                                                                            >
+                                                                                <i className="bi bi-trash-fill text-dark"></i>
+                                                                            </button>
+                                                                        )}
                                                                     </div>
+                                                                ) : (
+                                                                    <span className="small text-muted font-monospace fst-italic mt-2 d-block">
+                                                                        No file
+                                                                        uploaded.
+                                                                    </span>
                                                                 )}
                                                             </div>
                                                         </div>
@@ -1245,61 +1418,68 @@ export default function EnrollmentModal({ initialData, settings, onClose }) {
                                             </div>
                                         </div>
 
-                                        <div className="col-12 text-center mt-5">
-                                            <h6 className="fw-bold font-monospace mb-3 border-bottom border-dark pb-2 text-danger">
+                                        <div className="card border-2 border-dark mb-4">
+                                            <div className="card-header border-bottom border-dark bg-white fw-bold font-monospace text-danger">
                                                 <i className="bi bi-shield-check me-2"></i>
                                                 DECLARATION & VERIFICATION
-                                            </h6>
-                                            <div
-                                                className="alert alert-warning border-dark text-start rounded-0 mb-4 p-3 shadow-sm mx-auto font-monospace text-dark"
-                                                style={{ maxWidth: "600px" }}
-                                            >
-                                                <div className="form-check d-flex align-items-center gap-2 m-0">
-                                                    <input
-                                                        className="form-check-input border-dark mt-0"
-                                                        type="checkbox"
-                                                        id="agree"
-                                                        checked={isAgreed}
-                                                        onChange={(e) =>
-                                                            setIsAgreed(
-                                                                e.target
-                                                                    .checked,
-                                                            )
-                                                        }
-                                                        style={{
-                                                            transform:
-                                                                "scale(1.3)",
-                                                            cursor: "pointer",
-                                                        }}
-                                                    />
-                                                    <label
-                                                        className="form-check-label fw-bold small"
-                                                        htmlFor="agree"
-                                                        style={{
-                                                            cursor: "pointer",
-                                                        }}
-                                                    >
-                                                        I certify that all
-                                                        information and
-                                                        documents provided are
-                                                        true and correct. I
-                                                        understand that false
-                                                        information is grounds
-                                                        for disqualification.
-                                                    </label>
-                                                </div>
                                             </div>
+                                            <div className="card-body text-center">
+                                                <div
+                                                    className="alert alert-warning border-2 border-dark text-start rounded-0 mb-4 p-3 shadow-sm mx-auto font-monospace text-dark"
+                                                    style={{
+                                                        maxWidth: "650px",
+                                                    }}
+                                                >
+                                                    <div className="form-check d-flex align-items-center gap-2 m-0">
+                                                        <input
+                                                            className="form-check-input border-dark mt-0"
+                                                            type="checkbox"
+                                                            id="agree"
+                                                            checked={isAgreed}
+                                                            onChange={(e) =>
+                                                                setIsAgreed(
+                                                                    e.target
+                                                                        .checked,
+                                                                )
+                                                            }
+                                                            style={{
+                                                                transform:
+                                                                    "scale(1.3)",
+                                                                cursor: "pointer",
+                                                            }}
+                                                            disabled={loading}
+                                                        />
+                                                        <label
+                                                            className="form-check-label fw-bold small ms-1"
+                                                            htmlFor="agree"
+                                                            style={{
+                                                                cursor: "pointer",
+                                                            }}
+                                                        >
+                                                            I certify that all
+                                                            information and
+                                                            documents provided
+                                                            are true and
+                                                            correct. I
+                                                            understand that
+                                                            false information is
+                                                            grounds for
+                                                            disqualification.
+                                                        </label>
+                                                    </div>
+                                                </div>
 
-                                            <div className="d-flex justify-content-center mb-4">
-                                                <ReCAPTCHA
-                                                    sitekey={
-                                                        import.meta.env
-                                                            .VITE_RECAPTCHA_SITE_KEY
-                                                    }
-                                                    onChange={(val) =>
-                                                        setCaptchaVal(val)
-                                                    }
-                                                />
+                                                <div className="d-flex justify-content-center mb-2">
+                                                    <ReCAPTCHA
+                                                        sitekey={
+                                                            import.meta.env
+                                                                .VITE_RECAPTCHA_SITE_KEY
+                                                        }
+                                                        onChange={(val) =>
+                                                            setCaptchaVal(val)
+                                                        }
+                                                    />
+                                                </div>
                                             </div>
                                         </div>
                                     </div>
@@ -1308,40 +1488,43 @@ export default function EnrollmentModal({ initialData, settings, onClose }) {
                                 <div className="border-top border-dark flex-shrink-0 d-flex justify-content-between gap-2 mt-4 pt-3">
                                     <button
                                         type="button"
-                                        className="btn btn-dark fw-bold px-4 btn-press-retro"
+                                        className="btn btn-dark fw-bold px-4 btn-press-retro font-monospace"
                                         onClick={handleSafeClose}
+                                        disabled={loading}
                                     >
                                         CANCEL
                                     </button>
-                                    <div>
+                                    <div className="d-flex gap-2">
                                         {step > 1 && (
                                             <button
                                                 type="button"
-                                                className="btn btn-outline-dark border-2 fw-bold px-4 me-2 btn-press-retro"
+                                                className="btn btn-outline-dark border-2 fw-bold px-4 btn-press-retro font-monospace"
                                                 onClick={prevStep}
+                                                disabled={loading}
                                             >
-                                                <i className="bi bi-arrow-left"></i>{" "}
-                                                BACK
+                                                &larr; BACK
                                             </button>
                                         )}
                                         {step < 6 && (
                                             <button
                                                 type="button"
-                                                className="btn btn-dark border-2 fw-bold px-4 btn-press-retro"
+                                                className="btn btn-dark border-2 fw-bold px-4 btn-press-retro font-monospace"
                                                 onClick={handleNextStep}
+                                                disabled={loading}
                                             >
-                                                NEXT{" "}
-                                                <i className="bi bi-arrow-right"></i>
+                                                NEXT &rarr;
                                             </button>
                                         )}
                                         {step === 6 && (
                                             <button
                                                 form="enrollmentWizard"
                                                 type="submit"
-                                                className="btn border-2 border-dark fw-bold px-4 btn-press-retro text-white"
+                                                className="btn border-2 border-dark fw-bold px-4 btn-press-retro font-monospace text-dark"
                                                 style={{
-                                                    backgroundColor: "#3F9AAE",
+                                                    backgroundColor:
+                                                        "var(--color-primary)",
                                                 }}
+                                                disabled={loading}
                                             >
                                                 SUBMIT
                                             </button>

@@ -85,7 +85,7 @@ export default function ConfirmationModal({
                                 {message}
                             </div>
                         </div>
-                        <div className="modal-footer border-top border-dark d-flex justify-content-center gap-2">
+                        <div className="modal-footer border-top border-dark d-flex justify-content-center">
                             <button
                                 type="button"
                                 className="btn btn-dark fw-bold px-4 btn-press-retro font-monospace"

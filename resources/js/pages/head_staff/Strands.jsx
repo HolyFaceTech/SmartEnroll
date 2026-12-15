@@ -396,17 +396,19 @@ export default function Strands() {
                 <div className="d-flex gap-2">
                     {selectedIds.length > 0 && (
                         <button
-                            className="btn btn-danger btn-press-retro border-2 border-dark fw-bold px-4 py-2 d-flex align-items-center gap-2 text-white"
+                            className="btn btn-danger btn-press-retro border-2 border-dark fw-bold px-4 py-2 d-flex align-items-center gap-2 text-dark font-monospace"
                             style={{ backgroundColor: "#F96E5B" }}
                             onClick={handleBulkDeleteClick}
+                            title="Delete Strand"
                         >
                             <i className="bi bi-trash-fill"></i> DELETE (
                             {selectedIds.length})
                         </button>
                     )}
                     <button
-                        className="btn btn-retro btn-press-retro px-4 py-2 d-flex align-items-center gap-2"
+                        className="btn btn-retro btn-press-retro px-4 py-2 d-flex align-items-center gap-2 border-2 border-dark text-dark font-monospace"
                         onClick={handleOpenCreate}
+                        title="Create Strand"
                     >
                         <i className="bi bi-plus-square-fill"></i> NEW STRAND
                     </button>
@@ -498,8 +500,9 @@ export default function Strands() {
                             in the database.
                         </p>
                         <button
-                            className="btn btn-retro border-2 border-dark fw-bold btn-press-retro px-4 py-2"
+                            className="btn btn-retro border-2 border-dark fw-bold btn-press-retro px-4 py-2 text-dark font-monospace"
                             onClick={handleOpenCreate}
+                            title="Create Strand"
                         >
                             <i className="bi bi-plus-lg me-2"></i> ADD NEW
                             STRAND
@@ -567,7 +570,7 @@ export default function Strands() {
 
                                     <div className="mb-3 mt-auto">
                                         <span
-                                            className="badge bg-warning text-dark border border-2 border-dark font-monospace py-2 px-3 d-flex justify-content-between align-items-center w-100 shadow-sm"
+                                            className="badge bg-warning text-dark border border-dark font-monospace py-2 px-3 d-flex justify-content-between align-items-center w-100 shadow-sm btn-action-retro"
                                             style={{ fontSize: "0.85rem" }}
                                         >
                                             <span>
@@ -595,16 +598,16 @@ export default function Strands() {
                                                     strand.code,
                                                 )
                                             }
+                                            title="Export CSV"
                                         >
                                             <i className="bi bi-filetype-csv me-1"></i>{" "}
                                             CSV
                                         </button>
                                         <button
-                                            className="btn flex-grow-1 font-monospace fw-bold btn-retro-effect"
+                                            className="btn flex-grow-1 font-monospace fw-bold btn-retro-effect text-dark"
                                             style={{
                                                 backgroundColor:
                                                     "var(--color-primary)",
-                                                color: "#fff",
                                             }}
                                             onClick={() =>
                                                 handleOpenListModal(
@@ -612,6 +615,7 @@ export default function Strands() {
                                                     strand.code,
                                                 )
                                             }
+                                            title="View List"
                                         >
                                             <i className="bi bi-list-check me-1"></i>{" "}
                                             LIST
@@ -628,19 +632,20 @@ export default function Strands() {
                                             onClick={() =>
                                                 handleOpenEdit(strand)
                                             }
+                                            title="Edit Strand"
                                         >
                                             <i className="bi bi-pencil-fill me-2"></i>{" "}
                                             EDIT
                                         </button>
                                         <button
-                                            className="btn font-monospace fw-bold px-3 btn-retro-effect"
+                                            className="btn font-monospace fw-bold px-3 btn-retro-effect text-dark"
                                             style={{
                                                 backgroundColor: "#F96E5B",
-                                                color: "#fff",
                                             }}
                                             onClick={() =>
                                                 handleDeleteClick(strand)
                                             }
+                                            title="Delete Strand"
                                         >
                                             <i className="bi bi-trash-fill"></i>
                                         </button>

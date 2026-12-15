@@ -73,10 +73,12 @@ function KpiCard({
 
                     {linkTo && linkLabel && (
                         <Link
+                            type="button"
                             to={linkTo}
-                            className="small fw-bold font-monospace text-decoration-none text-retro-primary"
+                            className="btn btn-link p-0 text-decoration-none fw-bold small font-monospace"
+                            style={{ color: "#3F9AAE" }}
                         >
-                            {linkLabel} <i className="bi bi-arrow-right"></i>
+                            {linkLabel} &rarr;
                         </Link>
                     )}
                 </div>

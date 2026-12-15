@@ -939,7 +939,7 @@ export default function HelpCenterShell({
                                 </p>
                                 <button
                                     type="button"
-                                    className="btn btn-retro border-2 border-dark fw-bold btn-press-retro px-4 py-2"
+                                    className="btn btn-retro border-2 border-dark fw-bold btn-press-retro px-4 py-2 text-dark"
                                     onClick={handleResetSearch}
                                 >
                                     <i className="bi bi-arrow-clockwise me-2"></i>

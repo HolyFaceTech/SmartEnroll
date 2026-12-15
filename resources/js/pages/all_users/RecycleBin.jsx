@@ -438,7 +438,7 @@ export default function RecycleBin({ apiPrefix = "/api" }) {
                         <>
                             {canForceDelete && (
                                 <button
-                                    className="btn btn-danger btn-press-retro border-2 border-dark fw-bold px-4 py-2 d-flex align-items-center justify-content-center gap-2 text-white font-monospace"
+                                    className="btn btn-danger btn-press-retro border-2 border-dark fw-bold px-4 py-2 d-flex align-items-center justify-content-center gap-2 text-dark font-monospace"
                                     style={{ backgroundColor: "#F96E5B" }}
                                     onClick={() => handleActionClick("delete")}
                                     disabled={actionLoading}
@@ -449,7 +449,7 @@ export default function RecycleBin({ apiPrefix = "/api" }) {
                                 </button>
                             )}
                             <button
-                                className="btn btn-success btn-press-retro border-2 border-dark fw-bold px-4 py-2 d-flex align-items-center justify-content-center gap-2 text-white font-monospace"
+                                className="btn btn-success btn-press-retro border-2 border-dark fw-bold px-4 py-2 d-flex align-items-center justify-content-center gap-2 text-dark font-monospace"
                                 onClick={() => handleActionClick("restore")}
                                 disabled={actionLoading}
                                 title="Restore Item"
@@ -899,7 +899,7 @@ export default function RecycleBin({ apiPrefix = "/api" }) {
                                                             }
                                                             title="Restore Item"
                                                         >
-                                                            <i className="bi bi-arrow-counterclockwise text-white"></i>
+                                                            <i className="bi bi-arrow-counterclockwise text-dark"></i>
                                                         </button>
 
                                                         {canForceDelete && (
@@ -921,7 +921,7 @@ export default function RecycleBin({ apiPrefix = "/api" }) {
                                                                 }
                                                                 title="Permanently Delete Item"
                                                             >
-                                                                <i className="bi bi-trash-fill text-white"></i>
+                                                                <i className="bi bi-trash-fill text-dark"></i>
                                                             </button>
                                                         )}
                                                     </div>

@@ -150,11 +150,12 @@ export default function Sections() {
 
     const handleBulkDeleteClick = () => {
         if (selectedIds.length === 0) return;
+        const text = selectedIds.length > 1 ? "SECTIONS" : "SECTION";
         setConfirmConfig({
             show: true,
             type: "bulk_delete",
             payload: selectedIds,
-            title: `DELETE ${selectedIds.length} SECTIONS?`,
+            title: `DELETE ${selectedIds.length} ${text}?`,
             message:
                 "This bulk action cannot be undone. Are you sure you want to proceed?",
             confirmText: "YES, DELETE THEM",
@@ -386,17 +387,19 @@ export default function Sections() {
                 <div className="d-flex gap-2">
                     {selectedIds.length > 0 && (
                         <button
-                            className="btn btn-danger btn-press-retro border-2 border-dark fw-bold px-4 py-2 d-flex align-items-center gap-2 text-white"
+                            className="btn btn-danger btn-press-retro border-2 border-dark fw-bold px-4 py-2 d-flex align-items-center gap-2 text-dark font-monospace"
                             style={{ backgroundColor: "#F96E5B" }}
                             onClick={handleBulkDeleteClick}
+                            title="Delete Section"
                         >
                             <i className="bi bi-trash-fill"></i> DELETE (
                             {selectedIds.length})
                         </button>
                     )}
                     <button
-                        className="btn btn-retro btn-press-retro px-4 py-2 d-flex align-items-center gap-2"
+                        className="btn btn-retro btn-press-retro px-4 py-2 d-flex align-items-center gap-2 border-2 border-dark text-dark font-monospace"
                         onClick={handleOpenCreate}
+                        title="Create Section"
                     >
                         <i className="bi bi-plus-square-fill"></i> NEW SECTION
                     </button>
@@ -487,8 +490,9 @@ export default function Sections() {
                             in the database.
                         </p>
                         <button
-                            className="btn btn-retro border-2 border-dark fw-bold btn-press-retro px-4 py-2"
+                            className="btn btn-retro border-2 border-dark fw-bold btn-press-retro px-4 py-2 text-dark font-monospace"
                             onClick={handleOpenCreate}
+                            title="Create Section"
                         >
                             <i className="bi bi-plus-lg me-2"></i> ADD NEW
                             SECTION
@@ -604,6 +608,7 @@ export default function Sections() {
                                                         section.name,
                                                     )
                                                 }
+                                                title="Export CSV"
                                             >
                                                 <i className="bi bi-filetype-csv me-1"></i>{" "}
                                                 CSV
@@ -613,7 +618,7 @@ export default function Sections() {
                                                 style={{
                                                     backgroundColor:
                                                         "var(--color-primary)",
-                                                    color: "#fff",
+                                                    color: "#000",
                                                 }}
                                                 onClick={() =>
                                                     handleOpenListModal(
@@ -621,6 +626,7 @@ export default function Sections() {
                                                         section.name,
                                                     )
                                                 }
+                                                title="View List"
                                             >
                                                 <i className="bi bi-list-check me-1"></i>{" "}
                                                 LIST
@@ -636,6 +642,7 @@ export default function Sections() {
                                                 onClick={() =>
                                                     handleOpenEdit(section)
                                                 }
+                                                title="Edit Section"
                                             >
                                                 <i className="bi bi-pencil-fill me-2"></i>{" "}
                                                 EDIT
@@ -644,11 +651,12 @@ export default function Sections() {
                                                 className="btn font-monospace fw-bold px-3 btn-retro-effect"
                                                 style={{
                                                     backgroundColor: "#F96E5B",
-                                                    color: "#fff",
+                                                    color: "#000",
                                                 }}
                                                 onClick={() =>
                                                     handleDeleteClick(section)
                                                 }
+                                                title="Delete Section"
                                             >
                                                 <i className="bi bi-trash-fill"></i>
                                             </button>

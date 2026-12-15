@@ -356,10 +356,11 @@ export default function Requests() {
                 </div>
                 <div className="d-flex gap-2">
                     <button
-                        className="btn btn-danger btn-press-retro border-2 border-dark fw-bold px-4 py-2 d-flex align-items-center gap-2 text-white"
+                        className="btn btn-danger btn-press-retro border-2 border-dark fw-bold px-4 py-2 d-flex align-items-center gap-2 text-dark font-monospace"
                         style={{ backgroundColor: "#F96E5B" }}
                         onClick={() => handleActionClick("delete_bulk")}
                         disabled={selectedIds.length === 0}
+                        title="Delete Request"
                     >
                         <i className="bi bi-trash-fill"></i> DELETE (
                         {selectedIds.length})
@@ -533,7 +534,7 @@ export default function Requests() {
                                                             }
                                                         />
                                                         <div>
-                                                            <div className="fw-bold text-dark text-uppercase">
+                                                            <div className="fw-bold text-dark font-monospace">
                                                                 {fullName}
                                                             </div>
                                                             <div className="small text-muted font-monospace fw-bold">
@@ -543,26 +544,32 @@ export default function Requests() {
                                                     </div>
                                                 </td>
                                                 <td
-                                                    className="py-3 font-monospace fw-bold text-dark"
+                                                    className="py-3 font-monospace fw-bold text-primary align-middle"
                                                     style={{
                                                         maxWidth: "200px",
                                                     }}
                                                 >
                                                     <div
                                                         className="text-truncate"
+                                                        style={{
+                                                            cursor: "help",
+                                                        }}
                                                         title={req.type}
                                                     >
                                                         {req.type}
                                                     </div>
                                                 </td>
                                                 <td
-                                                    className="py-3 font-monospace text-muted fst-italic"
+                                                    className="py-3 font-monospace text-muted fst-italic align-middle"
                                                     style={{
                                                         maxWidth: "250px",
                                                     }}
                                                 >
                                                     <div
                                                         className="text-truncate"
+                                                        style={{
+                                                            cursor: "help",
+                                                        }}
                                                         title={req.purpose}
                                                     >
                                                         <small>
@@ -572,12 +579,12 @@ export default function Requests() {
                                                 </td>
                                                 <td className="py-3 text-center">
                                                     <span
-                                                        className={`badge rounded-0 border border-dark px-3 py-2 btn-action-retro ${getStatusColor(req.status)}`}
+                                                        className={`badge rounded-0 border border-dark px-3 py-2 btn-action-retro font-monospace ${getStatusColor(req.status)}`}
                                                     >
                                                         {req.status.toUpperCase()}
                                                     </span>
                                                 </td>
-                                                <td className="py-3 font-monospace small text-muted fw-bold text-center">
+                                                <td className="py-3 font-monospace small text-secondary fw-bold text-center">
                                                     {new Date(
                                                         req.created_at,
                                                     ).toLocaleDateString(
@@ -625,9 +632,9 @@ export default function Requests() {
                                                                     req,
                                                                 )
                                                             }
-                                                            title="Delete"
+                                                            title="Delete Request"
                                                         >
-                                                            <i className="bi bi-trash-fill text-white"></i>
+                                                            <i className="bi bi-trash-fill text-dark"></i>
                                                         </button>
                                                         <button
                                                             className="btn btn-sm rounded-circle border-2 border-dark fw-bold btn-action-retro custom-dropdown-trigger d-flex align-items-center justify-content-center"
@@ -645,7 +652,7 @@ export default function Requests() {
                                                                     e,
                                                                 )
                                                             }
-                                                            title="Actions"
+                                                            title="Other Actions"
                                                         >
                                                             <i className="bi bi-three-dots text-white"></i>
                                                         </button>

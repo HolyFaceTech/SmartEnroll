@@ -129,10 +129,12 @@ export default function RecentActivityFeed({ activities = [], role = "" }) {
                 style={{ borderTop: "2px solid black" }}
             >
                 <Link
+                    type="button"
                     to={`/${role}/activity-logs`}
-                    className="small fw-bold font-monospace text-decoration-none text-retro-primary"
+                    className="btn btn-link p-0 text-decoration-none fw-bold small font-monospace"
+                    style={{ color: "#3F9AAE" }}
                 >
-                    VIEW ALL ACTIVITY LOGS <i className="bi bi-arrow-right"></i>
+                    VIEW ALL ACTIVITY LOGS &rarr;
                 </Link>
             </div>
         </div>

@@ -41,7 +41,7 @@ export default function EnrollmentSuccessModal({
                         <span className="small fw-bold font-monospace text-dark">
                             {doc.label}
                         </span>
-                        <span className="badge bg-danger border border-dark rounded-0 px-2 py-1 shadow-sm font-monospace text-white">
+                        <span className="badge bg-danger border border-dark rounded-0 px-2 py-1 shadow-sm font-monospace text-white btn-action-retro">
                             <i className="bi bi-clock-history me-1"></i> TO
                             FOLLOW
                         </span>
@@ -121,10 +121,10 @@ export default function EnrollmentSuccessModal({
                                     to officially complete your enrollment.
                                 </div>
                             </div>
-                            <div className="d-flex justify-content-center pt-3 mt-4 border-top border-dark">
+                            <div className="d-flex justify-content-end gap-2 pt-3 border-top border-dark">
                                 <button
                                     type="button"
-                                    className="btn border-2 border-dark fw-bold px-4 py-2 w-100 btn-press-retro text-dark"
+                                    className="btn btn-dark fw-bold px-4 btn-press-retro text-dark font-monospace"
                                     style={{ backgroundColor: "#55efc4" }}
                                     onClick={onClose}
                                 >

@@ -176,7 +176,7 @@ export default function Home() {
 
                             <div className="d-flex flex-row flex-wrap justify-content-center justify-content-lg-start gap-3">
                                 <button
-                                    className={`btn px-3 px-xl-4 py-2 py-xl-3 fs-6 text-nowrap fw-black border-2 border-dark d-inline-flex align-items-center justify-content-center gap-0 gap-sm-2 ${isOpen ? "btn-retro-effect text-white" : "btn-secondary opacity-75"}`}
+                                    className={`btn px-3 px-sm-4 py-2 py-sm-3 fs-6 text-nowrap fw-bold font-monospace border-2 border-dark d-inline-flex align-items-center justify-content-center gap-0 gap-sm-2 ${isOpen ? "btn-retro-effect text-dark" : "btn-secondary opacity-75"}`}
                                     style={{
                                         boxShadow: isOpen
                                             ? "4px 4px 0px #000"
@@ -216,7 +216,7 @@ export default function Home() {
                                 </button>
 
                                 <button
-                                    className="btn btn-warning px-3 px-xl-4 py-2 py-xl-3 fs-6 text-nowrap fw-black border-2 border-dark d-inline-flex align-items-center justify-content-center gap-0 gap-sm-2 btn-retro-effect text-dark"
+                                    className="btn btn-warning px-3 px-sm-4 py-2 py-sm-3 fs-6 text-nowrap fw-bold font-monospace border-2 border-dark d-inline-flex align-items-center justify-content-center gap-0 gap-sm-2 btn-retro-effect text-dark"
                                     style={{
                                         boxShadow: "4px 4px 0px #000",
                                     }}

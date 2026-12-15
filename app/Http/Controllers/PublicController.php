@@ -12,6 +12,7 @@ use Carbon\Carbon;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
@@ -287,6 +288,34 @@ class PublicController extends Controller
         return $now >= $settings->start_date->format('Y-m-d') && $now <= $settings->end_date->format('Y-m-d');
     }
 
+    /** Verify Google reCAPTCHA v2 Token */
+    private function verifyRecaptcha(Request $request): bool
+    {
+        $secret = config('services.recaptcha.secret');
+
+        if (empty($secret)) {
+            Log::error('PublicController reCAPTCHA Error: Missing reCAPTCHA secret key in config/services.php.');
+
+            return false;
+        }
+
+        try {
+            $response = Http::asForm()
+                ->timeout(10)
+                ->post('https://www.google.com/recaptcha/api/siteverify', [
+                    'secret' => $secret,
+                    'response' => $request->input('recaptcha_token'),
+                    'remoteip' => $request->ip(),
+                ]);
+
+            return $response->successful() && (bool) $response->json('success', false);
+        } catch (Exception $e) {
+            Log::error('PublicController reCAPTCHA Verification Error: '.$e->getMessage());
+
+            return false;
+        }
+    }
+
     /** Verify LRN for Request */
     public function verifyForRequest(Request $request)
     {
@@ -309,9 +338,22 @@ class PublicController extends Controller
                 ], 404);
             }
 
+            $fullName = collect([
+                $student->first_name,
+                $student->middle_name,
+                $student->last_name,
+                $student->suffix,
+            ])
+                ->map(fn ($part) => trim((string) $part))
+                ->filter()
+                ->implode(' ');
+
             return response()->json([
                 'first_name' => $student->first_name,
+                'middle_name' => $student->middle_name,
                 'last_name' => $student->last_name,
+                'suffix' => $student->suffix,
+                'full_name' => $fullName,
                 'student_number' => $student->student_number ?? 'N/A',
                 'strand_code' => $student->strand->code ?? 'N/A',
             ], 200);
@@ -335,7 +377,16 @@ class PublicController extends Controller
                 'lrn' => 'required|digits:12',
                 'type' => 'required|string|max:1000',
                 'purpose' => 'nullable|string|max:1000',
+                'recaptcha_token' => 'required|string',
+            ], [
+                'recaptcha_token.required' => 'Please complete the CAPTCHA verification.',
             ]);
+
+            if (! $this->verifyRecaptcha($request)) {
+                return response()->json([
+                    'message' => 'CAPTCHA verification failed. Please try again.',
+                ], 422);
+            }
 
             $student = Student::where('lrn', $request->lrn)->first();
 

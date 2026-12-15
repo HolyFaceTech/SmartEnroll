@@ -149,8 +149,8 @@ export default function BackupViewModal({ show, selectedBackup, onClose }) {
                                         className="d-flex justify-content-between align-items-center py-2 border-bottom border-dark border-1 gap-3"
                                         style={{ borderBottomStyle: "dashed" }}
                                     >
-                                        <span className="fw-bold text-muted text-uppercase">
-                                            <i className="bi bi-hdd-fill me-2"></i>
+                                        <span className="fw-bold text-dark text-uppercase">
+                                            <i className="bi bi-hdd me-2"></i>
                                             Archive Size:
                                         </span>
                                         <span className="fw-bold text-primary text-end">
@@ -165,8 +165,8 @@ export default function BackupViewModal({ show, selectedBackup, onClose }) {
                                         className="d-flex justify-content-between align-items-center py-2 border-bottom border-dark border-1 gap-3"
                                         style={{ borderBottomStyle: "dashed" }}
                                     >
-                                        <span className="fw-bold text-muted text-uppercase">
-                                            <i className="bi bi-person-fill me-2"></i>
+                                        <span className="fw-bold text-dark text-uppercase">
+                                            <i className="bi bi-person me-2"></i>
                                             Created By:
                                         </span>
                                         <span className="fw-bold text-dark text-end">
@@ -178,8 +178,8 @@ export default function BackupViewModal({ show, selectedBackup, onClose }) {
                                         className="d-flex justify-content-between align-items-center py-2 border-bottom border-dark border-1 gap-3"
                                         style={{ borderBottomStyle: "dashed" }}
                                     >
-                                        <span className="fw-bold text-muted text-uppercase">
-                                            <i className="bi bi-calendar-plus-fill me-2"></i>
+                                        <span className="fw-bold text-dark text-uppercase">
+                                            <i className="bi bi-calendar-plus me-2"></i>
                                             Created At:
                                         </span>
                                         <span className="fw-bold text-success text-end">
@@ -201,8 +201,8 @@ export default function BackupViewModal({ show, selectedBackup, onClose }) {
                                         className="py-2 border-bottom border-dark border-1"
                                         style={{ borderBottomStyle: "dashed" }}
                                     >
-                                        <span className="fw-bold text-muted text-uppercase d-block mb-1">
-                                            <i className="bi bi-tag-fill me-2"></i>
+                                        <span className="fw-bold text-dark text-uppercase d-block mb-1">
+                                            <i className="bi bi-tag me-2"></i>
                                             Label / Notes:
                                         </span>
                                         <span className="fw-bold text-dark">
@@ -216,7 +216,7 @@ export default function BackupViewModal({ show, selectedBackup, onClose }) {
 
                                     <div className="pt-2">
                                         <div className="d-flex justify-content-between align-items-center mb-2">
-                                            <span className="fw-bold text-muted text-uppercase">
+                                            <span className="fw-bold text-dark text-uppercase">
                                                 <i className="bi bi-shield-check me-2"></i>
                                                 SHA-256 Checksum:
                                             </span>
@@ -257,7 +257,7 @@ export default function BackupViewModal({ show, selectedBackup, onClose }) {
                                                 </div>
                                                 <div className="card-body p-3 bg-white font-monospace small">
                                                     <div className="d-flex justify-content-between py-1">
-                                                        <span className="text-muted">
+                                                        <span className="text-dark">
                                                             <i className="bi bi-server me-2"></i>
                                                             Database:
                                                         </span>
@@ -267,7 +267,7 @@ export default function BackupViewModal({ show, selectedBackup, onClose }) {
                                                         </strong>
                                                     </div>
                                                     <div className="d-flex justify-content-between py-1">
-                                                        <span className="text-muted">
+                                                        <span className="text-dark">
                                                             <i className="bi bi-table me-2"></i>
                                                             Tables:
                                                         </span>
@@ -277,7 +277,7 @@ export default function BackupViewModal({ show, selectedBackup, onClose }) {
                                                         </strong>
                                                     </div>
                                                     <div className="d-flex justify-content-between py-1">
-                                                        <span className="text-muted">
+                                                        <span className="text-dark">
                                                             <i className="bi bi-list-ol me-2"></i>
                                                             Exported Rows:
                                                         </span>
@@ -306,8 +306,8 @@ export default function BackupViewModal({ show, selectedBackup, onClose }) {
                                                 </div>
                                                 <div className="card-body p-3 bg-white font-monospace small">
                                                     <div className="d-flex justify-content-between py-1">
-                                                        <span className="text-muted">
-                                                            <i className="bi bi-file-earmark-fill me-2"></i>
+                                                        <span className="text-dark">
+                                                            <i className="bi bi-file-earmark me-2"></i>
                                                             Archived Files:
                                                         </span>
                                                         <strong className="text-dark">
@@ -318,8 +318,8 @@ export default function BackupViewModal({ show, selectedBackup, onClose }) {
                                                         </strong>
                                                     </div>
                                                     <div className="d-flex justify-content-between py-1">
-                                                        <span className="text-muted">
-                                                            <i className="bi bi-hdd-stack-fill me-2"></i>
+                                                        <span className="text-dark">
+                                                            <i className="bi bi-hdd-stack me-2"></i>
                                                             Source Size:
                                                         </span>
                                                         <strong className="text-dark">

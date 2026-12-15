@@ -212,7 +212,7 @@ export default function SectionListModal({
                                             </span>
                                         </span>
                                         <span
-                                            className="badge border border-dark text-dark"
+                                            className="badge border border-dark text-dark btn-action-retro"
                                             style={{
                                                 backgroundColor: "#fff",
                                                 fontSize: "0.9rem",
@@ -232,14 +232,14 @@ export default function SectionListModal({
                             <div className="d-flex justify-content-end gap-2 mt-4 pt-3 border-top border-dark">
                                 <button
                                     type="button"
-                                    className="btn btn-dark fw-bold px-4 btn-press-retro"
+                                    className="btn btn-dark fw-bold px-4 btn-press-retro font-monospace"
                                     onClick={onClose}
                                 >
                                     CANCEL
                                 </button>
                                 <button
                                     type="button"
-                                    className="btn border-2 border-dark fw-bold px-4 btn-press-retro d-flex align-items-center"
+                                    className="btn border-2 border-dark fw-bold px-4 btn-press-retro d-flex align-items-center font-monospace"
                                     style={{ backgroundColor: "#ff7675" }}
                                     onClick={onExportPdf}
                                     disabled={students.length === 0}

@@ -514,7 +514,7 @@ export default function Status() {
                     <div className="d-flex flex-wrap gap-2">
                         {selectedIds.length > 0 && (
                             <button
-                                className="btn btn-danger btn-press-retro border-2 border-dark fw-bold px-4 py-2 d-flex align-items-center justify-content-center gap-2 text-white font-monospace"
+                                className="btn btn-danger btn-press-retro border-2 border-dark fw-bold px-4 py-2 d-flex align-items-center justify-content-center gap-2 text-dark font-monospace"
                                 style={{ backgroundColor: "#F96E5B" }}
                                 onClick={() => handleActionClick("delete_bulk")}
                                 disabled={actionLoading}
@@ -576,7 +576,7 @@ export default function Status() {
                         )}
 
                         <button
-                            className="btn btn-retro btn-press-retro border-2 border-dark fw-bold px-4 py-2 d-flex align-items-center justify-content-center gap-2 font-monospace"
+                            className="btn btn-retro btn-press-retro border-2 border-dark fw-bold px-4 py-2 d-flex align-items-center justify-content-center gap-2 font-monospace text-dark"
                             onClick={handleOpenCreate}
                             disabled={actionLoading}
                             title="Add Status"
@@ -718,7 +718,7 @@ export default function Status() {
                                                         database.
                                                     </p>
                                                     <button
-                                                        className="btn btn-retro border-2 border-dark fw-bold btn-press-retro px-4 py-2 font-monospace"
+                                                        className="btn btn-retro border-2 border-dark fw-bold btn-press-retro px-4 py-2 font-monospace text-dark"
                                                         onClick={
                                                             handleOpenCreate
                                                         }
@@ -874,7 +874,7 @@ export default function Status() {
                                                             }
                                                             title="Delete Status"
                                                         >
-                                                            <i className="bi bi-trash-fill text-white"></i>
+                                                            <i className="bi bi-trash-fill text-dark"></i>
                                                         </button>
                                                         <button
                                                             className="btn btn-sm rounded-circle border-2 border-dark fw-bold btn-action-retro custom-dropdown-trigger d-flex align-items-center justify-content-center"

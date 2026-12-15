@@ -175,22 +175,35 @@ export default function StrandModal({
                                     </div>
                                     <div className="card-body row g-3">
                                         <div className="col-12">
-                                            <label className="form-label small fw-bold font-monospace">
-                                                <i className="bi bi-hash me-1"></i>{" "}
-                                                STRAND CODE{" "}
-                                                <span className="text-danger ms-1">
-                                                    *
-                                                </span>
-                                            </label>
+                                            <div className="d-flex justify-content-between align-items-center mb-1">
+                                                <label
+                                                    htmlFor="strand-code"
+                                                    className="form-label small fw-bold font-monospace mb-0"
+                                                >
+                                                    <i className="bi bi-hash me-1"></i>{" "}
+                                                    STRAND CODE{" "}
+                                                    <span className="text-danger ms-1">
+                                                        *
+                                                    </span>
+                                                </label>
+                                                <small className="text-muted font-monospace">
+                                                    {
+                                                        (formData.code || "")
+                                                            .length
+                                                    }
+                                                    /20
+                                                </small>
+                                            </div>
                                             <input
+                                                id="strand-code"
                                                 type="text"
                                                 name="code"
-                                                className="form-control border-dark text-uppercase fw-bold"
+                                                className="form-control border-dark text-uppercase fw-bold font-monospace"
                                                 placeholder="e.g., STEM"
                                                 value={formData.code}
                                                 onChange={handleChange}
                                                 required
-                                                maxLength="20"
+                                                maxLength={20}
                                                 disabled={isLoading}
                                             />
                                             <div className="form-text small fst-italic font-monospace mt-1">
@@ -209,7 +222,7 @@ export default function StrandModal({
                                             </label>
                                             <textarea
                                                 name="description"
-                                                className="form-control border-dark"
+                                                className="form-control border-dark font-monospace"
                                                 rows="3"
                                                 placeholder="e.g., Science, Technology, Engineering, and Mathematics"
                                                 value={formData.description}
@@ -224,7 +237,7 @@ export default function StrandModal({
                                 <div className="d-flex justify-content-end gap-2 mt-4 pt-3 border-top border-dark">
                                     <button
                                         type="button"
-                                        className="btn btn-dark fw-bold px-4 btn-press-retro"
+                                        className="btn btn-dark fw-bold px-4 btn-press-retro font-monospace"
                                         onClick={handleSafeClose}
                                         disabled={isLoading}
                                     >
@@ -232,7 +245,7 @@ export default function StrandModal({
                                     </button>
                                     <button
                                         type="submit"
-                                        className={`btn border-2 border-dark fw-bold px-4 btn-press-retro d-flex align-items-center ${!isUpdate ? "text-white" : "text-dark"}`}
+                                        className="btn border-2 border-dark fw-bold px-4 btn-press-retro d-flex align-items-center font-monospace text-dark"
                                         style={{
                                             backgroundColor: headerBgColor,
                                         }}

@@ -23,6 +23,7 @@ import UserProductivitySection from "../../components/dashboard/UserProductivity
 import SystemGovernanceSection from "../../components/dashboard/SystemGovernanceSection";
 import ActionableQueuesCard from "../../components/dashboard/ActionableQueuesCard";
 import RecentActivityFeed from "../../components/dashboard/RecentActivityFeed";
+import ConfirmationModal from "../../components/shared/ConfirmationModal";
 
 const getStoredRole = () => {
     try {
@@ -43,6 +44,7 @@ export default function Dashboard({ title = "Analytics Dashboard" }) {
     const [overviewLoading, setOverviewLoading] = useState(false);
     const [error, setError] = useState(null);
     const [datePreset, setDatePreset] = useState("30d");
+    const [showResetConfirm, setShowResetConfirm] = useState(false);
 
     const defaultRange = useMemo(() => getPresetRange("30d"), []);
     const [filters, setFilters] = useState({
@@ -184,6 +186,11 @@ export default function Dashboard({ title = "Analytics Dashboard" }) {
     };
 
     const handleResetFilters = () => {
+        setShowResetConfirm(true);
+    };
+
+    const executeResetFilters = () => {
+        setShowResetConfirm(false);
         const freshRange = getPresetRange("30d", meta?.active_setting);
         setDatePreset("30d");
         setFilters({
@@ -194,6 +201,7 @@ export default function Dashboard({ title = "Analytics Dashboard" }) {
             start_date: freshRange.start_date,
             end_date: freshRange.end_date,
         });
+        Toast.info("Dashboard filters reset to default.");
     };
 
     const handleRefresh = () => {
@@ -324,6 +332,17 @@ export default function Dashboard({ title = "Analytics Dashboard" }) {
                     </section>
                 </div>
             )}
+
+            <ConfirmationModal
+                show={showResetConfirm}
+                title="RESET DASHBOARD FILTERS?"
+                message="Are you sure you want to reset all global filters and date range back to default?"
+                confirmText="YES, RESET FILTERS"
+                confirmColor="#3F9AAE"
+                iconClass="bi-arrow-counterclockwise"
+                onCancel={() => setShowResetConfirm(false)}
+                onConfirm={executeResetFilters}
+            />
 
             <Loading
                 show={metaLoading || overviewLoading}

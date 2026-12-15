@@ -243,7 +243,7 @@ export default function Users() {
                     <div className="d-flex gap-2">
                         {selectedIds.length > 0 && (
                             <button
-                                className="btn btn-danger btn-press-retro border-2 border-dark fw-bold px-4 py-2 d-flex align-items-center justify-content-center gap-2 text-white font-monospace"
+                                className="btn btn-danger btn-press-retro text-dark border-2 border-dark fw-bold px-4 py-2 d-flex align-items-center justify-content-center gap-2 font-monospace"
                                 style={{ backgroundColor: "#F96E5B" }}
                                 onClick={handleBulkDeleteClick}
                                 title="Delete Selected"
@@ -264,7 +264,7 @@ export default function Users() {
                             </button>
                         )}
                         <button
-                            className="btn btn-retro btn-press-retro border-2 border-dark fw-bold px-4 py-2 d-flex align-items-center justify-content-center gap-2 font-monospace"
+                            className="btn btn-retro btn-press-retro text-dark border-2 border-dark fw-bold px-4 py-2 d-flex align-items-center justify-content-center gap-2 font-monospace"
                             onClick={handleOpenCreate}
                             title="New User"
                         >
@@ -409,7 +409,7 @@ export default function Users() {
                                                         database.
                                                     </p>
                                                     <button
-                                                        className="btn btn-retro border-2 border-dark fw-bold btn-press-retro px-4 py-2 font-monospace"
+                                                        className="btn btn-retro border-2 border-dark text-dark fw-bold btn-press-retro px-4 py-2 font-monospace"
                                                         onClick={
                                                             handleOpenCreate
                                                         }
@@ -519,7 +519,7 @@ export default function Users() {
                                                     </td>
                                                     <td className="py-3 text-center">
                                                         <span
-                                                            className={`badge rounded-0 border border-dark px-3 py-2 btn-action-retro font-monospace ${user.role === "admin" ? "bg-dark text-warning" : user.role === "head" ? "bg-primary text-white" : "bg-warning text-dark"}`}
+                                                            className={`badge rounded-0 border border-dark px-3 py-2 btn-action-retro fw-bold font-monospace ${user.role === "admin" ? "bg-dark text-warning" : user.role === "head" ? "bg-primary text-white" : "bg-warning text-dark"}`}
                                                             style={{
                                                                 display:
                                                                     "inline-block",
@@ -552,7 +552,7 @@ export default function Users() {
                                                             </span>
                                                         )}
                                                     </td>
-                                                    <td className="py-3 font-monospace fw-bold text-dark text-center">
+                                                    <td className="py-3 font-monospace text-dark text-center">
                                                         {user.contact_number}
                                                     </td>
                                                     <td className="py-3 font-monospace small text-success fw-bold text-center">
@@ -636,7 +636,7 @@ export default function Users() {
                                                                             }
                                                                             title="Delete User"
                                                                         >
-                                                                            <i className="bi bi-trash-fill text-white"></i>
+                                                                            <i className="bi bi-trash-fill text-dark"></i>
                                                                         </button>
                                                                     )}
                                                                 </>

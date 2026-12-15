@@ -67,10 +67,12 @@ export default function UserProductivitySection({
                                 User Accounts Health
                             </span>
                             <Link
+                                type="button"
                                 to={`/${role}/users`}
-                                className="small fw-bold font-monospace text-decoration-none text-retro-primary"
+                                className="btn btn-link p-0 text-decoration-none fw-bold small font-monospace"
+                                style={{ color: "#3F9AAE" }}
                             >
-                                MANAGE <i className="bi bi-arrow-right"></i>
+                                MANAGE &rarr;
                             </Link>
                         </div>
 
@@ -322,11 +324,12 @@ export default function UserProductivitySection({
                             style={{ borderTop: "2px solid black" }}
                         >
                             <Link
+                                type="button"
                                 to={`/${role}/reports`}
-                                className="small fw-bold font-monospace text-decoration-none text-retro-primary"
+                                className="btn btn-link p-0 text-decoration-none fw-bold small font-monospace"
+                                style={{ color: "#3F9AAE" }}
                             >
-                                FULL PRODUCTIVITY REPORT{" "}
-                                <i className="bi bi-arrow-right"></i>
+                                FULL PRODUCTIVITY REPORT &rarr;
                             </Link>
                         </div>
                     </div>

@@ -94,7 +94,7 @@ export default function LRNCheckModal({ show, onClose, onProceed }) {
                                                 </label>
                                                 <input
                                                     type="text"
-                                                    className="form-control border-dark border-2 text-center fs-3 fw-bold mx-auto"
+                                                    className="form-control border-dark border-2 text-center fs-3 fw-bold mx-auto font-monospace"
                                                     placeholder="ENTER LEARNER REFERENCE NO."
                                                     value={lrn}
                                                     onChange={(e) =>
@@ -122,7 +122,7 @@ export default function LRNCheckModal({ show, onClose, onProceed }) {
                                         <div className="d-flex justify-content-end gap-2 pt-3 border-top border-dark">
                                             <button
                                                 type="button"
-                                                className="btn btn-dark fw-bold px-4 btn-press-retro"
+                                                className="btn btn-dark fw-bold px-4 btn-press-retro font-monospace"
                                                 onClick={handleCloseModal}
                                                 disabled={loading}
                                             >
@@ -130,7 +130,7 @@ export default function LRNCheckModal({ show, onClose, onProceed }) {
                                             </button>
                                             <button
                                                 type="submit"
-                                                className="btn border-2 border-dark fw-bold px-4 btn-press-retro d-flex align-items-center text-white"
+                                                className="btn border-2 border-dark fw-bold px-4 btn-press-retro d-flex align-items-center text-dark font-monospace"
                                                 style={{
                                                     backgroundColor: "#3F9AAE",
                                                 }}
@@ -186,10 +186,10 @@ export default function LRNCheckModal({ show, onClose, onProceed }) {
                                         </span>
                                     </div>
 
-                                    <div className="d-flex justify-content-center pt-3 mt-4 border-top border-dark">
+                                    <div className="d-flex justify-content-end gap-2 pt-3 border-top border-dark">
                                         <button
                                             type="button"
-                                            className="btn border-2 border-dark fw-bold px-4 py-2 w-100 btn-press-retro text-dark"
+                                            className="btn btn-dark fw-bold px-4 btn-press-retro text-dark font-monospace"
                                             style={{
                                                 backgroundColor: "#F4D03F",
                                                 letterSpacing: "1px",

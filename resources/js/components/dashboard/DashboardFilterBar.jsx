@@ -159,7 +159,7 @@ export default function DashboardFilterBar({
                                 <span className="text-danger ms-1">*</span>
                             </label>
                             <select
-                                className="form-select form-select-sm font-monospace fw-bold"
+                                className="form-control form-select-sm text-center fw-bold font-monospace"
                                 value={filters.school_year}
                                 onChange={(e) =>
                                     onFilterChange(
@@ -182,7 +182,7 @@ export default function DashboardFilterBar({
                                 Term <span className="text-danger ms-1">*</span>
                             </label>
                             <select
-                                className="form-select form-select-sm font-monospace fw-bold"
+                                className="form-control form-select-sm text-center fw-bold font-monospace"
                                 value={filters.term}
                                 onChange={(e) =>
                                     onFilterChange("term", e.target.value)
@@ -206,7 +206,7 @@ export default function DashboardFilterBar({
                                 <span className="text-danger ms-1">*</span>
                             </label>
                             <select
-                                className="form-select form-select-sm font-monospace fw-bold"
+                                className="form-control form-select-sm text-center fw-bold font-monospace"
                                 value={filters.grade_level}
                                 onChange={(e) =>
                                     onFilterChange(
@@ -228,7 +228,7 @@ export default function DashboardFilterBar({
                                 <span className="text-danger ms-1">*</span>
                             </label>
                             <select
-                                className="form-select form-select-sm font-monospace fw-bold"
+                                className="form-control form-select-sm fw-bold font-monospace"
                                 value={filters.strand_id || "all"}
                                 onChange={(e) =>
                                     onFilterChange("strand_id", e.target.value)
@@ -250,7 +250,7 @@ export default function DashboardFilterBar({
                                 <span className="text-danger ms-1">*</span>
                             </label>
                             <select
-                                className="form-select form-select-sm font-monospace fw-bold"
+                                className="form-control form-select-sm fw-bold font-monospace"
                                 value={datePreset}
                                 onChange={(e) =>
                                     handlePresetSelect(e.target.value)

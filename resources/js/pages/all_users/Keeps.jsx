@@ -280,7 +280,7 @@ export default function Keeps({ title }) {
                     {viewMode === "files" && (
                         <div className="d-flex gap-2">
                             <button
-                                className="btn btn-danger btn-press-retro border-2 border-dark fw-bold px-4 py-2 d-flex align-items-center gap-2 text-white"
+                                className="btn btn-danger btn-press-retro border-2 border-dark fw-bold px-4 py-2 d-flex align-items-center gap-2 text-dark font-monospace"
                                 style={{
                                     backgroundColor:
                                         selectedFileIds.length > 0
@@ -294,6 +294,7 @@ export default function Keeps({ title }) {
                                 }}
                                 onClick={() => confirmDelete(null)}
                                 disabled={selectedFileIds.length === 0}
+                                title="Delete File"
                             >
                                 <i className="bi bi-trash-fill"></i> DELETE (
                                 {selectedFileIds.length > 0
@@ -302,7 +303,7 @@ export default function Keeps({ title }) {
                                 )
                             </button>
                             <button
-                                className="btn btn-retro btn-press-retro border-2 border-dark px-4 py-2 d-flex align-items-center gap-2"
+                                className="btn btn-retro btn-press-retro border-2 border-dark px-4 py-2 d-flex align-items-center gap-2 font-monospace"
                                 style={{
                                     backgroundColor:
                                         selectedFileIds.length > 0
@@ -313,6 +314,7 @@ export default function Keeps({ title }) {
                                 }}
                                 onClick={confirmDownload}
                                 disabled={selectedFileIds.length === 0}
+                                title="Download File"
                             >
                                 <i className="bi bi-file-earmark-zip-fill"></i>{" "}
                                 DOWNLOAD (
@@ -446,6 +448,7 @@ export default function Keeps({ title }) {
                                                 onClick={() =>
                                                     handleOpenFolder(student)
                                                 }
+                                                title="Open Folder"
                                             >
                                                 <i className="bi bi-folder2-open me-2"></i>{" "}
                                                 OPEN FOLDER
@@ -621,11 +624,14 @@ export default function Keeps({ title }) {
                                                     }}
                                                 >
                                                     <div
-                                                        className="fw-bold font-monospace text-truncate small text-dark"
+                                                        className="fw-bold font-monospace text-truncate text-dark"
                                                         title={file.name.replace(
                                                             /^[0-9]+_/,
                                                             "",
                                                         )}
+                                                        style={{
+                                                            cursor: "help",
+                                                        }}
                                                     >
                                                         {file.name.replace(
                                                             /^[0-9]+_/,
@@ -652,8 +658,9 @@ export default function Keeps({ title }) {
                                                         e.stopPropagation();
                                                         confirmDelete(file.id);
                                                     }}
+                                                    title="Delete File"
                                                 >
-                                                    <i className="bi bi-trash-fill"></i>
+                                                    <i className="bi bi-trash-fill text-dark"></i>
                                                 </button>
                                             </div>
                                         </div>

@@ -1,15 +1,18 @@
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import axios from "axios";
+import ReCAPTCHA from "react-google-recaptcha";
 import Toast from "../../utils/toast";
 import ConfirmationModal from "../shared/ConfirmationModal";
 import Loading from "../../utils/Loading";
 
 export default function RequestModal({ show, onClose, studentData }) {
+    const recaptchaRef = useRef(null);
     const [loading, setLoading] = useState(false);
 
     const [selectedDocuments, setSelectedDocuments] = useState([]);
     const [otherDocument, setOtherDocument] = useState("");
     const [purpose, setPurpose] = useState("");
+    const [captchaVal, setCaptchaVal] = useState(null);
 
     const [confirmConfig, setConfirmConfig] = useState({ show: false });
 
@@ -22,6 +25,11 @@ export default function RequestModal({ show, onClose, studentData }) {
         { label: "Good Moral Certificate", group: "7 Days Processing" },
         { label: "Others", group: "Custom" },
     ];
+
+    const resetCaptcha = () => {
+        recaptchaRef.current?.reset();
+        setCaptchaVal(null);
+    };
 
     const handleCheckboxChange = (docLabel) => {
         if (selectedDocuments.includes(docLabel)) {
@@ -67,6 +75,12 @@ export default function RequestModal({ show, onClose, studentData }) {
                 title: "Please state your purpose.",
             });
         }
+        if (!captchaVal) {
+            return Toast.fire({
+                icon: "warning",
+                title: "Please complete the CAPTCHA.",
+            });
+        }
 
         setConfirmConfig({
             show: true,
@@ -93,6 +107,7 @@ export default function RequestModal({ show, onClose, studentData }) {
                 lrn: studentData.lrn,
                 type: finalType,
                 purpose: purpose,
+                recaptcha_token: captchaVal,
             });
 
             Toast.fire({
@@ -103,6 +118,8 @@ export default function RequestModal({ show, onClose, studentData }) {
 
             resetAndClose();
         } catch (error) {
+            resetCaptcha();
+
             const msg =
                 error.response?.status === 429
                     ? "Too many requests. Please try again in a minute."
@@ -122,6 +139,7 @@ export default function RequestModal({ show, onClose, studentData }) {
         setSelectedDocuments([]);
         setOtherDocument("");
         setPurpose("");
+        resetCaptcha();
         setConfirmConfig({ show: false });
         onClose();
     };
@@ -135,6 +153,17 @@ export default function RequestModal({ show, onClose, studentData }) {
     };
 
     if (!show || !studentData) return null;
+
+    const fullName =
+        studentData.full_name ||
+        [
+            studentData.first_name,
+            studentData.middle_name,
+            studentData.last_name,
+            studentData.suffix,
+        ]
+            .filter(Boolean)
+            .join(" ");
 
     const headerBgColor = "#F4D03F";
 
@@ -174,12 +203,12 @@ export default function RequestModal({ show, onClose, studentData }) {
                                         <i className="bi bi-person-lines-fill me-2"></i>{" "}
                                         STUDENT DETAILS
                                     </div>
-                                    <div className="card-body p-3 bg-white">
+                                    <div className="card-body p-3">
                                         {[
                                             {
                                                 label: "Full Name",
                                                 icon: "bi-person-circle",
-                                                value: `${studentData.first_name} ${studentData.last_name}`,
+                                                value: fullName,
                                                 color: "text-primary",
                                             },
                                             {
@@ -218,11 +247,11 @@ export default function RequestModal({ show, onClose, studentData }) {
                                                         : {}
                                                 }
                                             >
-                                                <span className="fw-bold text-muted small text-uppercase font-monospace">
+                                                <span className="fw-bold text-dark small text-uppercase font-monospace">
                                                     <i
                                                         className={`bi ${row.icon} me-2`}
                                                     ></i>
-                                                    {row.label}
+                                                    {row.label}:
                                                 </span>
                                                 <span
                                                     className={`fw-bolder text-uppercase font-monospace ${
@@ -323,16 +352,31 @@ export default function RequestModal({ show, onClose, studentData }) {
                                             "Others",
                                         ) && (
                                             <div className="col-12 mt-3 p-3 bg-white border border-2 border-dark">
-                                                <label className="form-label small fw-bold font-monospace">
-                                                    <i className="bi bi-pencil-square me-1"></i>{" "}
-                                                    SPECIFY DOCUMENT{" "}
-                                                    <span className="text-danger">
-                                                        *
-                                                    </span>
-                                                </label>
+                                                <div className="d-flex justify-content-between align-items-center mb-1">
+                                                    <label
+                                                        htmlFor="request-other-document"
+                                                        className="form-label small fw-bold font-monospace mb-0"
+                                                    >
+                                                        <i className="bi bi-pencil-square me-1"></i>{" "}
+                                                        SPECIFY DOCUMENT{" "}
+                                                        <span className="text-danger ms-1">
+                                                            *
+                                                        </span>
+                                                    </label>
+                                                    <small className="text-muted font-monospace">
+                                                        {
+                                                            (
+                                                                otherDocument ||
+                                                                ""
+                                                            ).length
+                                                        }
+                                                        /255
+                                                    </small>
+                                                </div>
                                                 <input
+                                                    id="request-other-document"
                                                     type="text"
-                                                    className="form-control border-dark"
+                                                    className="form-control border-dark font-monospace"
                                                     placeholder="Enter document name"
                                                     value={otherDocument}
                                                     onChange={(e) =>
@@ -343,21 +387,32 @@ export default function RequestModal({ show, onClose, studentData }) {
                                                     required={selectedDocuments.includes(
                                                         "Others",
                                                     )}
+                                                    maxLength={255}
                                                     disabled={loading}
                                                 />
                                             </div>
                                         )}
 
                                         <div className="col-12 mt-3">
-                                            <label className="form-label small fw-bold font-monospace">
-                                                <i className="bi bi-chat-left-text-fill me-1"></i>{" "}
-                                                PURPOSE{" "}
-                                                <span className="text-danger">
-                                                    *
-                                                </span>
-                                            </label>
+                                            <div className="d-flex justify-content-between align-items-center mb-1">
+                                                <label
+                                                    htmlFor="request-purpose"
+                                                    className="form-label small fw-bold font-monospace mb-0"
+                                                >
+                                                    <i className="bi bi-chat-left-text-fill me-1"></i>{" "}
+                                                    PURPOSE{" "}
+                                                    <span className="text-danger ms-1">
+                                                        *
+                                                    </span>
+                                                </label>
+                                                <small className="text-muted font-monospace">
+                                                    {(purpose || "").length}
+                                                    /1000
+                                                </small>
+                                            </div>
                                             <textarea
-                                                className="form-control border-dark"
+                                                id="request-purpose"
+                                                className="form-control border-dark font-monospace"
                                                 rows="3"
                                                 placeholder="e.g. For college admission, employment, etc."
                                                 value={purpose}
@@ -365,8 +420,28 @@ export default function RequestModal({ show, onClose, studentData }) {
                                                     setPurpose(e.target.value)
                                                 }
                                                 required
+                                                maxLength={1000}
                                                 disabled={loading}
                                             ></textarea>
+                                        </div>
+
+                                        <div className="col-12 d-flex justify-content-center mt-3">
+                                            <ReCAPTCHA
+                                                ref={recaptchaRef}
+                                                sitekey={
+                                                    import.meta.env
+                                                        .VITE_RECAPTCHA_SITE_KEY
+                                                }
+                                                onChange={(val) =>
+                                                    setCaptchaVal(val)
+                                                }
+                                                onExpired={() =>
+                                                    setCaptchaVal(null)
+                                                }
+                                                onErrored={() =>
+                                                    setCaptchaVal(null)
+                                                }
+                                            />
                                         </div>
                                     </div>
                                 </div>
@@ -374,7 +449,7 @@ export default function RequestModal({ show, onClose, studentData }) {
                                 <div className="d-flex justify-content-end gap-2 mt-4 pt-3 border-top border-dark">
                                     <button
                                         type="button"
-                                        className="btn btn-dark fw-bold px-4 btn-press-retro"
+                                        className="btn btn-dark fw-bold px-4 btn-press-retro font-monospace"
                                         onClick={handleSafeClose}
                                         disabled={loading}
                                     >
@@ -382,7 +457,7 @@ export default function RequestModal({ show, onClose, studentData }) {
                                     </button>
                                     <button
                                         type="submit"
-                                        className="btn border-2 border-dark fw-bold px-4 btn-press-retro text-dark"
+                                        className="btn border-2 border-dark fw-bold px-4 btn-press-retro text-dark font-monospace"
                                         style={{
                                             backgroundColor: headerBgColor,
                                         }}

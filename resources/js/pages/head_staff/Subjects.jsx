@@ -177,11 +177,12 @@ export default function Subjects({ apiPrefix = "/api" }) {
 
     const handleBulkDeleteClick = () => {
         if (selectedIds.length === 0) return;
+        const text = selectedIds.length > 1 ? "SUBJECTS" : "SUBJECT";
         setConfirmConfig({
             show: true,
             type: "bulk_delete",
             payload: selectedIds,
-            title: `DELETE ${selectedIds.length} SUBJECTS?`,
+            title: `DELETE ${selectedIds.length} ${text}?`,
             message:
                 "This bulk action cannot be undone. Are you sure you want to proceed?",
             confirmText: "YES, DELETE THEM",
@@ -248,7 +249,7 @@ export default function Subjects({ apiPrefix = "/api" }) {
                 <div className="d-flex gap-2">
                     {selectedIds.length > 0 && (
                         <button
-                            className="btn btn-danger btn-press-retro border-2 border-dark fw-bold px-4 py-2 d-flex align-items-center justify-content-center gap-2 text-white"
+                            className="btn btn-danger btn-press-retro border-2 border-dark fw-bold px-4 py-2 d-flex align-items-center justify-content-center gap-2 text-dark font-monospace"
                             style={{ backgroundColor: "#F96E5B" }}
                             onClick={handleBulkDeleteClick}
                             title="Delete Selected"
@@ -259,7 +260,7 @@ export default function Subjects({ apiPrefix = "/api" }) {
                     )}
 
                     <button
-                        className="btn btn-info btn-press-retro border-2 border-dark fw-bold px-4 py-2 d-flex align-items-center justify-content-center gap-2"
+                        className="btn btn-info btn-press-retro border-2 border-dark fw-bold px-4 py-2 d-flex align-items-center justify-content-center gap-2 font-monospace"
                         style={{ backgroundColor: "#55efc4" }}
                         onClick={() => setShowImportModal(true)}
                         title="Import CSV"
@@ -269,7 +270,7 @@ export default function Subjects({ apiPrefix = "/api" }) {
                     </button>
 
                     <button
-                        className="btn btn-retro btn-press-retro border-2 border-dark fw-bold px-4 py-2 d-flex align-items-center justify-content-center gap-2"
+                        className="btn btn-retro btn-press-retro border-2 border-dark fw-bold px-4 py-2 d-flex align-items-center justify-content-center gap-2 text-dark font-monospace"
                         onClick={handleOpenCreate}
                         title="New Subject"
                     >
@@ -320,7 +321,7 @@ export default function Subjects({ apiPrefix = "/api" }) {
                                 setCurrentPage(1);
                             }}
                         >
-                            <option value="">ALL STRANDS</option>
+                            <option value="">All Strands</option>
                             {strandsList.map((st) => (
                                 <option key={st.id} value={st.id}>
                                     {st.code}
@@ -337,7 +338,7 @@ export default function Subjects({ apiPrefix = "/api" }) {
                                 setCurrentPage(1);
                             }}
                         >
-                            <option value="">ALL GRADES</option>
+                            <option value="">All Grades</option>
                             <option value="11">Grade 11</option>
                             <option value="12">Grade 12</option>
                         </select>
@@ -351,7 +352,7 @@ export default function Subjects({ apiPrefix = "/api" }) {
                                 setCurrentPage(1);
                             }}
                         >
-                            <option value="">ALL TERMS</option>
+                            <option value="">All Terms</option>
                             <option value="1st">1st Term</option>
                             <option value="2nd">2nd Term</option>
                             <option value="3rd">3rd Term</option>
@@ -449,8 +450,9 @@ export default function Subjects({ apiPrefix = "/api" }) {
                                                     the database.
                                                 </p>
                                                 <button
-                                                    className="btn btn-retro border-2 border-dark fw-bold btn-press-retro px-4 py-2"
+                                                    className="btn btn-retro border-2 border-dark fw-bold btn-press-retro px-4 py-2 font-monospace text-dark"
                                                     onClick={handleOpenCreate}
+                                                    title="Create Subject"
                                                 >
                                                     <i className="bi bi-plus-lg me-2"></i>{" "}
                                                     ADD NEW SUBJECT
@@ -485,11 +487,13 @@ export default function Subjects({ apiPrefix = "/api" }) {
                                                 {subject.code}
                                             </td>
                                             <td
-                                                className="py-3"
-                                                style={{ maxWidth: "300px" }}
+                                                className="py-3 font-monospace text-muted fst-italic align-middle"
+                                                style={{
+                                                    maxWidth: "250px",
+                                                }}
                                             >
                                                 <div
-                                                    className="text-truncate fst-italic"
+                                                    className="text-truncate"
                                                     title={subject.description}
                                                     style={{ cursor: "help" }}
                                                 >
@@ -498,7 +502,7 @@ export default function Subjects({ apiPrefix = "/api" }) {
                                             </td>
                                             <td className="py-3 text-center">
                                                 <span
-                                                    className={`badge rounded-0 border border-dark bg-white px-3 py-2 btn-action-retro ${subject.strand?.code ? "text-dark" : "text-danger"}`}
+                                                    className={`badge rounded-0 border border-dark bg-white px-3 py-2 btn-action-retro font-monospace ${subject.strand?.code ? "text-dark" : "text-danger"}`}
                                                     style={{
                                                         display: "inline-block",
                                                     }}
@@ -546,7 +550,7 @@ export default function Subjects({ apiPrefix = "/api" }) {
                                                         }
                                                         title="Delete Subject"
                                                     >
-                                                        <i className="bi bi-trash-fill text-white"></i>
+                                                        <i className="bi bi-trash-fill text-dark"></i>
                                                     </button>
                                                 </div>
                                             </td>

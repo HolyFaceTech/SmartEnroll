@@ -300,7 +300,7 @@ export default function ActivityLogModal({
                                                 <input
                                                     type="date"
                                                     name="start_date"
-                                                    className="form-control border-dark font-monospace"
+                                                    className="form-control border-dark font-monospace text-center fw-bold"
                                                     value={formData.start_date}
                                                     onChange={handleChange}
                                                     max={
@@ -323,7 +323,7 @@ export default function ActivityLogModal({
                                                 <input
                                                     type="date"
                                                     name="end_date"
-                                                    className="form-control border-dark font-monospace"
+                                                    className="form-control border-dark font-monospace text-center fw-bold"
                                                     value={formData.end_date}
                                                     onChange={handleChange}
                                                     min={
@@ -360,7 +360,7 @@ export default function ActivityLogModal({
                                     </button>
                                     <button
                                         type="submit"
-                                        className={`btn border-2 border-dark fw-bold px-4 btn-press-retro d-flex align-items-center gap-2 font-monospace ${headerTextColor}`}
+                                        className="btn border-2 border-dark fw-bold px-4 btn-press-retro d-flex align-items-center gap-2 font-monospace text-dark"
                                         style={{
                                             backgroundColor: headerBgColor,
                                         }}

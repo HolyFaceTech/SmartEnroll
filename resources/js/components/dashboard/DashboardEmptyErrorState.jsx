@@ -32,6 +32,7 @@ export function DashboardErrorBanner({ message, onRetry }) {
                         type="button"
                         onClick={onRetry}
                         className="btn btn-retro btn-press-retro px-4 py-2 font-monospace fw-bold flex-shrink-0"
+                        title="Try Again"
                     >
                         <i className="bi bi-arrow-clockwise me-2"></i>
                         RETRY
@@ -64,6 +65,7 @@ export function DashboardEmptyNotice({ schoolYear, onResetFilters }) {
                     type="button"
                     onClick={onResetFilters}
                     className="btn btn-sm btn-dark btn-press-retro font-monospace fw-bold px-3 py-2"
+                    title="Reset Filters"
                 >
                     <i className="bi bi-arrow-counterclockwise me-1"></i>
                     RESET FILTERS

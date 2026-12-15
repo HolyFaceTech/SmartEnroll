@@ -372,7 +372,7 @@ export default function Students() {
                 <div className="d-flex gap-2">
                     {selectedIds.length > 0 && (
                         <button
-                            className="btn btn-danger btn-press-retro border-2 border-dark fw-bold px-4 py-2 d-flex align-items-center justify-content-center gap-2 text-white"
+                            className="btn btn-danger btn-press-retro border-2 border-dark fw-bold px-4 py-2 d-flex align-items-center justify-content-center gap-2 text-dark font-monospace"
                             style={{ backgroundColor: "#F96E5B" }}
                             onClick={() => handleActionClick("delete_bulk")}
                             title="Delete Selected"
@@ -382,7 +382,7 @@ export default function Students() {
                         </button>
                     )}
                     <button
-                        className="btn btn-info btn-press-retro border-2 border-dark fw-bold px-4 py-2 d-flex align-items-center justify-content-center gap-2"
+                        className="btn btn-info btn-press-retro border-2 border-dark fw-bold px-4 py-2 d-flex align-items-center justify-content-center gap-2 font-monospace"
                         style={{ backgroundColor: "#55efc4" }}
                         onClick={() => setShowImport(true)}
                         title="Import CSV"
@@ -391,7 +391,7 @@ export default function Students() {
                         IMPORT STUDENTS
                     </button>
                     <button
-                        className="btn btn-retro btn-press-retro border-2 border-dark fw-bold px-4 py-2 d-flex align-items-center justify-content-center gap-2"
+                        className="btn btn-retro btn-press-retro border-2 border-dark fw-bold px-4 py-2 d-flex align-items-center justify-content-center gap-2 text-center text-dark font-monospace"
                         onClick={() =>
                             setModalState({
                                 show: true,
@@ -530,7 +530,7 @@ export default function Students() {
                                                     the database.
                                                 </p>
                                                 <button
-                                                    className="btn btn-retro border-2 border-dark fw-bold btn-press-retro px-4 py-2"
+                                                    className="btn btn-retro border-2 border-dark fw-bold btn-press-retro px-4 py-2 text-dark font-monospace"
                                                     onClick={() =>
                                                         setModalState({
                                                             show: true,
@@ -596,7 +596,7 @@ export default function Students() {
                                                         />
                                                         <div>
                                                             <div className="fw-bold text-dark d-flex align-items-center gap-2">
-                                                                <span className="text-uppercase">
+                                                                <span className="font-monospace">
                                                                     {fullName}
                                                                 </span>
                                                                 {s.profile
@@ -633,7 +633,7 @@ export default function Students() {
                                                     <small className="text-dark fw-bold">
                                                         -{" "}
                                                     </small>
-                                                    <small className="text-dark fw-bold text-uppercase">
+                                                    <small className="text-dark text-uppercase">
                                                         {s.academic?.term}
                                                     </small>
                                                 </td>
@@ -651,7 +651,7 @@ export default function Students() {
                                                 </td>
                                                 <td className="py-3 text-center">
                                                     <span
-                                                        className={`badge rounded-0 border border-dark px-3 py-2 btn-action-retro ${getStatusColor(s.status)}`}
+                                                        className={`badge rounded-0 border border-dark px-3 py-2 btn-action-retro font-monospace fw-bold ${getStatusColor(s.status)}`}
                                                         style={{
                                                             display:
                                                                 "inline-block",
@@ -660,7 +660,7 @@ export default function Students() {
                                                         {s.status.toUpperCase()}
                                                     </span>
                                                 </td>
-                                                <td className="py-3 font-monospace small text-muted fw-bold text-center">
+                                                <td className="py-3 font-monospace small text-muted fw-bold text-center text-secondary">
                                                     {new Date(
                                                         s.created_at,
                                                     ).toLocaleString("en-US", {
@@ -720,7 +720,7 @@ export default function Students() {
                                                             }
                                                             title="Delete Student"
                                                         >
-                                                            <i className="bi bi-trash-fill text-white"></i>
+                                                            <i className="bi bi-trash-fill text-dark"></i>
                                                         </button>
 
                                                         <button

@@ -108,9 +108,11 @@ export default function RequestViewModal({ show, selectedRequest, onClose }) {
                                 >
                                     {fullName}
                                 </h4>
-                                <div className="text-muted font-monospace small fw-bold mb-3">
-                                    <i className="bi bi-person-vcard text-primary me-2"></i>{" "}
-                                    {student.student_number || "TBA"}
+                                <div className="text-primary font-monospace fw-bold mb-3">
+                                    <i className="bi bi-person-vcard text-danger me-2">
+                                        :
+                                    </i>{" "}
+                                    {student.student_number || "--------"}
                                 </div>
                                 <div
                                     className={`d-inline-block px-4 py-2 border border-2 border-dark font-monospace ${getStatusColor(selectedRequest.status)}`}
@@ -199,7 +201,7 @@ export default function RequestViewModal({ show, selectedRequest, onClose }) {
                                                 <i
                                                     className={`bi ${row.icon} me-2`}
                                                 ></i>{" "}
-                                                {row.label}
+                                                {row.label}:
                                             </span>
                                             <span
                                                 className={`fw-bolder text-end font-monospace ${row.color || "text-dark"}`}
@@ -285,7 +287,7 @@ export default function RequestViewModal({ show, selectedRequest, onClose }) {
                             <div className="d-flex justify-content-end gap-2 pt-3 border-top border-dark">
                                 <button
                                     type="button"
-                                    className="btn btn-dark fw-bold px-4 btn-press-retro"
+                                    className="btn btn-dark fw-bold px-4 btn-press-retro font-monospace"
                                     onClick={onClose}
                                 >
                                     CLOSE

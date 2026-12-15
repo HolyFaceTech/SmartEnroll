@@ -117,7 +117,7 @@ export default function RequestCheckModal({ show, onClose, onProceed }) {
                                             </label>
                                             <input
                                                 type="text"
-                                                className="form-control border-dark"
+                                                className="form-control border-dark fw-bold font-monospace text-center"
                                                 placeholder="12-digit LRN"
                                                 value={lrn}
                                                 onChange={(e) =>
@@ -141,7 +141,7 @@ export default function RequestCheckModal({ show, onClose, onProceed }) {
                                             </label>
                                             <input
                                                 type="date"
-                                                className="form-control border-dark"
+                                                className="form-control border-dark fw-bold font-monospace text-center"
                                                 value={dob}
                                                 onChange={(e) =>
                                                     setDob(e.target.value)
@@ -156,7 +156,7 @@ export default function RequestCheckModal({ show, onClose, onProceed }) {
                                 <div className="d-flex justify-content-end gap-2 mt-4 pt-3 border-top border-dark">
                                     <button
                                         type="button"
-                                        className="btn btn-dark fw-bold px-4 btn-press-retro"
+                                        className="btn btn-dark fw-bold px-4 btn-press-retro font-monospace"
                                         onClick={resetAndClose}
                                         disabled={loading}
                                     >
@@ -164,7 +164,7 @@ export default function RequestCheckModal({ show, onClose, onProceed }) {
                                     </button>
                                     <button
                                         type="submit"
-                                        className="btn border-2 border-dark fw-bold px-4 btn-press-retro text-dark"
+                                        className="btn border-2 border-dark fw-bold px-4 btn-press-retro text-dark font-monospace"
                                         style={{
                                             backgroundColor: headerBgColor,
                                         }}

@@ -48,7 +48,7 @@ export default function ClaimRequestModal({
                     <div className="modal-content card-retro border-2 border-dark shadow">
                         <div
                             className="modal-header border-bottom border-dark text-white"
-                            style={{ backgroundColor: "#34495e" }}
+                            style={{ backgroundColor: "#3B536b" }}
                         >
                             <h5 className="modal-title fw-bold font-monospace">
                                 <i className="bi bi-box-arrow-right me-2"></i>
@@ -74,7 +74,7 @@ export default function ClaimRequestModal({
                                         </label>
                                         <input
                                             type="text"
-                                            className="form-control border-dark border-2 text-center fs-6 fw-bold mx-auto"
+                                            className="form-control border-dark border-2 text-center fs-6 fw-bold mx-auto font-monospace"
                                             placeholder="e.g., Juan Santos Dela Cruz Jr."
                                             value={claimedBy}
                                             onChange={(e) =>
@@ -94,15 +94,15 @@ export default function ClaimRequestModal({
                                 <div className="d-flex justify-content-end gap-2 pt-3 border-top border-dark">
                                     <button
                                         type="button"
-                                        className="btn btn-dark fw-bold px-4 btn-press-retro"
+                                        className="btn btn-dark fw-bold px-4 btn-press-retro font-monospace"
                                         onClick={onClose}
                                     >
                                         CANCEL
                                     </button>
                                     <button
                                         type="submit"
-                                        className="btn border-2 border-dark fw-bold px-4 btn-press-retro d-flex align-items-center text-white"
-                                        style={{ backgroundColor: "#34495e" }}
+                                        className="btn border-2 border-dark fw-bold px-4 btn-press-retro d-flex align-items-center text-dark font-monospace"
+                                        style={{ backgroundColor: "#3B536b" }}
                                     >
                                         CONFIRM
                                     </button>

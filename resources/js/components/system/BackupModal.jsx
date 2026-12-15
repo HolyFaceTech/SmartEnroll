@@ -254,7 +254,7 @@ export default function BackupModal({
                                     </button>
                                     <button
                                         type="submit"
-                                        className="btn border-2 border-dark fw-bold px-4 btn-press-retro d-flex align-items-center text-white font-monospace"
+                                        className="btn border-2 border-dark fw-bold px-4 btn-press-retro d-flex align-items-center text-dark font-monospace"
                                         style={{
                                             backgroundColor:
                                                 "var(--color-primary)",

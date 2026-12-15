@@ -512,10 +512,12 @@ export default function ActionableQueuesCard({
                         : ""}
                 </small>
                 <Link
+                    type="button"
                     to={footerAction.to}
-                    className="small fw-bold font-monospace text-decoration-none text-retro-primary ms-auto"
+                    className="btn btn-link p-0 text-decoration-none fw-bold small font-monospace"
+                    style={{ color: "#3F9AAE" }}
                 >
-                    {footerAction.label} <i className="bi bi-arrow-right"></i>
+                    {footerAction.label} &rarr;
                 </Link>
             </div>
         </div>

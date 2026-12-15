@@ -71,9 +71,18 @@ export default function StatusCheckModal({ show, student, onClose }) {
                                 >
                                     {fullName}
                                 </h4>
-                                <div className="text-muted font-monospace fw-bold mb-3">
-                                    <i className="bi bi-person-vcard text-primary"></i>
-                                    : {student.student_number || "--------"}
+                                <div className="mt-2 fw-bold font-monospace text-dark d-flex align-items-center justify-content-center mb-2">
+                                    <i className="bi bi-person-vcard me-2"></i>{" "}
+                                    STUDENT NUMBER:{" "}
+                                    {student.student_number ? (
+                                        <span className="text-primary fs-6 ms-1">
+                                            {student.student_number}
+                                        </span>
+                                    ) : (
+                                        <span className="text-muted fst-italic ms-1">
+                                            --------
+                                        </span>
+                                    )}
                                 </div>
                                 <div
                                     className={`d-inline-block px-4 py-2 border border-2 border-dark font-monospace ${getStatusColor(student.status)}`}
@@ -137,7 +146,7 @@ export default function StatusCheckModal({ show, student, onClose }) {
                                                 <i
                                                     className={`bi ${row.icon} me-2`}
                                                 ></i>
-                                                {row.label}
+                                                {row.label}:
                                             </span>
                                             <span
                                                 className={`fw-bolder text-uppercase text-end font-monospace ${row.color || "text-dark"}`}
