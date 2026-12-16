@@ -68,7 +68,7 @@ class UserController extends Controller
                                 [$like]
                             )
                             ->orWhereRaw(
-                                "CONCAT_WS(' ', first_name, IF(middle_name IS NOT NULL AND middle_name != '', CONCAT(LEFT(middle_name, 1), '.'), NULL), last_name, NULLIF(suffix, '')) LIKE ?",
+                                "CONCAT_WS(' ', first_name, CASE WHEN middle_name IS NOT NULL AND middle_name != '' THEN CONCAT(SUBSTR(middle_name, 1, 1), '.') ELSE NULL END, last_name, NULLIF(suffix, '')) LIKE ?",
                                 [$like]
                             )
                             ->orWhereRaw(

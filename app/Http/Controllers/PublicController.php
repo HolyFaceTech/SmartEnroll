@@ -335,7 +335,7 @@ class PublicController extends Controller
 
             $student = Student::where('lrn', $request->lrn)
                 ->whereHas('profile', function ($query) use ($request) {
-                    $query->where('date_of_birth', $request->date_of_birth);
+                    $query->whereDate('date_of_birth', $request->date_of_birth);
                 })
                 ->with(['strand'])
                 ->first();

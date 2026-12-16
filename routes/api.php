@@ -89,7 +89,7 @@ Route::middleware(['maintenance', 'auth:sanctum'])->group(function () {
         Route::post('users/bulk-delete', [UserController::class, 'bulkDelete']);
     });
     Route::middleware('throttle:portal-read')->group(function () {
-        Route::apiResource('users', UserController::class)->only(['index', 'show']);
+        Route::apiResource('users', UserController::class)->only(['index']);
     });
     Route::middleware('throttle:portal-write')->group(function () {
         Route::apiResource('users', UserController::class)->only(['store', 'update', 'destroy']);
@@ -102,7 +102,7 @@ Route::middleware(['maintenance', 'auth:sanctum'])->group(function () {
         Route::get('strands/export-pdf', [StrandController::class, 'exportPdf']);
     });
     Route::middleware('throttle:portal-read')->group(function () {
-        Route::apiResource('strands', StrandController::class)->only(['index', 'show']);
+        Route::apiResource('strands', StrandController::class)->only(['index']);
     });
     Route::middleware('throttle:portal-write')->group(function () {
         Route::apiResource('strands', StrandController::class)->only(['store', 'update', 'destroy']);
@@ -114,7 +114,7 @@ Route::middleware(['maintenance', 'auth:sanctum'])->group(function () {
         Route::post('subjects/import', [SubjectController::class, 'import']);
     });
     Route::middleware('throttle:portal-read')->group(function () {
-        Route::apiResource('subjects', SubjectController::class)->only(['index', 'show']);
+        Route::apiResource('subjects', SubjectController::class)->only(['index']);
     });
     Route::middleware('throttle:portal-write')->group(function () {
         Route::apiResource('subjects', SubjectController::class)->only(['store', 'update', 'destroy']);
@@ -127,7 +127,7 @@ Route::middleware(['maintenance', 'auth:sanctum'])->group(function () {
         Route::get('sections/export-pdf', [SectionController::class, 'exportPdf']);
     });
     Route::middleware('throttle:portal-read')->group(function () {
-        Route::apiResource('sections', SectionController::class)->only(['index', 'show']);
+        Route::apiResource('sections', SectionController::class)->only(['index']);
     });
     Route::middleware('throttle:portal-write')->group(function () {
         Route::apiResource('sections', SectionController::class)->only(['store', 'update', 'destroy']);
@@ -139,7 +139,7 @@ Route::middleware(['maintenance', 'auth:sanctum'])->group(function () {
         Route::post('students/import', [StudentController::class, 'importStudents']);
     });
     Route::middleware('throttle:portal-read')->group(function () {
-        Route::apiResource('students', StudentController::class)->only(['index', 'show']);
+        Route::apiResource('students', StudentController::class)->only(['index']);
         Route::get('students/{id}/cor-data', [CORController::class, 'getCORData']);
     });
     Route::middleware('throttle:portal-write')->group(function () {
@@ -177,7 +177,7 @@ Route::middleware(['maintenance', 'auth:sanctum'])->group(function () {
         Route::post('statuses/bulk-delete', [StatusController::class, 'bulkDelete']);
     });
     Route::middleware('throttle:portal-read')->group(function () {
-        Route::apiResource('statuses', StatusController::class)->only(['index', 'show']);
+        Route::apiResource('statuses', StatusController::class)->only(['index']);
     });
     Route::middleware('throttle:portal-write')->group(function () {
         Route::put('statuses/{id}/status', [StatusController::class, 'changeStatus']);

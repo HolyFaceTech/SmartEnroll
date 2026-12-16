@@ -7,6 +7,7 @@ use App\Models\EnrollmentSetting;
 use App\Models\Section;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Exception;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
@@ -135,6 +136,8 @@ class SectionController extends Controller
             throw $e;
         } catch (ValidationException $e) {
             throw $e;
+        } catch (ModelNotFoundException $e) {
+            return response()->json(['message' => 'Section record not found or was already deleted.'], 404);
         } catch (Exception $e) {
             Log::error('SectionController update Error: '.$e->getMessage().' on line '.$e->getLine());
 
@@ -166,6 +169,8 @@ class SectionController extends Controller
             throw $e;
         } catch (ValidationException $e) {
             throw $e;
+        } catch (ModelNotFoundException $e) {
+            return response()->json(['message' => 'Section record not found or was already deleted.'], 404);
         } catch (Exception $e) {
             Log::error('SectionController destroy Error: '.$e->getMessage().' on line '.$e->getLine());
 
