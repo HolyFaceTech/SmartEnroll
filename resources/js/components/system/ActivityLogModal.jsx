@@ -117,10 +117,6 @@ export default function ActivityLogModal({
     const parseErrorMessage = async (error, fallbackMessage) => {
         const status = error.response?.status;
 
-        if (status === 429) {
-            return "Too many requests. Please wait a moment and try again.";
-        }
-
         if (error.response?.data instanceof Blob) {
             try {
                 const text = await error.response.data.text();
@@ -133,6 +129,13 @@ export default function ActivityLogModal({
                     return parsed.message;
                 }
             } catch {}
+        }
+
+        if (status === 429) {
+            return (
+                error.response?.data?.message ||
+                "Too many requests. Please wait a moment and try again."
+            );
         }
 
         if (status === 422 && error.response?.data?.errors) {

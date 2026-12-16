@@ -122,7 +122,8 @@ export default function RequestModal({ show, onClose, studentData }) {
 
             const msg =
                 error.response?.status === 429
-                    ? "Too many requests. Please try again in a minute."
+                    ? error.response?.data?.message ||
+                      "Too many requests. Please try again in a minute."
                     : error.response?.data?.message ||
                       "Failed to submit request. Please try again.";
 

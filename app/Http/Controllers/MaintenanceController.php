@@ -11,6 +11,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -72,26 +73,40 @@ class MaintenanceController extends Controller
                 : $serverNow;
             $elapsedMs = (int) max(0, ($serverNow->timestamp - $startedAt->timestamp) * 1000);
 
-            $paginator = Status::query()
-                ->select(['id', 'name', 'description', 'status', 'created_at'])
-                ->where('status', 'processing')
-                ->orderBy('created_at', 'asc')
-                ->orderBy('id', 'asc')
-                ->paginate($perPage);
+            $page = max((int) $request->input('page', 1), 1);
+            $statusCacheKey = "public_maintenance_statuses:p{$page}:pp{$perPage}";
+
+            $cachedStatuses = Cache::remember(
+                $statusCacheKey,
+                now()->addSeconds(5),
+                static function () use ($perPage, $page): array {
+                    $paginator = Status::query()
+                        ->select(['id', 'name', 'description', 'status', 'created_at'])
+                        ->where('status', 'processing')
+                        ->orderBy('created_at', 'asc')
+                        ->orderBy('id', 'asc')
+                        ->paginate($perPage, ['*'], 'page', $page);
+
+                    return [
+                        'items' => $paginator->items(),
+                        'pagination' => [
+                            'current_page' => $paginator->currentPage(),
+                            'last_page' => $paginator->lastPage(),
+                            'per_page' => $paginator->perPage(),
+                            'total' => $paginator->total(),
+                            'has_more' => $paginator->hasMorePages(),
+                        ],
+                    ];
+                }
+            );
 
             return response()->json([
                 'is_enabled' => true,
                 'started_at' => $startedAt->toIso8601String(),
                 'server_time' => $serverNow->toIso8601String(),
                 'elapsed_ms' => $elapsedMs,
-                'statuses' => $paginator->items(),
-                'pagination' => [
-                    'current_page' => $paginator->currentPage(),
-                    'last_page' => $paginator->lastPage(),
-                    'per_page' => $paginator->perPage(),
-                    'total' => $paginator->total(),
-                    'has_more' => $paginator->hasMorePages(),
-                ],
+                'statuses' => $cachedStatuses['items'],
+                'pagination' => $cachedStatuses['pagination'],
             ], 200);
 
         } catch (HttpExceptionInterface $e) {

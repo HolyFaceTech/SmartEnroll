@@ -58,12 +58,18 @@ const FieldLabel = ({ icon, text, required = false }) => (
 export default function EnrollmentModal({ initialData, settings, onClose }) {
     const formRef = useRef(null);
     const modalBodyRef = useRef(null);
+    const recaptchaRef = useRef(null);
 
     const [step, setStep] = useState(1);
     const [strands, setStrands] = useState([]);
     const [loading, setLoading] = useState(false);
     const [isAgreed, setIsAgreed] = useState(false);
     const [captchaVal, setCaptchaVal] = useState(null);
+
+    const resetCaptcha = () => {
+        recaptchaRef.current?.reset();
+        setCaptchaVal(null);
+    };
 
     const [confirmConfig, setConfirmConfig] = useState({ show: false });
     const [showSuccessModal, setShowSuccessModal] = useState(false);
@@ -317,6 +323,10 @@ export default function EnrollmentModal({ initialData, settings, onClose }) {
                 if (files[key]) formData.append(key, files[key]);
             });
 
+            if (captchaVal) {
+                formData.append("recaptcha_token", captchaVal);
+            }
+
             await axios.post("/api/public/enroll", formData, {
                 headers: { "Content-Type": "multipart/form-data" },
             });
@@ -326,6 +336,7 @@ export default function EnrollmentModal({ initialData, settings, onClose }) {
             setShowSuccessModal(true);
         } catch (error) {
             setLoading(false);
+            resetCaptcha();
             if (
                 error.response &&
                 error.response.status === 422 &&
@@ -1471,12 +1482,16 @@ export default function EnrollmentModal({ initialData, settings, onClose }) {
 
                                                 <div className="d-flex justify-content-center mb-2">
                                                     <ReCAPTCHA
+                                                        ref={recaptchaRef}
                                                         sitekey={
                                                             import.meta.env
                                                                 .VITE_RECAPTCHA_SITE_KEY
                                                         }
                                                         onChange={(val) =>
                                                             setCaptchaVal(val)
+                                                        }
+                                                        onExpired={() =>
+                                                            setCaptchaVal(null)
                                                         }
                                                     />
                                                 </div>

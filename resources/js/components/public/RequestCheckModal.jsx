@@ -40,7 +40,8 @@ export default function RequestCheckModal({ show, onClose, onProceed }) {
         } catch (error) {
             const msg =
                 error.response?.status === 429
-                    ? "Too many attempts. Please try again in a minute."
+                    ? error.response?.data?.message ||
+                      "Too many attempts. Please try again in a minute."
                     : error.response?.data?.message ||
                       "Record not found. Please visit the Registrar's Office.";
 

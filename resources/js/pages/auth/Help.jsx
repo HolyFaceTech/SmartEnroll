@@ -63,7 +63,7 @@ const AUTH_MODULES = [
                     {
                         type: "warning",
                         title: "Login Rate Limiting (HTTP 429)",
-                        text: "To protect accounts from brute-force attacks, failed login or reCAPTCHA attempts are rate-limited to 5 attempts per email address (plus an IP route limit of 15 requests/minute). If locked out, wait for the countdown seconds shown in the error toast before retrying.",
+                        text: "To protect accounts from brute-force attacks without locking out shared school networks, failed login or reCAPTCHA attempts are rate-limited to 5 attempts per minute per email + IP combination (with a 60 requests/minute network safety limit). If throttled, wait for the countdown shown in the error toast before retrying.",
                     },
                 ],
             },
@@ -140,7 +140,7 @@ const AUTH_MODULES = [
                     },
                     {
                         title: "Resend If Expired or Missing",
-                        detail: "On the Verify Email page (/verify-email), click RESEND VERIFICATION LINK. Resent verification links are valid for 60 minutes (rate-limited to 3 requests per email).",
+                        detail: "On the Verify Email page (/verify-email), click RESEND VERIFICATION LINK. Resent verification links are valid for 60 minutes (rate-limited to 3 requests per 5 minutes per email).",
                     },
                     {
                         title: "Click the Signed Verification Link",
@@ -180,7 +180,7 @@ const AUTH_MODULES = [
                     },
                     {
                         title: "Click SEND RESET LINK",
-                        detail: "SmartEnroll queues a Password Reset email containing a tokenized link (/password-reset/{token}?email=...) and logs a forgot_password event. Requests are rate-limited to 3 per email.",
+                        detail: "SmartEnroll queues a Password Reset email containing a tokenized link (/password-reset/{token}?email=...) and logs a forgot_password event. Requests are rate-limited to 3 per 5 minutes per email (with a 60-second cooldown between reset links).",
                     },
                 ],
             },
@@ -243,8 +243,8 @@ const AUTH_MODULES = [
                         ],
                         [
                             "Too many attempts (HTTP 429)",
-                            "Exceeded 5 login attempts, 3 forgot-password requests, or 3 resend-verification requests.",
-                            "Wait until the cooldown timer (in seconds) expires before trying again.",
+                            "Exceeded 5 failed login attempts/min (per email + IP), 3 forgot-password or resend-verification requests per 5 minutes (per email), or 5 password reset attempts per 5 minutes.",
+                            "Wait until the cooldown timer shown in the toast expires before trying again.",
                         ],
                         [
                             "ReCAPTCHA verification failed (HTTP 403)",

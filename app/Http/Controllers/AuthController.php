@@ -19,6 +19,42 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class AuthController extends Controller
 {
+    /** Verify Google reCAPTCHA v2 Token */
+    private function verifyRecaptcha(Request $request): bool
+    {
+        $secret = config('services.recaptcha.secret');
+
+        if (empty($secret)) {
+            Log::error('AuthController reCAPTCHA Error: Missing reCAPTCHA secret key in config/services.php.');
+
+            return false;
+        }
+
+        try {
+            $response = Http::asForm()
+                ->timeout(10)
+                ->post('https://www.google.com/recaptcha/api/siteverify', [
+                    'secret' => $secret,
+                    'response' => $request->input('recaptcha_token'),
+                    'remoteip' => $request->ip(),
+                ]);
+
+            return $response->successful() && (bool) $response->json('success', false);
+        } catch (Exception $e) {
+            Log::error('AuthController reCAPTCHA Verification Error: '.$e->getMessage());
+
+            return false;
+        }
+    }
+
+    /** Build composite login throttle key scoped by email + client IP */
+    private function loginThrottleKey(Request $request): string
+    {
+        $normalizedEmail = Str::transliterate(Str::lower(trim((string) $request->input('email', ''))));
+
+        return "{$normalizedEmail}|{$request->ip()}|login";
+    }
+
     /** Log-in */
     public function login(Request $request)
     {
@@ -29,24 +65,20 @@ class AuthController extends Controller
                 'recaptcha_token' => 'required',
             ]);
 
-            $throttleKey = Str::transliterate(Str::lower($request->email).'|login');
+            $throttleKey = $this->loginThrottleKey($request);
 
             if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
-                $seconds = RateLimiter::availableIn($throttleKey);
+                $seconds = max(1, RateLimiter::availableIn($throttleKey));
+                $unit = $seconds === 1 ? 'second' : 'seconds';
 
                 return response()->json([
-                    'message' => "Too many login attempts. Please try again in {$seconds} seconds.",
-                ], 429);
+                    'message' => "Too many login attempts. Please try again in {$seconds} {$unit}.",
+                    'retry_after' => $seconds,
+                ], 429, ['Retry-After' => $seconds]);
             }
 
-            $recaptcha = Http::asForm()->post('https://www.google.com/recaptcha/api/siteverify', [
-                'secret' => config('services.recaptcha.secret'),
-                'response' => $request->recaptcha_token,
-                'remoteip' => $request->ip(),
-            ]);
-
-            if (! $recaptcha->json('success')) {
-                RateLimiter::hit($throttleKey);
+            if (! $this->verifyRecaptcha($request)) {
+                RateLimiter::hit($throttleKey, 60);
 
                 return response()->json(['message' => 'ReCAPTCHA verification failed. Please try again.'], 403);
             }
@@ -54,13 +86,13 @@ class AuthController extends Controller
             $user = User::where('email', $request->email)->first();
 
             if (! $user || ! Hash::check($request->password, $user->password)) {
-                RateLimiter::hit($throttleKey);
+                RateLimiter::hit($throttleKey, 60);
 
                 return response()->json(['message' => 'Invalid credentials. Please try again.'], 401);
             }
 
             if (! in_array($user->role, ['admin', 'head', 'staff'])) {
-                RateLimiter::hit($throttleKey);
+                RateLimiter::hit($throttleKey, 60);
 
                 return response()->json(['message' => 'Unauthorized access.'], 403);
             }
@@ -153,7 +185,7 @@ class AuthController extends Controller
         return response()->json($request->user(), 200);
     }
 
-    /** Forgot Password */
+    /** Forgot Password (rate-limited via throttle:auth-mail middleware) */
     public function sendResetLinkEmail(Request $request)
     {
         try {
@@ -162,33 +194,13 @@ class AuthController extends Controller
                 'recaptcha_token' => 'required',
             ]);
 
-            $throttleKey = Str::transliterate(Str::lower($request->email).'|forgot-password');
-
-            if (RateLimiter::tooManyAttempts($throttleKey, 3)) {
-                $seconds = RateLimiter::availableIn($throttleKey);
-
-                return response()->json([
-                    'message' => "Too many requests. Please try again in {$seconds} seconds.",
-                ], 429);
-            }
-
-            $recaptcha = Http::asForm()->post('https://www.google.com/recaptcha/api/siteverify', [
-                'secret' => config('services.recaptcha.secret'),
-                'response' => $request->recaptcha_token,
-                'remoteip' => $request->ip(),
-            ]);
-
-            if (! $recaptcha->json('success')) {
-                RateLimiter::hit($throttleKey);
-
+            if (! $this->verifyRecaptcha($request)) {
                 return response()->json(['message' => 'ReCAPTCHA verification failed.'], 403);
             }
 
             $status = PasswordBroker::sendResetLink($request->only('email'));
 
             if ($status === PasswordBroker::RESET_LINK_SENT) {
-                RateLimiter::hit($throttleKey);
-
                 $user = User::where('email', $request->email)->first();
                 if ($user) {
                     ActivityLog::create([
@@ -202,7 +214,14 @@ class AuthController extends Controller
                 return response()->json(['message' => 'Password reset link sent!']);
             }
 
-            RateLimiter::hit($throttleKey);
+            if ($status === PasswordBroker::RESET_THROTTLED) {
+                $cooldown = (int) config('auth.passwords.users.throttle', 60);
+
+                return response()->json([
+                    'message' => "Please wait {$cooldown} seconds before requesting another password reset link.",
+                    'retry_after' => $cooldown,
+                ], 429, ['Retry-After' => $cooldown]);
+            }
 
             return response()->json(['message' => 'Unable to send reset link.'], 400);
 
@@ -217,7 +236,7 @@ class AuthController extends Controller
         }
     }
 
-    /** Reset Password */
+    /** Reset Password (rate-limited via throttle:auth-reset middleware) */
     public function resetPassword(Request $request)
     {
         try {
@@ -292,27 +311,15 @@ class AuthController extends Controller
         }
     }
 
-    /** Verification */
+    /** Verification (rate-limited via throttle:auth-mail middleware) */
     public function resendVerification(Request $request)
     {
         try {
             $request->validate(['email' => 'required|email']);
 
-            $throttleKey = Str::transliterate(Str::lower($request->email).'|resend-verification');
-
-            if (RateLimiter::tooManyAttempts($throttleKey, 3)) {
-                $seconds = RateLimiter::availableIn($throttleKey);
-
-                return response()->json([
-                    'message' => "Too many requests. Please try again in {$seconds} seconds.",
-                ], 429);
-            }
-
             $user = User::where('email', $request->email)->first();
 
             if (! $user) {
-                RateLimiter::hit($throttleKey);
-
                 return response()->json(['message' => 'Verification link sent.']);
             }
 
@@ -321,7 +328,6 @@ class AuthController extends Controller
             }
 
             $user->sendEmailVerificationNotification();
-            RateLimiter::hit($throttleKey);
 
             ActivityLog::create([
                 'user_id' => $user->id,

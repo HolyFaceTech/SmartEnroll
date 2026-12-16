@@ -122,7 +122,10 @@ export default function ActivityLog({ apiPrefix = "/api" }) {
     const extractErrorMessage = (error, fallbackMessage) => {
         const status = error.response?.status;
         if (status === 429) {
-            return "Too many requests. Please wait a moment and try again.";
+            return (
+                error.response?.data?.message ||
+                "Too many requests. Please wait a moment and try again."
+            );
         }
         if (status === 422 && error.response?.data?.errors) {
             return Object.values(error.response.data.errors).flat().join("\n");

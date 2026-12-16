@@ -338,17 +338,6 @@ export default function ReportModal({
     const parseErrorMessage = async (error, fallbackMessage) => {
         const status = error.response?.status;
 
-        if (status === 429) {
-            return "Too many report requests. Please wait a moment and try again.";
-        }
-
-        if (status === 403) {
-            return (
-                error.response?.data?.message ||
-                "Unauthorized Access. You do not have permission for this report."
-            );
-        }
-
         if (error.response?.data instanceof Blob) {
             try {
                 const text = await error.response.data.text();
@@ -360,6 +349,20 @@ export default function ReportModal({
                     return parsed.message;
                 }
             } catch {}
+        }
+
+        if (status === 429) {
+            return (
+                error.response?.data?.message ||
+                "Too many report requests. Please wait a moment and try again."
+            );
+        }
+
+        if (status === 403) {
+            return (
+                error.response?.data?.message ||
+                "Unauthorized Access. You do not have permission for this report."
+            );
         }
 
         if (status === 422 && error.response?.data?.errors) {

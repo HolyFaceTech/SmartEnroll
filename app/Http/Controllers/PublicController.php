@@ -189,10 +189,18 @@ class PublicController extends Controller
                 'file_diploma' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:2048',
                 'file_card' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:2048',
                 'file_picture' => 'nullable|file|mimes:jpg,jpeg,png|max:2048',
+                'recaptcha_token' => 'required|string',
             ], [
                 'lrn.unique' => 'This LRN is already registered in our system.',
                 'email.unique' => 'This email address is already in use.',
+                'recaptcha_token.required' => 'Please complete the CAPTCHA verification.',
             ]);
+
+            if (! $this->verifyRecaptcha($request)) {
+                return response()->json([
+                    'message' => 'CAPTCHA verification failed. Please try again.',
+                ], 422);
+            }
 
             return DB::transaction(function () use ($request, $settings) {
 
