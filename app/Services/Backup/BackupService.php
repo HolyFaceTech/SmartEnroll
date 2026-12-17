@@ -5,6 +5,7 @@ namespace App\Services\Backup;
 use App\Models\Backup;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -44,6 +45,7 @@ class BackupService
 
         $tempSqlPath = null;
         $tempZipPath = null;
+        $movedZipPath = null;
 
         try {
             if (function_exists('set_time_limit')) {
@@ -118,8 +120,9 @@ class BackupService
 
             File::move($tempZipPath, $finalZipPath);
             $tempZipPath = null;
+            $movedZipPath = $finalZipPath;
 
-            return Backup::create([
+            $backup = Backup::create([
                 'filename' => $filename,
                 'type' => $type,
                 'disk' => self::DISK,
@@ -130,6 +133,10 @@ class BackupService
                 'manifest' => $manifest,
                 'user_id' => $userId,
             ]);
+
+            $movedZipPath = null;
+
+            return $backup;
         } finally {
             if ($tempSqlPath && File::exists($tempSqlPath)) {
                 File::delete($tempSqlPath);
@@ -137,6 +144,10 @@ class BackupService
 
             if ($tempZipPath && File::exists($tempZipPath)) {
                 File::delete($tempZipPath);
+            }
+
+            if ($movedZipPath && File::exists($movedZipPath)) {
+                File::delete($movedZipPath);
             }
 
             $lock->release();
@@ -148,8 +159,29 @@ class BackupService
      */
     public function delete(Backup $backup): void
     {
-        if (Storage::disk($backup->disk)->exists($backup->path)) {
-            Storage::disk($backup->disk)->delete($backup->path);
+        $disk = Storage::disk($backup->disk);
+
+        if ($disk->exists($backup->path)) {
+            $deleted = $disk->delete($backup->path);
+
+            if (! $deleted || $disk->exists($backup->path)) {
+                $fullPath = $disk->path($backup->path);
+                clearstatcache(true, $fullPath);
+
+                if (File::exists($fullPath)) {
+                    @chmod($fullPath, 0666);
+                    File::delete($fullPath);
+                    clearstatcache(true, $fullPath);
+                }
+
+                if ($disk->exists($backup->path)) {
+                    Log::error("BackupService failed to delete archive file from storage: {$fullPath}");
+
+                    throw new RuntimeException(
+                        "Unable to delete backup file ({$backup->filename}) from server storage. Check file permissions or locks."
+                    );
+                }
+            }
         }
 
         $backup->delete();
@@ -172,7 +204,7 @@ class BackupService
     }
 
     /**
-     * Keep only the latest N backups and remove older archives.
+     * Keep only the latest N backups and remove older archives plus orphaned disk files.
      */
     public function prune(int $keepLatest = 5): int
     {
@@ -190,6 +222,89 @@ class BackupService
             $deletedCount++;
         }
 
+        $lock = Cache::lock(self::LOCK_KEY, 30);
+        if ($lock->get()) {
+            try {
+                $this->cleanupOrphanedFiles();
+            } finally {
+                $lock->release();
+            }
+        }
+
         return $deletedCount;
+    }
+
+    /**
+     * Remove orphaned .zip files without DB records and stale temp files.
+     */
+    public function cleanupOrphanedFiles(): int
+    {
+        $disk = Storage::disk(self::DISK);
+        $removed = 0;
+
+        if ($disk->directoryExists(self::BACKUP_DIR)) {
+            $trackedPaths = Backup::where('disk', self::DISK)
+                ->pluck('path')
+                ->map(fn ($p) => ltrim(str_replace('\\', '/', (string) $p), '/'))
+                ->flip();
+
+            foreach ($disk->files(self::BACKUP_DIR) as $filePath) {
+                $normalized = ltrim(str_replace('\\', '/', $filePath), '/');
+
+                if (! str_ends_with(strtolower($normalized), '.zip')) {
+                    continue;
+                }
+
+                if ($trackedPaths->has($normalized)) {
+                    continue;
+                }
+
+                if ($this->removeDiskFile($disk, $filePath)) {
+                    $removed++;
+                }
+            }
+        }
+
+        if ($disk->directoryExists(self::TEMP_DIR)) {
+            $staleCutoff = now()->subHour()->getTimestamp();
+
+            foreach ($disk->files(self::TEMP_DIR) as $tempFile) {
+                if (basename($tempFile) === '.gitignore') {
+                    continue;
+                }
+
+                if ($disk->lastModified($tempFile) < $staleCutoff) {
+                    if ($this->removeDiskFile($disk, $tempFile)) {
+                        $removed++;
+                    }
+                }
+            }
+        }
+
+        return $removed;
+    }
+
+    private function removeDiskFile($disk, string $relativePath): bool
+    {
+        $deleted = $disk->delete($relativePath);
+
+        if (! $deleted || $disk->exists($relativePath)) {
+            $fullPath = $disk->path($relativePath);
+            clearstatcache(true, $fullPath);
+
+            if (File::exists($fullPath)) {
+                @chmod($fullPath, 0666);
+                File::delete($fullPath);
+                clearstatcache(true, $fullPath);
+            }
+        }
+
+        if ($disk->exists($relativePath)) {
+            Log::warning("BackupService could not remove orphaned file: {$relativePath}");
+
+            return false;
+        }
+
+        return true;
     }
 }
