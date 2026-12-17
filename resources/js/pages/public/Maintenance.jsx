@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from "react";
 import axios from "axios";
 import Toast from "../../utils/toast";
 import Loading from "../../utils/Loading";
+import RetroPagination from "../../components/shared/RetroPagination";
 
 const PAGE_SIZE = 3;
 const DURATION_PER_STATUS_MS = 60 * 60 * 1000;
@@ -197,15 +198,9 @@ export default function Maintenance() {
         return () => clearInterval(interval);
     }, [initialLoading, totalCount, effectiveStartedAt, allStepsSimulated]);
 
-    const handlePrevPage = () => {
-        if (currentPage > 1 && !isPageLoading) {
-            setCurrentPage((prev) => prev - 1);
-        }
-    };
-
-    const handleNextPage = () => {
-        if (currentPage < pagination.last_page && !isPageLoading) {
-            setCurrentPage((prev) => prev + 1);
+    const handlePageChange = (page) => {
+        if (!isPageLoading) {
+            setCurrentPage(page);
         }
     };
 
@@ -466,73 +461,17 @@ export default function Maintenance() {
                             )}
 
                             {pagination.last_page > 1 && (
-                                <div
-                                    className="py-3 d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2"
-                                    style={{ borderTop: "2px solid black" }}
-                                >
-                                    <small className="text-muted font-monospace">
-                                        Showing{" "}
-                                        <strong>
-                                            {totalCount > 0 ? fromItem : 0}
-                                        </strong>{" "}
-                                        to <strong>{toItem}</strong> of{" "}
-                                        <strong>{totalCount}</strong> updates
-                                    </small>
-
-                                    <nav>
-                                        <ul className="pagination pagination-sm mb-0">
-                                            <li
-                                                className={`page-item ${
-                                                    currentPage <= 1 ||
-                                                    isPageLoading
-                                                        ? "disabled"
-                                                        : ""
-                                                }`}
-                                            >
-                                                <button
-                                                    type="button"
-                                                    className="page-link border-2 border-dark text-dark fw-bold rounded-0 me-1"
-                                                    onClick={handlePrevPage}
-                                                    disabled={
-                                                        currentPage <= 1 ||
-                                                        isPageLoading
-                                                    }
-                                                >
-                                                    &laquo; PREV
-                                                </button>
-                                            </li>
-                                            <li className="page-item disabled">
-                                                <span className="page-link border-2 border-dark text-dark fw-bold rounded-0 mx-1 bg-warning">
-                                                    PAGE{" "}
-                                                    {pagination.current_page} OF{" "}
-                                                    {pagination.last_page || 1}
-                                                </span>
-                                            </li>
-                                            <li
-                                                className={`page-item ${
-                                                    currentPage >=
-                                                        pagination.last_page ||
-                                                    isPageLoading
-                                                        ? "disabled"
-                                                        : ""
-                                                }`}
-                                            >
-                                                <button
-                                                    type="button"
-                                                    className="page-link border-2 border-dark text-dark fw-bold rounded-0 ms-1"
-                                                    onClick={handleNextPage}
-                                                    disabled={
-                                                        currentPage >=
-                                                            pagination.last_page ||
-                                                        isPageLoading
-                                                    }
-                                                >
-                                                    NEXT &raquo;
-                                                </button>
-                                            </li>
-                                        </ul>
-                                    </nav>
-                                </div>
+                                <RetroPagination
+                                    variant="plain"
+                                    currentPage={currentPage}
+                                    lastPage={pagination.last_page}
+                                    total={totalCount}
+                                    from={fromItem}
+                                    to={toItem}
+                                    itemLabel="updates"
+                                    onPageChange={handlePageChange}
+                                    disabled={isPageLoading}
+                                />
                             )}
 
                             {allStepsSimulated && (

@@ -18,6 +18,7 @@ export default function ActivityLogModal({
 
     const [formData, setFormData] = useState(initialForm);
     const [isLoading, setIsLoading] = useState(false);
+    const [loadingMessage, setLoadingMessage] = useState("");
     const [confirmConfig, setConfirmConfig] = useState({ show: false });
 
     const isDelete = type === "delete";
@@ -45,7 +46,7 @@ export default function ActivityLogModal({
         });
     };
 
-    const handleFormSubmit = (e) => {
+    const handleFormSubmit = async (e) => {
         e.preventDefault();
 
         if (!formData.start_date || !formData.end_date) {
@@ -65,22 +66,62 @@ export default function ActivityLogModal({
         }
 
         if (isDelete) {
-            setConfirmConfig({
-                show: true,
-                title: "CONFIRM DELETE LOGS?",
-                message: (
-                    <>
-                        Are you sure you want to delete all activity logs from{" "}
-                        <br />
-                        <strong>{formData.start_date}</strong> to{" "}
-                        <strong>{formData.end_date}</strong>?
-                    </>
-                ),
-                confirmText: "YES, DELETE THEM",
-                confirmColor: "#F96E5B",
-                iconClass: "bi-trash-fill",
-                isSubmitType: true,
-            });
+            setLoadingMessage("CHECKING ACTIVITY LOGS...");
+            setIsLoading(true);
+
+            const token =
+                localStorage.getItem("token") ||
+                sessionStorage.getItem("token");
+
+            try {
+                const res = await axios.get(
+                    `${apiPrefix}/activity-logs/count`,
+                    {
+                        params: formData,
+                        headers: { Authorization: `Bearer ${token}` },
+                    },
+                );
+
+                const count = Number(res.data?.count || 0);
+
+                if (count === 0) {
+                    Toast.fire({
+                        icon: "info",
+                        title: "No activity logs found within the selected date range.",
+                    });
+                    return;
+                }
+
+                const isBulk = count > 1;
+                const logText = isBulk ? "LOGS" : "LOG";
+
+                setConfirmConfig({
+                    show: true,
+                    title: `DELETE ${count.toLocaleString()} ACTIVITY ${logText}?`,
+                    message: (
+                        <>
+                            Deleted logs will be moved to the Recycle Bin. Are
+                            you sure you want to delete{" "}
+                            <strong>{count.toLocaleString()}</strong> activity{" "}
+                            {isBulk ? "logs" : "log"} from{" "}
+                            <strong>{formData.start_date}</strong> to{" "}
+                            <strong>{formData.end_date}</strong>?
+                        </>
+                    ),
+                    confirmText: isBulk ? "YES, DELETE THEM" : "YES, DELETE IT",
+                    confirmColor: "#F96E5B",
+                    iconClass: "bi-trash-fill",
+                    isSubmitType: true,
+                });
+            } catch (error) {
+                const msg = await parseErrorMessage(
+                    error,
+                    "Failed to count matching activity logs.",
+                );
+                Toast.fire({ icon: "error", title: msg });
+            } finally {
+                setIsLoading(false);
+            }
         } else {
             setConfirmConfig({
                 show: true,
@@ -88,7 +129,6 @@ export default function ActivityLogModal({
                 message: (
                     <>
                         Are you sure you want to export activity logs from{" "}
-                        <br />
                         <strong>{formData.start_date}</strong> to{" "}
                         <strong>{formData.end_date}</strong> as CSV?
                     </>
@@ -151,6 +191,7 @@ export default function ActivityLogModal({
 
     const executeExport = async () => {
         setConfirmConfig({ show: false });
+        setLoadingMessage("EXPORTING ACTIVITY LOGS...");
         setIsLoading(true);
 
         const token =
@@ -207,6 +248,7 @@ export default function ActivityLogModal({
 
     const executeDelete = async () => {
         setConfirmConfig({ show: false });
+        setLoadingMessage("DELETING ACTIVITY LOGS...");
         setIsLoading(true);
 
         const token =
@@ -391,9 +433,10 @@ export default function ActivityLogModal({
             <Loading
                 show={isLoading}
                 message={
-                    isDelete
+                    loadingMessage ||
+                    (isDelete
                         ? "DELETING ACTIVITY LOGS..."
-                        : "EXPORTING ACTIVITY LOGS..."
+                        : "EXPORTING ACTIVITY LOGS...")
                 }
             />
         </>

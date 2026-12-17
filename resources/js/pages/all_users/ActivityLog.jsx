@@ -4,6 +4,7 @@ import Toast from "../../utils/toast";
 import Loading from "../../utils/Loading";
 import ActivityLogModal from "../../components/system/ActivityLogModal";
 import ConfirmationModal from "../../components/shared/ConfirmationModal";
+import RetroPagination from "../../components/shared/RetroPagination";
 
 const DEFAULT_RETENTION_DAYS = 30;
 
@@ -228,11 +229,12 @@ export default function ActivityLog({ apiPrefix = "/api" }) {
 
         setConfirmConfig({
             show: true,
-            title: `PRUNE ${summary.prunable_count} OLD ${logText}?`,
+            title: `PRUNE ${summary.prunable_count.toLocaleString()} OLD ${logText}?`,
             message: (
                 <>
-                    Move <strong>{summary.prunable_count}</strong> activity{" "}
-                    {summary.prunable_count > 1 ? "logs" : "log"} that{" "}
+                    Move{" "}
+                    <strong>{summary.prunable_count.toLocaleString()}</strong>{" "}
+                    activity {summary.prunable_count > 1 ? "logs" : "log"} that{" "}
                     {summary.prunable_count > 1 ? "are" : "is"}{" "}
                     <strong>{retentionDays} days or older</strong> to the
                     Recycle Bin?
@@ -321,8 +323,7 @@ export default function ActivityLog({ apiPrefix = "/api" }) {
                                 disabled={actionLoading}
                                 title={`Move activity logs aged ${retentionDays}+ days to Recycle Bin`}
                             >
-                                <i className="bi bi-stars"></i> PRUNE OLD (
-                                {summary.prunable_count})
+                                <i className="bi bi-stars"></i> PRUNE OLD
                             </button>
                         )}
 
@@ -633,56 +634,16 @@ export default function ActivityLog({ apiPrefix = "/api" }) {
                     </div>
                 </div>
 
-                <div
-                    className="card-footer bg-white py-3 px-4 d-flex justify-content-between align-items-center flex-wrap gap-2"
-                    style={{ borderTop: "2px solid black" }}
-                >
-                    <small className="text-muted font-monospace">
-                        Showing <strong>{totalLogs > 0 ? fromItem : 0}</strong>{" "}
-                        to <strong>{toItem}</strong> of{" "}
-                        <strong>{totalLogs}</strong> logs
-                    </small>
-
-                    <nav>
-                        <ul className="pagination pagination-sm mb-0">
-                            <li
-                                className={`page-item ${currentPage <= 1 ? "disabled" : ""}`}
-                            >
-                                <button
-                                    className="page-link border-2 border-dark text-dark fw-bold rounded-0 me-1"
-                                    disabled={currentPage <= 1}
-                                    onClick={() =>
-                                        setCurrentPage((prev) =>
-                                            Math.max(prev - 1, 1),
-                                        )
-                                    }
-                                >
-                                    &laquo; PREV
-                                </button>
-                            </li>
-                            <li className="page-item disabled">
-                                <span className="page-link border-2 border-dark text-dark fw-bold rounded-0 mx-1 bg-warning">
-                                    PAGE {currentPage} OF {lastPage || 1}
-                                </span>
-                            </li>
-                            <li
-                                className={`page-item ${currentPage >= lastPage ? "disabled" : ""}`}
-                            >
-                                <button
-                                    className="page-link border-2 border-dark text-dark fw-bold rounded-0 ms-1"
-                                    disabled={currentPage >= lastPage}
-                                    onClick={() =>
-                                        setCurrentPage((prev) =>
-                                            Math.min(prev + 1, lastPage),
-                                        )
-                                    }
-                                >
-                                    NEXT &raquo;
-                                </button>
-                            </li>
-                        </ul>
-                    </nav>
-                </div>
+                <RetroPagination
+                    currentPage={currentPage}
+                    lastPage={lastPage}
+                    total={totalLogs}
+                    from={fromItem}
+                    to={toItem}
+                    itemLabel="logs"
+                    onPageChange={setCurrentPage}
+                    disabled={loading || actionLoading}
+                />
             </div>
 
             {isAdmin && (

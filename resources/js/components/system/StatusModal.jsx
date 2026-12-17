@@ -62,7 +62,7 @@ export default function StatusModal({
                 "Are you sure you want to create this new system status?"
             ) : (
                 <>
-                    Are you sure you want to update the records of <br />{" "}
+                    Are you sure you want to update the records of{" "}
                     <strong>{formData.name}</strong>?
                 </>
             );

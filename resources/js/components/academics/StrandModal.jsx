@@ -52,7 +52,7 @@ export default function StrandModal({
                 "Are you sure you want to create this new strand?"
             ) : (
                 <>
-                    Are you sure you want to save changes for <br />
+                    Are you sure you want to save changes for{" "}
                     <strong>{formData.code}</strong>?
                 </>
             );

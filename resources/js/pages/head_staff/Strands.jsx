@@ -4,6 +4,7 @@ import Toast from "../../utils/toast";
 import Loading from "../../utils/Loading";
 import StrandModal from "../../components/academics/StrandModal";
 import ConfirmationModal from "../../components/shared/ConfirmationModal";
+import RetroPagination from "../../components/shared/RetroPagination";
 import StrandListModal from "../../components/academics/StrandListModal";
 
 const BULK_DELETE_LIMIT = 50;
@@ -127,9 +128,8 @@ export default function Strands() {
             title: "DELETE STRAND?",
             message: (
                 <>
-                    This action cannot be undone. Are you sure you want to
-                    delete <br />
-                    <strong>{strand.code}</strong>?
+                    Deleted strand will be moved to the Recycle Bin. Are you
+                    sure you want to delete <strong>{strand.code}</strong>?
                 </>
             ),
             confirmText: "YES, DELETE IT",
@@ -147,9 +147,16 @@ export default function Strands() {
             type: "bulk_delete",
             payload: selectedIds,
             title: `DELETE ${selectedIds.length} ${text}?`,
-            message:
-                "This bulk action cannot be undone. Are you sure you want to proceed?",
-            confirmText: "YES, DELETE THEM",
+            message: (
+                <>
+                    Deleted <strong>{text}</strong> will be moved to the Recycle
+                    Bin. Are you sure you want to delete{" "}
+                    <strong>{selectedIds.length}</strong> selected{" "}
+                    <strong>{text}</strong>?
+                </>
+            ),
+            confirmText:
+                selectedIds.length > 1 ? "YES, DELETE THEM" : "YES, DELETE IT",
             confirmColor: "#F96E5B",
             iconClass: "bi-trash-fill",
         });
@@ -164,7 +171,6 @@ export default function Strands() {
             message: (
                 <>
                     Are you sure you want to download the Full Data CSV for{" "}
-                    <br />
                     <strong>{strandCode}</strong>?
                 </>
             ),
@@ -209,8 +215,7 @@ export default function Strands() {
             message: (
                 <>
                     Are you sure you want to log and download the PDF Masterlist
-                    for <br />
-                    <strong>{listData.strandCode}</strong>?
+                    for <strong>{listData.strandCode}</strong>?
                 </>
             ),
             confirmText: "YES, EXPORT IT",
@@ -401,8 +406,7 @@ export default function Strands() {
                             onClick={handleBulkDeleteClick}
                             title="Delete Strand"
                         >
-                            <i className="bi bi-trash-fill"></i> DELETE (
-                            {selectedIds.length})
+                            <i className="bi bi-trash-fill"></i> DELETE STRANDS
                         </button>
                     )}
                     <button
@@ -657,46 +661,17 @@ export default function Strands() {
                 )}
             </div>
 
-            <div className="card-retro bg-white py-3 px-4 d-flex justify-content-between align-items-center flex-wrap gap-3">
-                <small className="text-muted font-monospace fw-bold">
-                    Showing <strong>{totalStrands > 0 ? fromItem : 0}</strong>{" "}
-                    to <strong>{toItem}</strong> of{" "}
-                    <strong>{totalStrands}</strong> strands
-                </small>
-                <nav>
-                    <ul className="pagination pagination-sm mb-0">
-                        <li
-                            className={`page-item ${currentPage === 1 ? "disabled" : ""}`}
-                        >
-                            <button
-                                className="page-link border-2 border-dark text-dark fw-bold rounded-0 me-1"
-                                onClick={() =>
-                                    setCurrentPage((prev) => prev - 1)
-                                }
-                            >
-                                &laquo; PREV
-                            </button>
-                        </li>
-                        <li className="page-item disabled">
-                            <span className="page-link border-2 border-dark text-dark fw-bold rounded-0 mx-1 bg-warning">
-                                PAGE {currentPage} OF {lastPage || 1}
-                            </span>
-                        </li>
-                        <li
-                            className={`page-item ${currentPage >= lastPage ? "disabled" : ""}`}
-                        >
-                            <button
-                                className="page-link border-2 border-dark text-dark fw-bold rounded-0 ms-1"
-                                onClick={() =>
-                                    setCurrentPage((prev) => prev + 1)
-                                }
-                            >
-                                NEXT &raquo;
-                            </button>
-                        </li>
-                    </ul>
-                </nav>
-            </div>
+            <RetroPagination
+                variant="card"
+                currentPage={currentPage}
+                lastPage={lastPage}
+                total={totalStrands}
+                from={fromItem}
+                to={toItem}
+                itemLabel="strands"
+                onPageChange={setCurrentPage}
+                disabled={loading || actionLoading}
+            />
 
             <StrandModal
                 show={showModal}

@@ -65,7 +65,7 @@ export default function SectionModal({
                 "Are you sure you want to create this new section?"
             ) : (
                 <>
-                    Are you sure you want to save changes for <br />
+                    Are you sure you want to save changes for{" "}
                     <strong>{formData.name}</strong>?
                 </>
             );

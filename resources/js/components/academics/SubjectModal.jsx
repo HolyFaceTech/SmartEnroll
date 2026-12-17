@@ -53,7 +53,7 @@ export default function SubjectModal({
                 "Are you sure you want to create this new subject?"
             ) : (
                 <>
-                    Are you sure you want to save changes for <br />
+                    Are you sure you want to save changes for{" "}
                     <strong>{formData.code}</strong>?
                 </>
             );

@@ -367,7 +367,7 @@ const HEAD_MODULES = [
                     },
                     {
                         title: "PRUNE OLD (30+ Days Retention)",
-                        detail: "Each trashed item tracks its age in days. When items reach 30 days or older, the PRUNE OLD button displays the eligible count and lets you purge them globally across your 6 categories.",
+                        detail: "Each trashed item tracks its age in days. When items reach 30 days or older, the PRUNE OLD button becomes available and lets you review the eligible count in the confirmation modal before purging them globally across your 6 categories.",
                     },
                 ],
             },

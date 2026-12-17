@@ -297,8 +297,7 @@ export default function EnrollmentModal({ initialData, settings, onClose }) {
             message: (
                 <>
                     Are you sure you want to submit the enrollment application
-                    of <br />
-                    <strong>{fullName}</strong>?
+                    of <strong>{fullName}</strong>?
                 </>
             ),
             confirmText: "YES, SUBMIT",

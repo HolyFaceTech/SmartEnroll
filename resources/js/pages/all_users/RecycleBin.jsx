@@ -3,6 +3,7 @@ import axios from "axios";
 import Toast from "../../utils/toast";
 import Loading from "../../utils/Loading";
 import ConfirmationModal from "../../components/shared/ConfirmationModal";
+import RetroPagination from "../../components/shared/RetroPagination";
 
 const BULK_ACTION_LIMIT = 50;
 const DEFAULT_RETENTION_DAYS = 30;
@@ -287,13 +288,15 @@ export default function RecycleBin({ apiPrefix = "/api" }) {
                 show: true,
                 actionType: "prune",
                 payloadSelections: [],
-                title: `PRUNE ${summary.prunable_count} OLD ${itemText}?`,
+                title: `PRUNE ${summary.prunable_count.toLocaleString()} OLD ${itemText}?`,
                 message: (
                     <>
                         Permanently delete{" "}
-                        <strong>{summary.prunable_count}</strong> trashed{" "}
-                        {summary.prunable_count > 1 ? "items" : "item"} that{" "}
-                        {summary.prunable_count > 1 ? "are" : "is"}{" "}
+                        <strong>
+                            {summary.prunable_count.toLocaleString()}
+                        </strong>{" "}
+                        trashed {summary.prunable_count > 1 ? "items" : "item"}{" "}
+                        that {summary.prunable_count > 1 ? "are" : "is"}{" "}
                         <strong>{retentionDays} days or older</strong> across
                         all allowed categories?
                         <div className="small text-muted mt-3 border-top border-dark pt-2">
@@ -448,7 +451,7 @@ export default function RecycleBin({ apiPrefix = "/api" }) {
                                     title="Permanently Delete Item"
                                 >
                                     <i className="bi bi-trash-fill"></i> DELETE
-                                    ({selectedKeys.length})
+                                    ITEMS
                                 </button>
                             )}
                             <button
@@ -458,7 +461,7 @@ export default function RecycleBin({ apiPrefix = "/api" }) {
                                 title="Restore Item"
                             >
                                 <i className="bi bi-arrow-counterclockwise"></i>{" "}
-                                RESTORE ({selectedKeys.length})
+                                RESTORE ITEMS
                             </button>
                         </>
                     )}
@@ -471,8 +474,7 @@ export default function RecycleBin({ apiPrefix = "/api" }) {
                             disabled={actionLoading}
                             title={`Permanently delete trashed items aged ${retentionDays}+ days`}
                         >
-                            <i className="bi bi-stars"></i> PRUNE OLD (
-                            {summary.prunable_count})
+                            <i className="bi bi-stars"></i> PRUNE OLD
                         </button>
                     )}
                 </div>
@@ -938,56 +940,16 @@ export default function RecycleBin({ apiPrefix = "/api" }) {
                     </div>
                 </div>
 
-                <div
-                    className="card-footer bg-white py-3 px-4 d-flex justify-content-between align-items-center flex-wrap gap-2"
-                    style={{ borderTop: "2px solid black" }}
-                >
-                    <small className="text-muted font-monospace">
-                        Showing <strong>{totalItems > 0 ? fromItem : 0}</strong>{" "}
-                        to <strong>{toItem}</strong> of{" "}
-                        <strong>{totalItems}</strong> trashed items
-                    </small>
-
-                    <nav>
-                        <ul className="pagination pagination-sm mb-0">
-                            <li
-                                className={`page-item ${currentPage <= 1 ? "disabled" : ""}`}
-                            >
-                                <button
-                                    className="page-link border-2 border-dark text-dark fw-bold rounded-0 me-1"
-                                    disabled={currentPage <= 1}
-                                    onClick={() =>
-                                        setCurrentPage((prev) =>
-                                            Math.max(prev - 1, 1),
-                                        )
-                                    }
-                                >
-                                    &laquo; PREV
-                                </button>
-                            </li>
-                            <li className="page-item disabled">
-                                <span className="page-link border-2 border-dark text-dark fw-bold rounded-0 mx-1 bg-warning">
-                                    PAGE {currentPage} OF {lastPage || 1}
-                                </span>
-                            </li>
-                            <li
-                                className={`page-item ${currentPage >= lastPage ? "disabled" : ""}`}
-                            >
-                                <button
-                                    className="page-link border-2 border-dark text-dark fw-bold rounded-0 ms-1"
-                                    disabled={currentPage >= lastPage}
-                                    onClick={() =>
-                                        setCurrentPage((prev) =>
-                                            Math.min(prev + 1, lastPage),
-                                        )
-                                    }
-                                >
-                                    NEXT &raquo;
-                                </button>
-                            </li>
-                        </ul>
-                    </nav>
-                </div>
+                <RetroPagination
+                    currentPage={currentPage}
+                    lastPage={lastPage}
+                    total={totalItems}
+                    from={fromItem}
+                    to={toItem}
+                    itemLabel="trashed items"
+                    onPageChange={setCurrentPage}
+                    disabled={loading || actionLoading}
+                />
             </div>
 
             <ConfirmationModal

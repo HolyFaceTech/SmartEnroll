@@ -152,8 +152,8 @@ export default function CsvImportModal({
             title: "CONFIRM IMPORT?",
             message: (
                 <>
-                    Are you sure you want to import <br />{" "}
-                    <strong>{file.name}</strong>?
+                    Are you sure you want to import <strong>{file.name}</strong>
+                    ?
                 </>
             ),
             confirmText: "YES, IMPORT IT",

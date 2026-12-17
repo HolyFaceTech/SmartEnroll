@@ -4,6 +4,7 @@ import Toast from "../../utils/toast";
 import StatusModal from "../../components/system/StatusModal";
 import StatusViewModal from "../../components/system/StatusViewModal";
 import ConfirmationModal from "../../components/shared/ConfirmationModal";
+import RetroPagination from "../../components/shared/RetroPagination";
 import Loading from "../../utils/Loading";
 
 const BULK_DELETE_LIMIT = 50;
@@ -271,8 +272,8 @@ export default function Status() {
                 title: "DELETE STATUS?",
                 message: (
                     <>
-                        This action cannot be undone. Are you sure you want to
-                        delete the records of <br />{" "}
+                        Deleted status will be moved to the Recycle Bin. Are you
+                        sure you want to delete the records of{" "}
                         <strong>{statusData.name}</strong>?
                     </>
                 ),
@@ -287,9 +288,18 @@ export default function Status() {
                 type: "bulk_delete",
                 payload: selectedIds,
                 title: `DELETE ${selectedIds.length} ${recordText}?`,
-                message:
-                    "This bulk action cannot be undone. Are you sure you want to proceed?",
-                confirmText: "YES, DELETE THEM",
+                message: (
+                    <>
+                        Deleted <strong>{recordText}</strong> will be moved to
+                        the Recycle Bin. Are you sure you want to delete{" "}
+                        <strong>{selectedIds.length}</strong> selected{" "}
+                        <strong>{recordText}</strong>?
+                    </>
+                ),
+                confirmText:
+                    selectedIds.length > 1
+                        ? "YES, DELETE THEM"
+                        : "YES, DELETE IT",
                 confirmColor: "#F96E5B",
                 iconClass: "bi-trash-fill",
             });
@@ -315,8 +325,7 @@ export default function Status() {
                 title: `CHANGE STATUS TO ${actionType.toUpperCase()}?`,
                 message: (
                     <>
-                        Are you sure you want to change the status of
-                        <br />
+                        Are you sure you want to change the status of{" "}
                         <strong>{statusData.name}</strong> to{" "}
                         <strong
                             className={`text-uppercase border-bottom border-dark pb-1 ${iconColorClass}`}
@@ -520,8 +529,8 @@ export default function Status() {
                                 disabled={actionLoading}
                                 title="Delete Status"
                             >
-                                <i className="bi bi-trash-fill"></i> DELETE (
-                                {selectedIds.length})
+                                <i className="bi bi-trash-fill"></i> DELETE
+                                STATUSES
                             </button>
                         )}
 
@@ -910,50 +919,16 @@ export default function Status() {
                         </div>
                     </div>
 
-                    <div
-                        className="card-footer bg-white py-3 px-4 d-flex justify-content-between align-items-center"
-                        style={{ borderTop: "2px solid black" }}
-                    >
-                        <small className="text-muted font-monospace">
-                            Showing{" "}
-                            <strong>{totalStatuses > 0 ? fromItem : 0}</strong>{" "}
-                            to <strong>{toItem}</strong> of{" "}
-                            <strong>{totalStatuses}</strong> statuses
-                        </small>
-                        <nav>
-                            <ul className="pagination pagination-sm mb-0">
-                                <li
-                                    className={`page-item ${currentPage === 1 ? "disabled" : ""}`}
-                                >
-                                    <button
-                                        className="page-link border-2 border-dark text-dark fw-bold rounded-0 me-1"
-                                        onClick={() =>
-                                            setCurrentPage((prev) => prev - 1)
-                                        }
-                                    >
-                                        &laquo; PREV
-                                    </button>
-                                </li>
-                                <li className="page-item disabled">
-                                    <span className="page-link border-2 border-dark text-dark fw-bold rounded-0 mx-1 bg-warning">
-                                        PAGE {currentPage} OF {lastPage || 1}
-                                    </span>
-                                </li>
-                                <li
-                                    className={`page-item ${currentPage >= lastPage ? "disabled" : ""}`}
-                                >
-                                    <button
-                                        className="page-link border-2 border-dark text-dark fw-bold rounded-0 ms-1"
-                                        onClick={() =>
-                                            setCurrentPage((prev) => prev + 1)
-                                        }
-                                    >
-                                        NEXT &raquo;
-                                    </button>
-                                </li>
-                            </ul>
-                        </nav>
-                    </div>
+                    <RetroPagination
+                        currentPage={currentPage}
+                        lastPage={lastPage}
+                        total={totalStatuses}
+                        from={fromItem}
+                        to={toItem}
+                        itemLabel="statuses"
+                        onPageChange={setCurrentPage}
+                        disabled={loading || actionLoading}
+                    />
                 </div>
             </div>
 

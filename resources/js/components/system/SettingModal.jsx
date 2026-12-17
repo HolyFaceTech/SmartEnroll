@@ -89,7 +89,7 @@ export default function SettingModal({
                 "Are you sure you want to create this new schedule?"
             ) : (
                 <>
-                    Are you sure you want to save changes for <br />
+                    Are you sure you want to save changes for{" "}
                     <strong>Enrollment Schedule</strong>?
                 </>
             );

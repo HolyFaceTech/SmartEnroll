@@ -167,7 +167,7 @@ export default function UserModal({
                 "Are you sure you want to create this new user account?"
             ) : (
                 <>
-                    Are you sure you want to update the records of <br />{" "}
+                    Are you sure you want to update the records of{" "}
                     <strong>{fullName}</strong>?
                 </>
             );

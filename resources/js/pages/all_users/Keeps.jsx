@@ -3,6 +3,7 @@ import axios from "axios";
 import Toast from "../../utils/toast";
 import Loading from "../../utils/Loading";
 import ConfirmationModal from "../../components/shared/ConfirmationModal";
+import RetroPagination from "../../components/shared/RetroPagination";
 
 export default function Keeps({ title }) {
     const [viewMode, setViewMode] = useState("folders");
@@ -296,11 +297,8 @@ export default function Keeps({ title }) {
                                 disabled={selectedFileIds.length === 0}
                                 title="Delete File"
                             >
-                                <i className="bi bi-trash-fill"></i> DELETE (
-                                {selectedFileIds.length > 0
-                                    ? selectedFileIds.length
-                                    : "0"}
-                                )
+                                <i className="bi bi-trash-fill"></i> DELETE
+                                FILES
                             </button>
                             <button
                                 className="btn btn-retro btn-press-retro border-2 border-dark px-4 py-2 d-flex align-items-center gap-2 font-monospace"
@@ -317,11 +315,7 @@ export default function Keeps({ title }) {
                                 title="Download File"
                             >
                                 <i className="bi bi-file-earmark-zip-fill"></i>{" "}
-                                DOWNLOAD (
-                                {selectedFileIds.length > 0
-                                    ? selectedFileIds.length
-                                    : "0"}
-                                )
+                                DOWNLOAD FILES
                             </button>
                         </div>
                     )}
@@ -460,47 +454,17 @@ export default function Keeps({ title }) {
                         )}
                     </div>
 
-                    <div className="card-retro bg-white py-3 px-4 d-flex justify-content-between align-items-center flex-wrap gap-3">
-                        <small className="text-muted font-monospace fw-bold">
-                            Showing{" "}
-                            <strong>{totalFolders > 0 ? fromItem : 0}</strong>{" "}
-                            to <strong>{toItem}</strong> of{" "}
-                            <strong>{totalFolders}</strong> keeps
-                        </small>
-                        <nav>
-                            <ul className="pagination pagination-sm mb-0">
-                                <li
-                                    className={`page-item ${currentPage === 1 ? "disabled" : ""}`}
-                                >
-                                    <button
-                                        className="page-link border-2 border-dark text-dark fw-bold rounded-0 me-1"
-                                        onClick={() =>
-                                            setCurrentPage((prev) => prev - 1)
-                                        }
-                                    >
-                                        &laquo; PREV
-                                    </button>
-                                </li>
-                                <li className="page-item disabled">
-                                    <span className="page-link border-2 border-dark text-dark fw-bold rounded-0 mx-1 bg-warning">
-                                        PAGE {currentPage} OF {lastPage || 1}
-                                    </span>
-                                </li>
-                                <li
-                                    className={`page-item ${currentPage >= lastPage ? "disabled" : ""}`}
-                                >
-                                    <button
-                                        className="page-link border-2 border-dark text-dark fw-bold rounded-0 ms-1"
-                                        onClick={() =>
-                                            setCurrentPage((prev) => prev + 1)
-                                        }
-                                    >
-                                        NEXT &raquo;
-                                    </button>
-                                </li>
-                            </ul>
-                        </nav>
-                    </div>
+                    <RetroPagination
+                        variant="card"
+                        currentPage={currentPage}
+                        lastPage={lastPage}
+                        total={totalFolders}
+                        from={fromItem}
+                        to={toItem}
+                        itemLabel="keeps"
+                        onPageChange={setCurrentPage}
+                        disabled={loading || actionLoading}
+                    />
                 </>
             ) : (
                 <>

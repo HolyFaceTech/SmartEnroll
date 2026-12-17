@@ -206,6 +206,7 @@ Route::middleware(['maintenance', 'auth:sanctum'])->group(function () {
     /** Activity Logs */
     Route::middleware('throttle:portal-read')->group(function () {
         Route::get('/activity-logs', [ActivityLogController::class, 'index']);
+        Route::get('/activity-logs/count', [ActivityLogController::class, 'countByDateRange']);
     });
     Route::middleware('throttle:portal-heavy')->group(function () {
         Route::post('/activity-logs/export-csv', [ActivityLogController::class, 'exportCsv']);

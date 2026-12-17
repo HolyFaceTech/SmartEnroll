@@ -451,8 +451,7 @@ export default function StudentModal({
             message: (
                 <>
                     Are you sure you want to {actionName.toLowerCase()} the
-                    records of <br />
-                    <strong>{fullName}</strong>?
+                    records of <strong>{fullName}</strong>?
                 </>
             ),
             confirmText: `YES, ${actionName}`,

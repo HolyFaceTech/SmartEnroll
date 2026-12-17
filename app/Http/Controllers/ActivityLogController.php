@@ -238,6 +238,37 @@ class ActivityLogController extends Controller
         }
     }
 
+    /** Count Activity Logs in Date Range (for Delete Confirmation Preview) */
+    public function countByDateRange(Request $request)
+    {
+        try {
+            $authUser = Auth::user();
+            $this->checkAdminAccess($authUser);
+
+            $validated = $request->validate([
+                'start_date' => 'required|date',
+                'end_date' => 'required|date|after_or_equal:start_date',
+            ]);
+
+            $startDate = Carbon::parse($validated['start_date'])->startOfDay();
+            $endDate = Carbon::parse($validated['end_date'])->endOfDay();
+
+            $count = ActivityLog::whereBetween('created_at', [$startDate, $endDate])->count();
+
+            return response()->json([
+                'count' => (int) $count,
+            ]);
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
+        } catch (ValidationException $e) {
+            throw $e;
+        } catch (Exception $e) {
+            Log::error('ActivityLogController countByDateRange Error: '.$e->getMessage().' on line '.$e->getLine());
+
+            return response()->json(['message' => 'Failed to count activity logs due to a server error.'], 500);
+        }
+    }
+
     /** Bulk Delete */
     public function bulkDelete(Request $request)
     {

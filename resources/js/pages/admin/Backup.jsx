@@ -5,6 +5,7 @@ import Toast from "../../utils/toast";
 import BackupModal from "../../components/system/BackupModal";
 import BackupViewModal from "../../components/system/BackupViewModal";
 import ConfirmationModal from "../../components/shared/ConfirmationModal";
+import RetroPagination from "../../components/shared/RetroPagination";
 import Loading from "../../utils/Loading";
 
 const BULK_DELETE_LIMIT = 50;
@@ -258,7 +259,7 @@ export default function Backup() {
                 message: (
                     <>
                         This will permanently remove the archive file from the
-                        server. Delete <br />
+                        server. Delete{" "}
                         <strong className="text-break">
                             {backupData.filename}
                         </strong>
@@ -270,29 +271,45 @@ export default function Backup() {
                 iconClass: "bi-trash-fill",
             });
         } else if (actionType === "delete_bulk") {
-            const recordText = selectedIds.length > 1 ? "BACKUPS" : "BACKUP";
+            const count = selectedIds.length;
+            const isBulk = count > 1;
+            const recordText = isBulk ? "BACKUPS" : "BACKUP";
             setConfirmConfig({
                 show: true,
                 type: "bulk_delete",
                 payload: selectedIds,
-                title: `DELETE ${selectedIds.length} ${recordText}?`,
-                message:
-                    "Selected backup archives will be permanently deleted from server storage. Proceed?",
-                confirmText: "YES, DELETE THEM",
+                title: `DELETE ${count.toLocaleString()} ${recordText}?`,
+                message: (
+                    <>
+                        Permanently delete{" "}
+                        <strong>{count.toLocaleString()}</strong> selected
+                        backup {isBulk ? "archives" : "archive"} from server
+                        storage? This action cannot be undone.
+                    </>
+                ),
+                confirmText: isBulk ? "YES, DELETE THEM" : "YES, DELETE IT",
                 confirmColor: "#F96E5B",
                 iconClass: "bi-trash-fill",
             });
         } else if (actionType === "prune") {
+            if (prunableCount <= 0) return;
+            const isBulk = prunableCount > 1;
+            const backupText = isBulk ? "BACKUPS" : "BACKUP";
             setConfirmConfig({
                 show: true,
                 type: "prune_backups",
                 payload: { keep_latest: PRUNE_KEEP_LATEST },
-                title: "PRUNE OLDER BACKUPS?",
+                title: `PRUNE ${prunableCount.toLocaleString()} OLD ${backupText}?`,
                 message: (
                     <>
-                        Keep only the latest{" "}
-                        <strong>{PRUNE_KEEP_LATEST}</strong> backups and
-                        permanently delete all older archive files from disk?
+                        Permanently delete{" "}
+                        <strong>{prunableCount.toLocaleString()}</strong> older
+                        backup {isBulk ? "archives" : "archive"} and keep only
+                        the latest <strong>{PRUNE_KEEP_LATEST}</strong>?
+                        <div className="small text-muted mt-3 border-top border-dark pt-2">
+                            Older archive files will be removed from server disk
+                            permanently. This action cannot be undone.
+                        </div>
                     </>
                 ),
                 confirmText: "YES, PRUNE OLD",
@@ -315,7 +332,7 @@ export default function Backup() {
                 title: "DOWNLOAD BACKUP?",
                 message: (
                     <>
-                        Are you sure you want to download <br />
+                        Are you sure you want to download{" "}
                         <strong className="text-break">
                             {backupData.filename}
                         </strong>{" "}
@@ -464,7 +481,10 @@ export default function Backup() {
         }
     };
 
-    const canPrune = summary.total_backups > PRUNE_KEEP_LATEST;
+    const prunableCount =
+        summary.prunable_count ??
+        Math.max(0, (summary.total_backups || 0) - PRUNE_KEEP_LATEST);
+    const canPrune = prunableCount > 0;
     const avgArchiveBytes =
         summary.total_backups > 0
             ? Math.round(summary.total_size_bytes / summary.total_backups)
@@ -500,8 +520,8 @@ export default function Backup() {
                                 disabled={actionLoading}
                                 title="Delete Backup"
                             >
-                                <i className="bi bi-trash-fill"></i> DELETE (
-                                {selectedIds.length})
+                                <i className="bi bi-trash-fill"></i> DELETE
+                                BACKUPS
                             </button>
                         )}
 
@@ -1098,50 +1118,16 @@ export default function Backup() {
                         </div>
                     </div>
 
-                    <div
-                        className="card-footer bg-white py-3 px-4 d-flex justify-content-between align-items-center"
-                        style={{ borderTop: "2px solid black" }}
-                    >
-                        <small className="text-muted font-monospace">
-                            Showing{" "}
-                            <strong>{totalBackups > 0 ? fromItem : 0}</strong>{" "}
-                            to <strong>{toItem}</strong> of{" "}
-                            <strong>{totalBackups}</strong> backups
-                        </small>
-                        <nav>
-                            <ul className="pagination pagination-sm mb-0">
-                                <li
-                                    className={`page-item ${currentPage === 1 ? "disabled" : ""}`}
-                                >
-                                    <button
-                                        className="page-link border-2 border-dark text-dark fw-bold rounded-0 me-1"
-                                        onClick={() =>
-                                            setCurrentPage((prev) => prev - 1)
-                                        }
-                                    >
-                                        &laquo; PREV
-                                    </button>
-                                </li>
-                                <li className="page-item disabled">
-                                    <span className="page-link border-2 border-dark text-dark fw-bold rounded-0 mx-1 bg-warning">
-                                        PAGE {currentPage} OF {lastPage || 1}
-                                    </span>
-                                </li>
-                                <li
-                                    className={`page-item ${currentPage >= lastPage ? "disabled" : ""}`}
-                                >
-                                    <button
-                                        className="page-link border-2 border-dark text-dark fw-bold rounded-0 ms-1"
-                                        onClick={() =>
-                                            setCurrentPage((prev) => prev + 1)
-                                        }
-                                    >
-                                        NEXT &raquo;
-                                    </button>
-                                </li>
-                            </ul>
-                        </nav>
-                    </div>
+                    <RetroPagination
+                        currentPage={currentPage}
+                        lastPage={lastPage}
+                        total={totalBackups}
+                        from={fromItem}
+                        to={toItem}
+                        itemLabel="backups"
+                        onPageChange={setCurrentPage}
+                        disabled={loading || actionLoading}
+                    />
                 </div>
             </div>
 

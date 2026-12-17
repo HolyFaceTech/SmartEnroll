@@ -16,6 +16,8 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class BackupController extends Controller
 {
+    private const DEFAULT_KEEP_LATEST = 5;
+
     public function __construct(
         private readonly BackupService $backupService,
     ) {}
@@ -63,8 +65,11 @@ class BackupController extends Controller
                 ->latest()
                 ->first();
 
+            $totalBackups = (int) $typeCounts->sum();
+
             $summary = [
-                'total_backups' => (int) $typeCounts->sum(),
+                'total_backups' => $totalBackups,
+                'prunable_count' => max(0, $totalBackups - self::DEFAULT_KEEP_LATEST),
                 'full_count' => (int) ($typeCounts['full'] ?? 0),
                 'database_count' => (int) ($typeCounts['database'] ?? 0),
                 'files_count' => (int) ($typeCounts['files'] ?? 0),

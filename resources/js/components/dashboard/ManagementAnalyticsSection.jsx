@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Line, Bar } from "react-chartjs-2";
 import { BASE_CHART_OPTIONS, RETRO_PALETTE } from "./chartTheme";
+import RetroPagination from "../shared/RetroPagination";
 
 const FEEDERS_PER_PAGE = 5;
 
@@ -385,64 +386,14 @@ export default function ManagementAnalyticsSection({ management, dateRange }) {
                         </div>
 
                         {feeders.length > 0 && (
-                            <div
-                                className="card-footer bg-white py-2 px-3 d-flex justify-content-end align-items-center"
-                                style={{ borderTop: "2px solid black" }}
-                            >
-                                <nav aria-label="Feeder schools pagination">
-                                    <ul className="pagination pagination-sm mb-0">
-                                        <li
-                                            className={`page-item ${feederPage <= 1 ? "disabled" : ""}`}
-                                        >
-                                            <button
-                                                type="button"
-                                                className="page-link border-2 border-dark text-dark fw-bold rounded-0 me-1 px-2 py-1 font-monospace"
-                                                style={{ fontSize: "0.7rem" }}
-                                                disabled={feederPage <= 1}
-                                                onClick={() =>
-                                                    setFeederPage((prev) =>
-                                                        Math.max(1, prev - 1),
-                                                    )
-                                                }
-                                            >
-                                                &laquo; PREV
-                                            </button>
-                                        </li>
-                                        <li className="page-item disabled">
-                                            <span
-                                                className="page-link border-2 border-dark text-dark fw-bold rounded-0 mx-1 px-2 py-1 bg-warning font-monospace"
-                                                style={{ fontSize: "0.7rem" }}
-                                            >
-                                                PAGE {feederPage} OF{" "}
-                                                {totalFeederPages}
-                                            </span>
-                                        </li>
-                                        <li
-                                            className={`page-item ${feederPage >= totalFeederPages ? "disabled" : ""}`}
-                                        >
-                                            <button
-                                                type="button"
-                                                className="page-link border-2 border-dark text-dark fw-bold rounded-0 ms-1 px-2 py-1 font-monospace"
-                                                style={{ fontSize: "0.7rem" }}
-                                                disabled={
-                                                    feederPage >=
-                                                    totalFeederPages
-                                                }
-                                                onClick={() =>
-                                                    setFeederPage((prev) =>
-                                                        Math.min(
-                                                            totalFeederPages,
-                                                            prev + 1,
-                                                        ),
-                                                    )
-                                                }
-                                            >
-                                                NEXT &raquo;
-                                            </button>
-                                        </li>
-                                    </ul>
-                                </nav>
-                            </div>
+                            <RetroPagination
+                                compact
+                                showSummary={false}
+                                currentPage={feederPage}
+                                lastPage={totalFeederPages}
+                                itemLabel="feeder schools"
+                                onPageChange={setFeederPage}
+                            />
                         )}
                     </div>
                 </div>

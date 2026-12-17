@@ -124,7 +124,7 @@ export default function DashboardDateRangeModal({
             title: "APPLY CUSTOM DATE RANGE?",
             message: (
                 <>
-                    Are you sure you want to apply the date range from <br />
+                    Are you sure you want to apply the date range from{" "}
                     <strong>{formData.start_date}</strong> to{" "}
                     <strong>{formData.end_date}</strong>?
                 </>

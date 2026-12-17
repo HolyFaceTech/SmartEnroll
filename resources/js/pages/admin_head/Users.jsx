@@ -5,6 +5,7 @@ import UserModal from "../../components/users/UserModal";
 import UserViewModal from "../../components/users/UserViewModal";
 import CsvImportModal from "../../components/shared/CsvImportModal";
 import ConfirmationModal from "../../components/shared/ConfirmationModal";
+import RetroPagination from "../../components/shared/RetroPagination";
 import Loading from "../../utils/Loading";
 
 const BULK_DELETE_LIMIT = 50;
@@ -98,8 +99,9 @@ export default function Users() {
             title: "DELETE USER?",
             message: (
                 <>
-                    This action cannot be undone. Are you sure you want to
-                    delete the records of <br /> <strong>{fullName}</strong>?
+                    Deleted user will be moved to the Recycle Bin. Are you sure
+                    you want to delete the records of{" "}
+                    <strong>{fullName}</strong>?
                 </>
             ),
             confirmText: "YES, DELETE IT",
@@ -118,9 +120,16 @@ export default function Users() {
             type: "bulk_delete",
             payload: selectedIds,
             title: `DELETE ${selectedIds.length} ${userText}?`,
-            message:
-                "This bulk action cannot be undone. Are you sure you want to proceed?",
-            confirmText: "YES, DELETE THEM",
+            message: (
+                <>
+                    Deleted <strong>{userText}</strong> will be moved to the
+                    Recycle Bin. Are you sure you want to delete{" "}
+                    <strong>{selectedIds.length}</strong> selected{" "}
+                    <strong>{userText}</strong>?
+                </>
+            ),
+            confirmText:
+                selectedIds.length > 1 ? "YES, DELETE THEM" : "YES, DELETE IT",
             confirmColor: "#F96E5B",
             iconClass: "bi-trash-fill",
         });
@@ -248,8 +257,8 @@ export default function Users() {
                                 onClick={handleBulkDeleteClick}
                                 title="Delete Selected"
                             >
-                                <i className="bi bi-trash-fill"></i> DELETE (
-                                {selectedIds.length})
+                                <i className="bi bi-trash-fill"></i> DELETE
+                                USERS
                             </button>
                         )}
                         {isAdmin && (
@@ -659,50 +668,16 @@ export default function Users() {
                         </div>
                     </div>
 
-                    <div
-                        className="card-footer bg-white py-3 px-4 d-flex justify-content-between align-items-center"
-                        style={{ borderTop: "2px solid black" }}
-                    >
-                        <small className="text-muted font-monospace">
-                            Showing{" "}
-                            <strong>{totalUsers > 0 ? fromItem : 0}</strong> to{" "}
-                            <strong>{toItem}</strong> of{" "}
-                            <strong>{totalUsers}</strong> users
-                        </small>
-                        <nav>
-                            <ul className="pagination pagination-sm mb-0">
-                                <li
-                                    className={`page-item ${currentPage === 1 ? "disabled" : ""}`}
-                                >
-                                    <button
-                                        className="page-link border-2 border-dark text-dark fw-bold rounded-0 me-1"
-                                        onClick={() =>
-                                            setCurrentPage((prev) => prev - 1)
-                                        }
-                                    >
-                                        &laquo; PREV
-                                    </button>
-                                </li>
-                                <li className="page-item disabled">
-                                    <span className="page-link border-2 border-dark text-dark fw-bold rounded-0 mx-1 bg-warning">
-                                        PAGE {currentPage} OF {lastPage || 1}
-                                    </span>
-                                </li>
-                                <li
-                                    className={`page-item ${currentPage >= lastPage ? "disabled" : ""}`}
-                                >
-                                    <button
-                                        className="page-link border-2 border-dark text-dark fw-bold rounded-0 ms-1"
-                                        onClick={() =>
-                                            setCurrentPage((prev) => prev + 1)
-                                        }
-                                    >
-                                        NEXT &raquo;
-                                    </button>
-                                </li>
-                            </ul>
-                        </nav>
-                    </div>
+                    <RetroPagination
+                        currentPage={currentPage}
+                        lastPage={lastPage}
+                        total={totalUsers}
+                        from={fromItem}
+                        to={toItem}
+                        itemLabel="users"
+                        onPageChange={setCurrentPage}
+                        disabled={loading || actionLoading}
+                    />
                 </div>
             </div>
 
