@@ -105,6 +105,7 @@ export default function RequestModal({ show, onClose, studentData }) {
         try {
             const res = await axios.post("/api/public/submit-request", {
                 lrn: studentData.lrn,
+                verification_token: studentData.verification_token,
                 type: finalType,
                 purpose: purpose,
                 recaptcha_token: captchaVal,

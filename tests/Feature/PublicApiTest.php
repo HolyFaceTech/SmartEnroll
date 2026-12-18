@@ -208,25 +208,37 @@ class PublicApiTest extends TestCase
 
     public function test_check_status_validates_handles_missing_and_returns_student_summary(): void
     {
-        $this->createStudentFixture([
+        $student = $this->createStudentFixture([
             'lrn' => '100000000001',
             'student_number' => '26-00001',
+            'date_of_birth' => '2009-05-10',
             'status' => 'enrolled',
         ]);
 
-        // Validation error
+        // Validation error (invalid LRN + missing date_of_birth)
         $this->postJson('/api/public/check-status', ['lrn' => 'abc'])
             ->assertStatus(422)
-            ->assertJsonValidationErrors(['lrn']);
+            ->assertJsonValidationErrors(['lrn', 'date_of_birth']);
 
-        // Missing LRN
-        $this->postJson('/api/public/check-status', ['lrn' => '999999999999'])
-            ->assertStatus(404)
-            ->assertJsonPath('message', 'LRN not found in our records.');
+        // Missing LRN -> 404
+        $this->postJson('/api/public/check-status', [
+            'lrn' => '999999999999',
+            'date_of_birth' => '2009-05-10',
+        ])->assertStatus(404);
 
-        // Existing LRN
-        $this->postJson('/api/public/check-status', ['lrn' => '100000000001'])
-            ->assertStatus(200)
+        // Wrong Date of Birth -> 404 (prevents PII enumeration)
+        $this->postJson('/api/public/check-status', [
+            'lrn' => '100000000001',
+            'date_of_birth' => '2008-01-01',
+        ])->assertStatus(404);
+
+        // Matching LRN + DOB -> 200 with temporary signed photo_url and no raw storage path
+        $res = $this->postJson('/api/public/check-status', [
+            'lrn' => '100000000001',
+            'date_of_birth' => '2009-05-10',
+        ]);
+
+        $res->assertStatus(200)
             ->assertJson([
                 'student_number' => '26-00001',
                 'lrn' => '100000000001',
@@ -237,8 +249,12 @@ class PublicApiTest extends TestCase
                 'term' => '1st',
                 'strand' => ['code' => 'STEM'],
                 'section' => ['name' => 'STEM-11A'],
-                'photo_2x2' => 'students/100000000001/photo.png',
-            ]);
+            ])
+            ->assertJsonMissingPath('photo_2x2');
+
+        $photoUrl = (string) $res->json('photo_url');
+        $this->assertStringContainsString("/api/files/student/{$student->id}/photo_2x2", $photoUrl);
+        $this->assertStringContainsString('signature=', $photoUrl);
     }
 
     public function test_enroll_new_rejects_when_schedule_is_missing_or_closed(): void
@@ -362,6 +378,24 @@ class PublicApiTest extends TestCase
                 'student_number' => '26-00001',
                 'strand_code' => 'STEM',
             ]);
+
+        $verifyRes = $this->postJson('/api/public/verify-request', [
+            'lrn' => '100000000001',
+            'date_of_birth' => '2009-05-10',
+        ]);
+
+        $verifyRes->assertStatus(200)
+            ->assertJson([
+                'first_name' => 'Juan',
+                'middle_name' => 'Santos',
+                'last_name' => 'Dela Cruz',
+                'suffix' => 'Jr.',
+                'full_name' => 'Juan Santos Dela Cruz Jr.',
+                'student_number' => '26-00001',
+                'strand_code' => 'STEM',
+            ]);
+
+        $this->assertNotEmpty($verifyRes->json('verification_token'));
     }
 
     public function test_submit_request_validates_checks_recaptcha_creates_request_and_queues_email(): void
@@ -370,6 +404,7 @@ class PublicApiTest extends TestCase
         $student = $this->createStudentFixture([
             'lrn' => '100000000001',
             'email' => 'juan@example.test',
+            'date_of_birth' => '2009-05-10',
         ]);
 
         Http::fake([
@@ -379,14 +414,22 @@ class PublicApiTest extends TestCase
                 ->push(['success' => true], 200),
         ]);
 
-        // Validation error
+        // Validation error (requires verification_token too)
         $this->postJson('/api/public/submit-request', [])
             ->assertStatus(422)
-            ->assertJsonValidationErrors(['lrn', 'type', 'recaptcha_token']);
+            ->assertJsonValidationErrors(['lrn', 'verification_token', 'type', 'recaptcha_token']);
 
-        // Failed reCAPTCHA
+        // Issue a legitimate one-time verification token first
+        $verifyRes = $this->postJson('/api/public/verify-request', [
+            'lrn' => '100000000001',
+            'date_of_birth' => '2009-05-10',
+        ])->assertStatus(200);
+        $verificationToken = (string) $verifyRes->json('verification_token');
+
+        // Attempt 1/3: Failed reCAPTCHA (does NOT consume verification token)
         $this->postJson('/api/public/submit-request', [
             'lrn' => '100000000001',
+            'verification_token' => $verificationToken,
             'type' => 'Good Moral Certificate',
             'purpose' => 'College Application',
             'recaptcha_token' => 'bad-token',
@@ -394,19 +437,10 @@ class PublicApiTest extends TestCase
             ->assertStatus(422)
             ->assertJsonPath('message', 'CAPTCHA verification failed. Please try again.');
 
-        // Unknown LRN -> 404
-        $this->postJson('/api/public/submit-request', [
-            'lrn' => '999999999999',
-            'type' => 'Good Moral Certificate',
-            'purpose' => 'College Application',
-            'recaptcha_token' => 'valid-token',
-        ])
-            ->assertStatus(404)
-            ->assertJsonPath('message', "LRN not found. Please visit the Registrar's Office.");
-
-        // Valid submission creates pending DocumentRequest and queues email
+        // Attempt 2/3: Valid submission creates pending DocumentRequest, queues email, and consumes token
         $this->postJson('/api/public/submit-request', [
             'lrn' => '100000000001',
+            'verification_token' => $verificationToken,
             'type' => 'Form 137, Good Moral Certificate',
             'purpose' => 'Scholarship Application',
             'recaptcha_token' => 'valid-token',
@@ -424,5 +458,51 @@ class PublicApiTest extends TestCase
         Mail::assertQueued(StudentRequest::class, function (StudentRequest $mail) use ($student) {
             return $mail->hasTo($student->email);
         });
+
+        // Attempt 3/3: Replaying the consumed verification token -> 403
+        $this->postJson('/api/public/submit-request', [
+            'lrn' => '100000000001',
+            'verification_token' => $verificationToken,
+            'type' => 'Good Moral Certificate',
+            'purpose' => 'Replay Attempt',
+            'recaptcha_token' => 'valid-token',
+        ])->assertStatus(403);
+    }
+
+    public function test_submit_request_rejects_forged_and_mismatched_verification_tokens(): void
+    {
+        $this->createStudentFixture([
+            'lrn' => '100000000001',
+            'email' => 'juan@example.test',
+            'date_of_birth' => '2009-05-10',
+        ]);
+
+        Http::fake([
+            'https://www.google.com/recaptcha/api/siteverify' => Http::response(['success' => true], 200),
+        ]);
+
+        $verifyRes = $this->postJson('/api/public/verify-request', [
+            'lrn' => '100000000001',
+            'date_of_birth' => '2009-05-10',
+        ])->assertStatus(200);
+        $verificationToken = (string) $verifyRes->json('verification_token');
+
+        // Forged / unknown token for an existing student -> 403
+        $this->postJson('/api/public/submit-request', [
+            'lrn' => '100000000001',
+            'verification_token' => 'forged-token-12345',
+            'type' => 'Good Moral Certificate',
+            'purpose' => 'College Application',
+            'recaptcha_token' => 'valid-token',
+        ])->assertStatus(403);
+
+        // Valid token used against a different LRN -> 403
+        $this->postJson('/api/public/submit-request', [
+            'lrn' => '999999999999',
+            'verification_token' => $verificationToken,
+            'type' => 'Good Moral Certificate',
+            'purpose' => 'College Application',
+            'recaptcha_token' => 'valid-token',
+        ])->assertStatus(403);
     }
 }

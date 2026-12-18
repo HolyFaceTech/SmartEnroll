@@ -36,7 +36,6 @@ export default function PublicLayout() {
     const [showTerms, setShowTerms] = useState(false);
     const [searchLrn, setSearchLrn] = useState("");
     const [showStatus, setShowStatus] = useState(false);
-    const [statusResult, setStatusResult] = useState(null);
     const [strands, setStrands] = useState([]);
     const [loading, setLoading] = useState(true);
 
@@ -44,8 +43,6 @@ export default function PublicLayout() {
 
     const [showAnnexConfirm, setShowAnnexConfirm] = useState(false);
     const [isDownloading, setIsDownloading] = useState(false);
-
-    const [isCheckingStatus, setIsCheckingStatus] = useState(false);
 
     const [showAnnexDropdown, setShowAnnexDropdown] = useState(false);
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -150,7 +147,7 @@ export default function PublicLayout() {
         };
     }, [isMobileMenuOpen]);
 
-    const handleQuickSearch = async (e) => {
+    const handleQuickSearch = (e) => {
         e.preventDefault();
         if (searchLrn.length !== 12) {
             return Toast.fire({
@@ -159,28 +156,12 @@ export default function PublicLayout() {
             });
         }
 
-        setIsCheckingStatus(true);
-
-        try {
-            const res = await axios.post("/api/public/check-status", {
-                lrn: searchLrn,
-            });
-            setStatusResult(res.data);
-            setIsMobileMenuOpen(false);
-            setShowStatus(true);
-        } catch (e) {
-            Toast.fire({
-                icon: "error",
-                title: "LRN not found in the system.",
-            });
-        } finally {
-            setIsCheckingStatus(false);
-        }
+        setIsMobileMenuOpen(false);
+        setShowStatus(true);
     };
 
     const handleCloseStatus = () => {
         setShowStatus(false);
-        setStatusResult(null);
         setSearchLrn("");
     };
 
@@ -910,7 +891,7 @@ export default function PublicLayout() {
 
             <StatusCheckModal
                 show={showStatus}
-                student={statusResult}
+                initialLrn={searchLrn}
                 onClose={handleCloseStatus}
             />
 
@@ -929,8 +910,6 @@ export default function PublicLayout() {
                 show={isDownloading}
                 message="DOWNLOADING ANNEX FILES..."
             />
-
-            <Loading show={isCheckingStatus} message="SEARCHING RECORD..." />
         </div>
     );
 }

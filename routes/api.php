@@ -39,14 +39,14 @@ Route::group(['prefix' => 'public'], function () {
         /** About Enrollments */
         Route::middleware('throttle:public-lookup')->group(function () {
             Route::post('/check-lrn', [PublicController::class, 'checkLrn']);
-            Route::post('/check-status', [PublicController::class, 'checkStatus']);
         });
         Route::middleware('throttle:public-enroll')->group(function () {
             Route::post('/enroll', [PublicController::class, 'enrollNew']);
         });
 
-        /** Request Form */
+        /** PII-Protected Lookups & Request Form */
         Route::middleware('throttle:public-verify-pii')->group(function () {
+            Route::post('/check-status', [PublicController::class, 'checkStatus']);
             Route::post('/verify-request', [PublicController::class, 'verifyForRequest']);
         });
         Route::middleware('throttle:public-request')->group(function () {

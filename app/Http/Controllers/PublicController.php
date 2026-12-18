@@ -13,16 +13,22 @@ use App\Services\Sidebar\SidebarIndicatorService;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class PublicController extends Controller
 {
+    private const REQUEST_VERIFY_CACHE_PREFIX = 'public_request_verify:';
+
+    private const REQUEST_VERIFY_TTL_MINUTES = 15;
+
     /** Get Enrollment Settings */
     public function getSettings()
     {
@@ -94,20 +100,31 @@ class PublicController extends Controller
         }
     }
 
-    /** Check Enrollment Status */
+    /** Check Enrollment Status (Requires LRN + Date of Birth to protect student PII) */
     public function checkStatus(Request $request)
     {
         try {
             $request->validate([
                 'lrn' => 'required|digits:12',
+                'date_of_birth' => 'required|date',
+            ], [
+                'lrn.required' => 'LRN is required.',
+                'lrn.digits' => 'LRN must be exactly 12 digits.',
+                'date_of_birth.required' => 'Date of Birth is required.',
+                'date_of_birth.date' => 'Please provide a valid Date of Birth.',
             ]);
 
             $student = Student::with(['strand', 'section', 'academic', 'requirement'])
                 ->where('lrn', $request->lrn)
+                ->whereHas('profile', function ($query) use ($request) {
+                    $query->whereDate('date_of_birth', $request->date_of_birth);
+                })
                 ->first();
 
             if (! $student) {
-                return response()->json(['message' => 'LRN not found in our records.'], 404);
+                return response()->json([
+                    'message' => 'Record not found. Please check your LRN and Date of Birth.',
+                ], 404);
             }
 
             return response()->json([
@@ -126,7 +143,7 @@ class PublicController extends Controller
                 'section' => [
                     'name' => $student->section->name ?? 'TBA',
                 ],
-                'photo_2x2' => $student->requirement->photo_2x2 ?? null,
+                'photo_url' => $student->requirement?->signedFileUrl('photo_2x2', 5),
             ], 200);
 
         } catch (HttpExceptionInterface $e) {
@@ -328,7 +345,7 @@ class PublicController extends Controller
         }
     }
 
-    /** Verify LRN for Request */
+    /** Verify LRN + Date of Birth for Request and issue one-time verification token */
     public function verifyForRequest(Request $request)
     {
         try {
@@ -350,6 +367,16 @@ class PublicController extends Controller
                 ], 404);
             }
 
+            $verificationToken = Str::random(40);
+            Cache::put(
+                self::REQUEST_VERIFY_CACHE_PREFIX.$verificationToken,
+                [
+                    'student_id' => $student->id,
+                    'lrn' => $student->lrn,
+                ],
+                now()->addMinutes(self::REQUEST_VERIFY_TTL_MINUTES)
+            );
+
             $fullName = collect([
                 $student->first_name,
                 $student->middle_name,
@@ -368,6 +395,7 @@ class PublicController extends Controller
                 'full_name' => $fullName,
                 'student_number' => $student->student_number ?? 'N/A',
                 'strand_code' => $student->strand->code ?? 'N/A',
+                'verification_token' => $verificationToken,
             ], 200);
 
         } catch (HttpExceptionInterface $e) {
@@ -381,16 +409,18 @@ class PublicController extends Controller
         }
     }
 
-    /** Request Form */
+    /** Request Form (Requires valid one-time verification_token from verifyForRequest + reCAPTCHA) */
     public function submitRequest(Request $request)
     {
         try {
             $request->validate([
                 'lrn' => 'required|digits:12',
+                'verification_token' => 'required|string',
                 'type' => 'required|string|max:1000',
                 'purpose' => 'nullable|string|max:1000',
                 'recaptcha_token' => 'required|string',
             ], [
+                'verification_token.required' => 'Verification session is required. Please verify your LRN and Date of Birth first.',
                 'recaptcha_token.required' => 'Please complete the CAPTCHA verification.',
             ]);
 
@@ -400,9 +430,27 @@ class PublicController extends Controller
                 ], 422);
             }
 
-            $student = Student::where('lrn', $request->lrn)->first();
+            $cacheKey = self::REQUEST_VERIFY_CACHE_PREFIX.$request->input('verification_token');
+            $verifiedContext = Cache::get($cacheKey);
+
+            if (
+                ! is_array($verifiedContext)
+                || empty($verifiedContext['lrn'])
+                || empty($verifiedContext['student_id'])
+                || ! hash_equals((string) $verifiedContext['lrn'], (string) $request->lrn)
+            ) {
+                return response()->json([
+                    'message' => 'Verification session expired or invalid. Please verify your LRN and Date of Birth again.',
+                ], 403);
+            }
+
+            $student = Student::where('id', $verifiedContext['student_id'])
+                ->where('lrn', $request->lrn)
+                ->first();
 
             if (! $student) {
+                Cache::forget($cacheKey);
+
                 return response()->json([
                     'message' => 'LRN not found. Please visit the Registrar\'s Office.',
                 ], 404);
@@ -414,6 +462,9 @@ class PublicController extends Controller
                 'purpose' => $request->purpose,
                 'status' => 'pending',
             ]);
+
+            // Consume token so it cannot be replayed
+            Cache::forget($cacheKey);
 
             try {
                 if (! empty($student->email)) {

@@ -69,13 +69,14 @@ class SidebarIndicatorApiTest extends TestCase
             'status' => 'enrolled',
         ]);
 
-        $student->academic()->create([
-            'current_school_attended' => 'San Jose National High School',
-            'strand_id' => $strand->id,
-            'grade_level' => '11',
-            'term' => '1st',
-            'school_year' => '2026-2027',
-            'learning_modality' => 'Face-to-Face',
+        $student->profile()->create([
+            'date_of_birth' => '2009-05-10',
+            'gender' => 'Male',
+            'place_of_birth' => 'San Jose',
+            'citizenship' => 'Filipino',
+            'civil_status' => 'Single',
+            'religion' => 'Catholic',
+            'home_address' => '123 Main St',
         ]);
 
         return $student;
@@ -257,9 +258,16 @@ class SidebarIndicatorApiTest extends TestCase
         $student = $this->createStudent('109500000003');
         $staff = $this->createUser('staff', 'staff.ws@example.test');
 
+        // Verify student first to obtain one-time verification token
+        $verifyRes = $this->postJson('/api/public/verify-request', [
+            'lrn' => $student->lrn,
+            'date_of_birth' => '2009-05-10',
+        ])->assertStatus(200);
+
         // Public request submission -> registrar count becomes 1
         $this->postJson('/api/public/submit-request', [
             'lrn' => $student->lrn,
+            'verification_token' => $verifyRes->json('verification_token'),
             'type' => 'Good Moral Certificate',
             'purpose' => 'Scholarship',
             'recaptcha_token' => 'valid-token',
