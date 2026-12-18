@@ -125,4 +125,6 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
+    'sidebar_broadcast_debounce_seconds' => (int) env('SIDEBAR_BROADCAST_DEBOUNCE_SECONDS', 0),
+
 ];

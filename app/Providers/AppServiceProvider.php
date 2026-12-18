@@ -3,11 +3,14 @@
 namespace App\Providers;
 
 use App\Models\ActivityLog;
+use App\Models\EnrollmentSetting;
 use App\Models\Request as DocumentRequest;
+use App\Models\Strand;
 use App\Models\Student;
 use App\Services\Dashboard\DashboardService;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
@@ -29,11 +32,20 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureRateLimiting();
 
-        $invalidate = static fn () => DashboardService::bumpCacheVersion();
+        // Invalidate dashboard analytics only on academic/request mutations (not every ActivityLog login/view)
+        $invalidateDashboard = static fn () => DashboardService::bumpCacheVersion();
+        Student::created($invalidateDashboard);
+        DocumentRequest::created($invalidateDashboard);
 
-        ActivityLog::created($invalidate);
-        Student::created($invalidate);
-        DocumentRequest::created($invalidate);
+        // Auto-invalidate cached public reference endpoints whenever records change
+        $forgetSettings = static fn () => Cache::forget('public_enrollment_settings');
+        EnrollmentSetting::saved($forgetSettings);
+        EnrollmentSetting::deleted($forgetSettings);
+
+        $forgetStrands = static fn () => Cache::forget('public_strands');
+        Strand::saved($forgetStrands);
+        Strand::deleted($forgetStrands);
+        Strand::restored($forgetStrands);
     }
 
     /**

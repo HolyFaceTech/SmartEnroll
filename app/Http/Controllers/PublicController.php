@@ -29,11 +29,15 @@ class PublicController extends Controller
 
     private const REQUEST_VERIFY_TTL_MINUTES = 15;
 
-    /** Get Enrollment Settings */
+    /** Get Enrollment Settings (Cached for 5 minutes; auto-invalidated on model changes) */
     public function getSettings()
     {
         try {
-            $settings = EnrollmentSetting::latest()->first();
+            $settings = Cache::remember(
+                'public_enrollment_settings',
+                now()->addMinutes(5),
+                static fn () => EnrollmentSetting::latest()->first()
+            );
 
             return response()->json($settings);
         } catch (HttpExceptionInterface $e) {
@@ -45,11 +49,15 @@ class PublicController extends Controller
         }
     }
 
-    /** Get Strands */
+    /** Get Strands (Cached for 10 minutes; auto-invalidated on model changes) */
     public function getStrands()
     {
         try {
-            $strands = Strand::select('id', 'code', 'description')->get();
+            $strands = Cache::remember(
+                'public_strands',
+                now()->addMinutes(10),
+                static fn () => Strand::select('id', 'code', 'description')->get()
+            );
 
             return response()->json($strands);
         } catch (HttpExceptionInterface $e) {
@@ -221,78 +229,93 @@ class PublicController extends Controller
                 ], 422);
             }
 
-            return DB::transaction(function () use ($request, $settings) {
+            $folderName = trim((string) $request->lrn);
+            $disk = Storage::disk(StudentRequirement::STORAGE_DISK);
+            $disk->makeDirectory("students/{$folderName}");
 
-                $student = Student::create([
-                    'lrn' => $request->lrn,
-                    'first_name' => $request->first_name,
-                    'last_name' => $request->last_name,
-                    'middle_name' => $request->middle_name,
-                    'suffix' => $request->suffix,
-                    'email' => $request->email,
-                    'contact_number' => $request->contact_number,
-                    'status' => 'pending',
-                ]);
+            $filePaths = [];
+            $uploadedFiles = [];
+            $fileMap = [
+                'file_psa' => 'psa',
+                'file_form137' => 'form_137',
+                'file_good_moral' => 'good_moral',
+                'file_diploma' => 'diploma',
+                'file_card' => 'form_138',
+                'file_picture' => 'photo_2x2',
+            ];
 
-                $student->profile()->create($request->only([
-                    'date_of_birth', 'gender', 'place_of_birth', 'citizenship',
-                    'civil_status', 'religion', 'home_address', 'provincial_address',
-                ]));
-
-                $student->academic()->create([
-                    'current_school_attended' => $request->current_school_attended,
-                    'strand_id' => $request->strand_id,
-                    'learning_modality' => $request->learning_modality,
-                    'general_average' => $request->general_average,
-                    'grade_level' => '11',
-                    'term' => '1st',
-                    'school_year' => $settings->school_year,
-                    'section_id' => null,
-                ]);
-
-                $student->family()->create($request->only([
-                    'employer_name', 'employer_contact', 'father_name', 'father_occupation',
-                    'father_contact', 'mother_name', 'mother_occupation', 'mother_contact',
-                    'guardian_name', 'guardian_occupation', 'guardian_contact',
-                ]));
-
-                $folderName = trim($student->lrn);
-                Storage::disk(StudentRequirement::STORAGE_DISK)->makeDirectory("students/{$folderName}");
-
-                $filePaths = [];
-                $fileMap = [
-                    'file_psa' => 'psa',
-                    'file_form137' => 'form_137',
-                    'file_good_moral' => 'good_moral',
-                    'file_diploma' => 'diploma',
-                    'file_card' => 'form_138',
-                    'file_picture' => 'photo_2x2',
-                ];
-
+            try {
                 foreach ($fileMap as $requestKey => $dbKey) {
                     if ($request->hasFile($requestKey)) {
                         $file = $request->file($requestKey);
-                        $filename = time().'_'.preg_replace('/[^A-Za-z0-9\-\.]/', '_', $file->getClientOriginalName());
+                        $filename = time().'_'.Str::random(6).'_'.preg_replace('/[^A-Za-z0-9\-\.]/', '_', $file->getClientOriginalName());
                         $path = $file->storeAs("students/{$folderName}", $filename, StudentRequirement::STORAGE_DISK);
                         $filePaths[$dbKey] = $path;
+                        $uploadedFiles[] = $path;
                     }
                 }
 
-                $student->requirement()->create(array_merge(['hard_copies' => []], $filePaths));
+                $student = DB::transaction(function () use ($request, $settings, $filePaths) {
+                    $student = Student::create([
+                        'lrn' => $request->lrn,
+                        'first_name' => $request->first_name,
+                        'last_name' => $request->last_name,
+                        'middle_name' => $request->middle_name,
+                        'suffix' => $request->suffix,
+                        'email' => $request->email,
+                        'contact_number' => $request->contact_number,
+                        'status' => 'pending',
+                    ]);
 
-                try {
-                    Mail::to($student->email)->queue(new StudentApplication($student));
-                } catch (\Throwable $mailError) {
-                    Log::warning('Public Enrollment Email Failed: '.$mailError->getMessage());
+                    $student->profile()->create($request->only([
+                        'date_of_birth', 'gender', 'place_of_birth', 'citizenship',
+                        'civil_status', 'religion', 'home_address', 'provincial_address',
+                    ]));
+
+                    $student->academic()->create([
+                        'current_school_attended' => $request->current_school_attended,
+                        'strand_id' => $request->strand_id,
+                        'learning_modality' => $request->learning_modality,
+                        'general_average' => $request->general_average,
+                        'grade_level' => '11',
+                        'term' => '1st',
+                        'school_year' => $settings->school_year,
+                        'section_id' => null,
+                    ]);
+
+                    $student->family()->create($request->only([
+                        'employer_name', 'employer_contact', 'father_name', 'father_occupation',
+                        'father_contact', 'mother_name', 'mother_occupation', 'mother_contact',
+                        'guardian_name', 'guardian_occupation', 'guardian_contact',
+                    ]));
+
+                    $student->requirement()->create(array_merge(['hard_copies' => []], $filePaths));
+
+                    return $student;
+                });
+            } catch (\Throwable $txError) {
+                // Clean up only the files uploaded during this failed request
+                foreach ($uploadedFiles as $path) {
+                    if ($disk->exists($path)) {
+                        $disk->delete($path);
+                    }
                 }
 
-                DB::afterCommit(fn () => app(SidebarIndicatorService::class)->broadcastRegistrar());
+                throw $txError;
+            }
 
-                return response()->json([
-                    'message' => 'Application submitted successfully!',
-                    'student_id' => $student->id,
-                ], 201);
-            });
+            try {
+                Mail::to($student->email)->queue(new StudentApplication($student));
+            } catch (\Throwable $mailError) {
+                Log::warning('Public Enrollment Email Failed: '.$mailError->getMessage());
+            }
+
+            app(SidebarIndicatorService::class)->broadcastRegistrar();
+
+            return response()->json([
+                'message' => 'Application submitted successfully!',
+                'student_id' => $student->id,
+            ], 201);
 
         } catch (HttpExceptionInterface $e) {
             throw $e;

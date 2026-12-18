@@ -12,6 +12,7 @@ use App\Models\Strand;
 use App\Models\Student;
 use App\Models\Subject;
 use App\Models\User;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -89,11 +90,19 @@ class SidebarIndicatorService
 
     public function broadcastRegistrar(): void
     {
+        if (! $this->acquireBroadcastSlot('sidebar.registrar')) {
+            return;
+        }
+
         $this->safeBroadcast('sidebar.registrar', $this->getRegistrarIndicators());
     }
 
     public function broadcastAdmin(): void
     {
+        if (! $this->acquireBroadcastSlot('sidebar.admin')) {
+            return;
+        }
+
         $this->safeBroadcast('sidebar.admin', $this->getAdminIndicators());
     }
 
@@ -101,6 +110,17 @@ class SidebarIndicatorService
     {
         $this->broadcastRegistrar();
         $this->broadcastAdmin();
+    }
+
+    private function acquireBroadcastSlot(string $channel): bool
+    {
+        $debounceSeconds = max(0, (int) config('app.sidebar_broadcast_debounce_seconds', 0));
+
+        if ($debounceSeconds === 0) {
+            return true;
+        }
+
+        return Cache::add("sidebar_broadcast_debounce:{$channel}", 1, now()->addSeconds($debounceSeconds));
     }
 
     private function safeBroadcast(string $channel, array $indicators): void
