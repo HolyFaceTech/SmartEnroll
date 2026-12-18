@@ -422,7 +422,6 @@ export default function PublicLayout() {
                                             placeholder="Enter 12-Digit LRN..."
                                             value={searchLrn}
                                             onChange={onSearchChange}
-                                            disabled={isCheckingStatus}
                                         />
                                     </div>
                                 </form>
@@ -719,7 +718,6 @@ export default function PublicLayout() {
                                     placeholder="12-Digit LRN..."
                                     value={searchLrn}
                                     onChange={onSearchChange}
-                                    disabled={isCheckingStatus}
                                 />
                             </div>
                         </form>

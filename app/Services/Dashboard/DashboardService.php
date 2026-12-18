@@ -24,34 +24,54 @@ class DashboardService
     /** Metadata for initial dashboard filter hydration */
     public function getMeta(User $authUser): array
     {
-        $setting = EnrollmentSetting::latest()->first();
+        $version = self::getCacheVersion();
 
-        $schoolYears = StudentAcademic::query()
-            ->join('students', 'student_academics.student_id', '=', 'students.id')
-            ->whereNull('students.deleted_at')
-            ->whereNotNull('student_academics.school_year')
-            ->distinct()
-            ->orderByDesc('student_academics.school_year')
-            ->pluck('student_academics.school_year')
-            ->values();
+        $sharedMeta = Cache::remember(
+            "dashboard:v2:meta:v{$version}",
+            now()->addMinutes(5),
+            static function (): array {
+                $setting = EnrollmentSetting::latest()->first();
 
-        if ($setting && ! $schoolYears->contains($setting->school_year)) {
-            $schoolYears->prepend($setting->school_year);
-        }
+                $schoolYears = StudentAcademic::query()
+                    ->join('students', 'student_academics.student_id', '=', 'students.id')
+                    ->whereNull('students.deleted_at')
+                    ->whereNotNull('student_academics.school_year')
+                    ->distinct()
+                    ->orderByDesc('student_academics.school_year')
+                    ->pluck('student_academics.school_year')
+                    ->values();
 
-        if ($schoolYears->isEmpty()) {
-            $year = (int) now(self::DISPLAY_TIMEZONE)->format('Y');
-            $schoolYears->push("{$year}-".($year + 1));
-        }
+                if ($setting && ! $schoolYears->contains($setting->school_year)) {
+                    $schoolYears->prepend($setting->school_year);
+                }
 
-        $strands = Strand::query()
-            ->select(['id', 'code', 'description'])
-            ->orderBy('code')
-            ->get();
+                if ($schoolYears->isEmpty()) {
+                    $year = (int) now(self::DISPLAY_TIMEZONE)->format('Y');
+                    $schoolYears->push("{$year}-".($year + 1));
+                }
+
+                $strands = Strand::query()
+                    ->select(['id', 'code', 'description'])
+                    ->orderBy('code')
+                    ->get();
+
+                return [
+                    'active_setting' => $setting ? [
+                        'school_year' => $setting->school_year,
+                        'term' => $setting->term,
+                        'start_date' => $setting->start_date?->format('Y-m-d'),
+                        'end_date' => $setting->end_date?->format('Y-m-d'),
+                    ] : null,
+                    'default_school_year' => $setting?->school_year ?? $schoolYears->first(),
+                    'school_years' => $schoolYears,
+                    'strands' => $strands,
+                ];
+            }
+        );
 
         $role = strtolower((string) $authUser->role);
 
-        return [
+        return array_merge([
             'role' => $role,
             'timezone' => self::DISPLAY_TIMEZONE,
             'capabilities' => [
@@ -62,18 +82,9 @@ class DashboardService
                 'can_manage_sections' => in_array($role, ['head', 'staff'], true),
                 'can_manage_settings' => $role === 'head',
             ],
-            'active_setting' => $setting ? [
-                'school_year' => $setting->school_year,
-                'term' => $setting->term,
-                'start_date' => $setting->start_date?->format('Y-m-d'),
-                'end_date' => $setting->end_date?->format('Y-m-d'),
-            ] : null,
-            'default_school_year' => $setting?->school_year ?? $schoolYears->first(),
-            'school_years' => $schoolYears,
-            'strands' => $strands,
             'terms' => ['1st', '2nd', '3rd'],
             'grade_levels' => ['11', '12'],
-        ];
+        ], $sharedMeta);
     }
 
     /** Role-scoped dashboard overview with short-lived caching */
@@ -115,63 +126,77 @@ class DashboardService
         ];
 
         $version = self::getCacheVersion();
-        $userSegment = $role === 'admin' ? 'global' : $authUser->id;
-        $cacheKey = "dashboard:v2:v{$version}:".md5($role.'|'.$userSegment.'|'.json_encode($normalizedFilters));
+        $cacheKey = "dashboard:v2:v{$version}:".md5($role.'|'.json_encode($normalizedFilters));
 
         if ($forceRefresh) {
             Cache::forget($cacheKey);
         }
 
-        $wasCached = Cache::has($cacheKey);
+        $payload = Cache::get($cacheKey);
+        $wasCached = $payload !== null;
 
-        $payload = Cache::remember($cacheKey, now()->addSeconds(self::CACHE_TTL_SECONDS), function () use (
-            $authUser,
-            $role,
-            $setting,
-            $normalizedFilters,
-            $startDb,
-            $endDb,
-            $startDisplay,
-            $endDisplay
-        ) {
-            $data = [
-                'meta' => [
-                    'role' => $role,
-                    'generated_at' => now(self::DISPLAY_TIMEZONE)->toIso8601String(),
-                    'timezone' => self::DISPLAY_TIMEZONE,
-                    'cached' => false,
-                    'filters_applied' => $normalizedFilters,
-                    'enrollment_window' => $this->resolveEnrollmentWindow($setting),
-                ],
-                'shared' => $this->academicMetrics->build(
-                    $authUser,
-                    $normalizedFilters,
-                    $startDb,
-                    $endDb,
-                    self::DISPLAY_TIMEZONE
-                ),
-            ];
+        if ($payload === null) {
+            $payload = Cache::lock("lock:{$cacheKey}", 30)->block(30, function () use (
+                $cacheKey,
+                $authUser,
+                $role,
+                $setting,
+                $normalizedFilters,
+                $startDb,
+                $endDb,
+                $startDisplay,
+                $endDisplay
+            ) {
+                $existing = Cache::get($cacheKey);
+                if ($existing !== null) {
+                    return $existing;
+                }
 
-            if (in_array($role, ['admin', 'head'], true)) {
-                $data['management'] = $this->managementMetrics->build(
-                    $role,
-                    $normalizedFilters,
-                    $startDb,
-                    $endDb,
-                    $startDisplay,
-                    $endDisplay,
-                    self::DISPLAY_TIMEZONE
-                );
-            }
+                $data = [
+                    'meta' => [
+                        'role' => $role,
+                        'generated_at' => now(self::DISPLAY_TIMEZONE)->toIso8601String(),
+                        'timezone' => self::DISPLAY_TIMEZONE,
+                        'cached' => false,
+                        'filters_applied' => $normalizedFilters,
+                        'enrollment_window' => $this->resolveEnrollmentWindow($setting),
+                    ],
+                    'shared' => $this->academicMetrics->build(
+                        $authUser,
+                        $normalizedFilters,
+                        $startDb,
+                        $endDb,
+                        self::DISPLAY_TIMEZONE
+                    ),
+                ];
 
-            if ($role === 'admin') {
-                $data['system_governance'] = $this->governanceMetrics->build(self::DISPLAY_TIMEZONE);
-            }
+                if (in_array($role, ['admin', 'head'], true)) {
+                    $data['management'] = $this->managementMetrics->build(
+                        $role,
+                        $normalizedFilters,
+                        $startDb,
+                        $endDb,
+                        $startDisplay,
+                        $endDisplay,
+                        self::DISPLAY_TIMEZONE
+                    );
+                }
 
-            return $data;
-        });
+                if ($role === 'admin') {
+                    $data['system_governance'] = $this->governanceMetrics->build(self::DISPLAY_TIMEZONE);
+                }
+
+                Cache::put($cacheKey, $data, now()->addSeconds(self::CACHE_TTL_SECONDS));
+
+                return $data;
+            });
+        }
 
         $payload['meta']['cached'] = $wasCached;
+        $payload['shared']['recent_activity'] = $this->academicMetrics->getRecentActivity(
+            $authUser,
+            self::DISPLAY_TIMEZONE
+        );
 
         return $payload;
     }

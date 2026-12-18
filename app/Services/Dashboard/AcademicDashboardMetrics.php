@@ -90,7 +90,7 @@ class AcademicDashboardMetrics
                     'critical_sections' => count($allCriticalSections),
                 ],
             ],
-            'recent_activity' => $this->getRecentActivity($authUser, $displayTz),
+            'recent_activity' => [],
         ];
     }
 
@@ -476,7 +476,7 @@ class AcademicDashboardMetrics
     }
 
     /** Role-scoped recent activity feed matching ActivityLogController RBAC */
-    private function getRecentActivity(User $authUser, string $displayTz): array
+    public function getRecentActivity(User $authUser, string $displayTz): array
     {
         $query = ActivityLog::with([
             'user:id,first_name,middle_name,last_name,suffix,role,deleted_at',

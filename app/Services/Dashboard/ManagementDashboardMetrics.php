@@ -29,8 +29,7 @@ class ManagementDashboardMetrics
         $query = DB::table('students')
             ->join('student_academics', 'students.id', '=', 'student_academics.student_id')
             ->whereNull('students.deleted_at')
-            ->whereBetween('students.created_at', [$startDb, $endDb])
-            ->select(['students.created_at', 'students.status']);
+            ->whereBetween('students.created_at', [$startDb, $endDb]);
 
         $this->applyAcademicFilters($query, $filters);
 
@@ -60,23 +59,30 @@ class ManagementDashboardMetrics
             }
         }
 
-        foreach ($query->cursor() as $row) {
-            if (empty($row->created_at)) {
+        $dailyRows = $query
+            ->selectRaw("
+              DATE(students.created_at) as day_key,
+              COUNT(students.id) as new_applications,
+              SUM(CASE WHEN students.status = 'enrolled' THEN 1 ELSE 0 END) as officially_enrolled
+          ")
+            ->groupByRaw('DATE(students.created_at)')
+            ->get();
+
+        foreach ($dailyRows as $row) {
+            if (empty($row->day_key)) {
                 continue;
             }
-            $dt = Carbon::parse($row->created_at)->setTimezone($displayTz);
+
             $bucketKey = $grouping === 'daily'
-                ? $dt->format('Y-m-d')
-                : $dt->copy()->startOfWeek()->format('Y-m-d');
+                ? (string) $row->day_key
+                : Carbon::parse((string) $row->day_key, $displayTz)->startOfWeek()->format('Y-m-d');
 
             if (! isset($buckets[$bucketKey])) {
                 continue;
             }
 
-            $buckets[$bucketKey]['new_applications']++;
-            if (strtolower((string) $row->status) === 'enrolled') {
-                $buckets[$bucketKey]['officially_enrolled']++;
-            }
+            $buckets[$bucketKey]['new_applications'] += (int) $row->new_applications;
+            $buckets[$bucketKey]['officially_enrolled'] += (int) $row->officially_enrolled;
         }
 
         return [
@@ -124,29 +130,28 @@ class ManagementDashboardMetrics
 
         usort($avgPerStrand, fn ($a, $b) => $b['avg_gwa'] <=> $a['avg_gwa']);
 
-        $feederQuery = DB::table('students')
+        $feederBase = DB::table('students')
             ->join('student_academics', 'students.id', '=', 'student_academics.student_id')
-            ->whereNull('students.deleted_at')
-            ->select('student_academics.current_school_attended');
+            ->whereNull('students.deleted_at');
 
-        $this->applyAcademicFilters($feederQuery, $filters);
+        $this->applyAcademicFilters($feederBase, $filters);
 
-        $schoolCounts = [];
-        $totalStudents = 0;
-        foreach ($feederQuery->cursor() as $row) {
-            $totalStudents++;
-            $school = strtoupper(trim((string) ($row->current_school_attended ?? '')));
-            if ($school === '') {
-                continue;
-            }
-            $schoolCounts[$school] = ($schoolCounts[$school] ?? 0) + 1;
-        }
+        $totalStudents = (int) (clone $feederBase)->count();
 
-        arsort($schoolCounts);
+        $topFeederRows = (clone $feederBase)
+            ->whereNotNull('student_academics.current_school_attended')
+            ->whereRaw("TRIM(student_academics.current_school_attended) != ''")
+            ->selectRaw('UPPER(TRIM(student_academics.current_school_attended)) as school_name, COUNT(*) as school_count')
+            ->groupByRaw('UPPER(TRIM(student_academics.current_school_attended))')
+            ->orderByDesc('school_count')
+            ->limit(5)
+            ->get();
+
         $topFeeders = [];
-        foreach (array_slice($schoolCounts, 0, 5, true) as $schoolName => $count) {
+        foreach ($topFeederRows as $row) {
+            $count = (int) $row->school_count;
             $topFeeders[] = [
-                'school_name' => $schoolName,
+                'school_name' => $row->school_name,
                 'count' => $count,
                 'share_pct' => $totalStudents > 0 ? round(($count / $totalStudents) * 100, 1) : 0.0,
             ];
