@@ -22,6 +22,7 @@ const StaffHelp = lazy(() => import("./pages/staff/Help"));
 // Public
 const Home = lazy(() => import("./pages/public/Home"));
 const Maintenance = lazy(() => import("./pages/public/Maintenance"));
+const NotFound = lazy(() => import("./pages/public/NotFound"));
 
 // Authentications
 const Login = lazy(() => import("./pages/auth/Login"));
@@ -84,7 +85,7 @@ const ProtectedRoute = ({ allowedRoles, children }) => {
     return children;
 };
 
-// Error Boundary for Lazy Chunk Load Failures
+// Error Boundary for Lazy Chunk Load Failures & Unexpected Crashes
 class RouteErrorBoundary extends Component {
     constructor(props) {
         super(props);
@@ -95,36 +96,172 @@ class RouteErrorBoundary extends Component {
         return { hasError: true };
     }
 
+    getSafeHomeTarget() {
+        try {
+            const session = getAuthSession();
+            if (session?.token && session?.user?.role) {
+                const dashboardPath = getDashboardPathByRole(session.user.role);
+                if (dashboardPath && dashboardPath !== "/login") {
+                    return {
+                        href: dashboardPath,
+                        label: "Return to Dashboard",
+                    };
+                }
+            }
+        } catch {}
+        return { href: "/", label: "Return to Home" };
+    }
+
     render() {
         if (this.state.hasError) {
+            const homeTarget = this.getSafeHomeTarget();
+
             return (
                 <div
-                    className="d-flex flex-column align-items-center justify-content-center vh-100 p-4 font-monospace"
-                    style={{ backgroundColor: "var(--color-bg)" }}
+                    className="d-flex flex-column align-items-center justify-content-center min-vh-100 p-4 font-monospace"
+                    style={{
+                        backgroundColor: "var(--color-bg)",
+                        backgroundImage: `
+                            linear-gradient(to right, rgba(0,0,0,0.06) 1px, transparent 1px),
+                            linear-gradient(to bottom, rgba(0,0,0,0.06) 1px, transparent 1px)
+                        `,
+                        backgroundSize: "20px 20px",
+                    }}
                 >
                     <div
-                        className="card-retro p-5 text-center bg-white"
-                        style={{ maxWidth: "480px" }}
+                        className="card-retro bg-white w-100 fade-in overflow-hidden"
+                        style={{
+                            maxWidth: "540px",
+                            border: "3px solid #000",
+                        }}
                     >
-                        <i
-                            className="bi bi-exclamation-triangle-fill text-danger display-3 mb-3 d-block"
-                            style={{ textShadow: "2px 2px 0 #000" }}
-                        ></i>
-                        <h4 className="fw-bold text-dark mb-2">
-                            SOMETHING WENT WRONG
-                        </h4>
-                        <p className="small text-muted mb-4">
-                            A newer version of SmartEnroll may be available or a
-                            network interruption occurred while loading this
-                            page.
-                        </p>
-                        <button
-                            className="btn btn-retro btn-press-retro px-4 py-2 fw-bold"
-                            onClick={() => window.location.reload()}
+                        <div
+                            className="px-4 py-3 d-flex justify-content-between align-items-center flex-wrap gap-2"
+                            style={{
+                                backgroundColor: "var(--color-danger)",
+                                borderBottom: "3px solid #000",
+                            }}
                         >
-                            <i className="bi bi-arrow-clockwise me-2"></i>
-                            RELOAD PAGE
-                        </button>
+                            <div className="d-flex align-items-center gap-2">
+                                <div
+                                    className="bg-white p-1 border border-2 border-dark rounded-circle d-flex align-items-center justify-content-center"
+                                    style={{
+                                        width: "38px",
+                                        height: "38px",
+                                        boxShadow: "2px 2px 0 #000",
+                                    }}
+                                >
+                                    <img
+                                        src="/images/logo.png"
+                                        alt="SmartEnroll Logo"
+                                        style={{
+                                            width: "100%",
+                                            height: "auto",
+                                        }}
+                                    />
+                                </div>
+                                <span
+                                    className="fw-900 text-uppercase lh-1 font-monospace mb-0 text-white font-monospace"
+                                    style={{
+                                        fontSize: "1.60rem",
+                                        letterSpacing: "1px",
+                                        textShadow: "2px 2px 0 #000",
+                                    }}
+                                >
+                                    SMARTENROLL
+                                </span>
+                            </div>
+
+                            <span className="badge bg-dark text-warning border border-dark rounded-0 px-2 py-1 d-inline-flex align-items-center gap-2 btn-action-retro">
+                                <span
+                                    className="bg-danger rounded-circle d-inline-block blink-animation"
+                                    style={{ width: "8px", height: "8px" }}
+                                ></span>
+                                SYSTEM RECOVERY
+                            </span>
+                        </div>
+
+                        <div className="p-4 p-md-5">
+                            <div className="d-flex align-items-center gap-3 mb-3">
+                                <div
+                                    className="d-flex align-items-center justify-content-center border border-2 border-dark text-dark flex-shrink-0"
+                                    style={{
+                                        width: "52px",
+                                        height: "52px",
+                                        backgroundColor: "#F4D03F",
+                                        boxShadow: "3px 3px 0 #000",
+                                        borderRadius: "8px",
+                                    }}
+                                >
+                                    <i className="bi bi-exclamation-triangle-fill fs-3"></i>
+                                </div>
+                                <div>
+                                    <h4 className="fw-bold text-dark text-uppercase mb-0">
+                                        SOMETHING WENT WRONG
+                                    </h4>
+                                    <small className="text-muted">
+                                        Page display was interrupted
+                                    </small>
+                                </div>
+                            </div>
+
+                            <p className="small text-muted mb-3">
+                                SmartEnroll ran into an unexpected issue while
+                                loading this screen. Your saved data is safe.
+                            </p>
+
+                            <div
+                                className="p-3 mb-4 border border-2 border-dark small"
+                                style={{
+                                    backgroundColor: "#fffdf7",
+                                    borderRadius: "6px",
+                                }}
+                            >
+                                <div className="fw-bold text-dark text-uppercase mb-2">
+                                    <i className="bi bi-info-circle-fill text-retro-primary me-2"></i>
+                                    POSSIBLE CAUSES:
+                                </div>
+                                <ul className="mb-0 ps-3 text-muted">
+                                    <li className="mb-1">
+                                        A temporary internet or network
+                                        interruption occurred.
+                                    </li>
+                                    <li>
+                                        A newer version of SmartEnroll was just
+                                        released—reloading will fetch the latest
+                                        files.
+                                    </li>
+                                </ul>
+                            </div>
+
+                            <button
+                                type="button"
+                                className="btn btn-retro btn-press-retro border-2 border-dark fw-bold w-100 py-3"
+                                onClick={() => window.location.reload()}
+                            >
+                                <i className="bi bi-arrow-clockwise me-2"></i>
+                                RELOAD PAGE
+                            </button>
+                        </div>
+
+                        <div
+                            className="px-4 py-3 d-flex justify-content-between align-items-center flex-wrap gap-2 small"
+                            style={{
+                                backgroundColor: "#fcfbf4",
+                                borderTop: "2px solid #000",
+                            }}
+                        >
+                            <a
+                                href={homeTarget.href}
+                                className="fw-bold text-decoration-none text-retro-primary"
+                            >
+                                &larr; {homeTarget.label}
+                            </a>
+                            <span className="text-muted">
+                                &copy; {new Date().getFullYear()} SmartEnroll.v2
+                                System
+                            </span>
+                        </div>
                     </div>
                 </div>
             );
@@ -474,7 +611,7 @@ function App() {
                         </Route>
 
                         {/* 404 */}
-                        <Route path="*" element={<Navigate to="/" replace />} />
+                        <Route path="*" element={<NotFound />} />
                     </Routes>
                 </Suspense>
             </RouteErrorBoundary>
