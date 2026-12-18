@@ -10,6 +10,7 @@ use App\Models\Strand;
 use App\Models\Student;
 use App\Models\Subject;
 use App\Models\User;
+use App\Services\Sidebar\SidebarIndicatorService;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Database\Eloquent\Builder;
@@ -333,6 +334,12 @@ class RecycleBinController extends Controller
             $finalLog = implode(' | ', $logMessages);
             $this->logActivity($authUser->id, 'restore', "Restored from recycle bin: {$finalLog}", $request->ip());
 
+            $indicatorService = app(SidebarIndicatorService::class);
+            $indicatorService->broadcastAdmin();
+            if ($groupedSelections->has('requests') || $groupedSelections->has('students')) {
+                $indicatorService->broadcastRegistrar();
+            }
+
             $returnMsg = "Successfully restored {$totalRestored} item(s). ".$demoteOrphanMsg;
 
             return response()->json(['message' => trim($returnMsg)]);
@@ -445,6 +452,8 @@ class RecycleBinController extends Controller
             $finalLog = implode(' | ', $logMessages);
             $this->logActivity($authUser->id, 'force_delete', "Permanently deleted from recycle bin: {$finalLog}", $request->ip());
 
+            app(SidebarIndicatorService::class)->broadcastAdmin();
+
             return response()->json(['message' => "Permanently deleted {$totalDeleted} item(s)."]);
 
         } catch (HttpExceptionInterface $e) {
@@ -544,6 +553,8 @@ class RecycleBinController extends Controller
                 "Pruned {$totalDeleted} recycle bin item(s) older than ".self::RETENTION_DAYS." days: {$finalLog}",
                 $request->ip()
             );
+
+            app(SidebarIndicatorService::class)->broadcastAdmin();
 
             return response()->json([
                 'message' => "Successfully pruned {$totalDeleted} item(s) older than ".self::RETENTION_DAYS.' days.',

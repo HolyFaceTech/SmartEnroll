@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\ActivityLog;
+use App\Services\Sidebar\SidebarIndicatorService;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Http\Request;
@@ -299,6 +300,8 @@ class ActivityLogController extends Controller
                 'ip_address' => $request->ip(),
             ]);
 
+            app(SidebarIndicatorService::class)->broadcastAdmin();
+
             return response()->json([
                 'message' => "Successfully deleted {$deletedCount} activity log(s) from {$validated['start_date']} to {$validated['end_date']}.",
             ]);
@@ -338,6 +341,8 @@ class ActivityLogController extends Controller
                 'description' => "Pruned {$deletedCount} activity log(s) older than ".self::RETENTION_DAYS.' days',
                 'ip_address' => $request->ip(),
             ]);
+
+            app(SidebarIndicatorService::class)->broadcastAdmin();
 
             return response()->json([
                 'message' => "Successfully pruned {$deletedCount} activity log(s) older than ".self::RETENTION_DAYS.' days.',

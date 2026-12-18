@@ -1,24 +1,24 @@
 /* imports */
-@import 'bootstrap/scss/bootstrap';
-@import 'bootstrap-icons/font/bootstrap-icons.css';
+@import "bootstrap/scss/bootstrap";
+@import "bootstrap-icons/font/bootstrap-icons.css";
 
 /* root and theme */
 :root {
     /* retro pallete */
-    --color-primary: #3F9AAE;   /* Teal Dark */
-    --color-secondary: #79C9C5; /* Teal Light */
-    --color-bg: #FFE2AF;        /* Yellow/Cream (Backgrounds) */
-    --color-danger: #F96E5B;    /* Red/Orange (Alerts/Buttons) */
-    --color-dark: #2d3436;      /* Almost Black (Text) */
+    --color-primary: #3f9aae; /* Teal Dark */
+    --color-secondary: #79c9c5; /* Teal Light */
+    --color-bg: #ffe2af; /* Yellow/Cream (Backgrounds) */
+    --color-danger: #f96e5b; /* Red/Orange (Alerts/Buttons) */
+    --color-dark: #2d3436; /* Almost Black (Text) */
     --color-white: #ffffff;
-    
+
     /* retro styling rule */
     --retro-shadow: 4px 4px 0px #000000; /* Hard Shadow */
-    --retro-border: 2px solid #000000;   /* Thick Border */
-    --retro-radius: 8px;                 /* Slight curve */
+    --retro-border: 2px solid #000000; /* Thick Border */
+    --retro-radius: 8px; /* Slight curve */
 
     /* bootstrap override */
-    --bs-primary: #3F9AAE;
+    --bs-primary: #3f9aae;
     --bs-primary-rgb: 63, 154, 174;
     --bs-body-bg: var(--color-bg);
     --bs-body-color: var(--color-dark);
@@ -28,7 +28,7 @@
 body {
     background-color: var(--color-bg) !important;
     color: var(--color-dark);
-    font-family: 'Courier New', Courier, monospace; /* Retro Typewriter Font */
+    font-family: "Courier New", Courier, monospace; /* Retro Typewriter Font */
 }
 
 /* retro components*/
@@ -84,16 +84,16 @@ body {
 /* hover sink effects */
 .btn-retro-effect {
     transition: all 0.1s cubic-bezier(0.4, 0, 0.2, 1);
-    border-radius: 6px !important; 
+    border-radius: 6px !important;
     border: 2px solid #000 !important;
-    box-shadow: 4px 4px 0px #000 !important; 
-    transform: translate(0, 0); 
+    box-shadow: 4px 4px 0px #000 !important;
+    transform: translate(0, 0);
     position: relative;
 }
 
 .btn-retro-effect:hover {
-    transform: translate(4px, 4px); 
-    box-shadow: 0px 0px 0px #000 !important; 
+    transform: translate(4px, 4px);
+    box-shadow: 0px 0px 0px #000 !important;
 }
 
 .btn-retro-effect:active {
@@ -102,43 +102,45 @@ body {
 }
 
 /* lift effect for actions buttons */
-.btn-action-retro { 
-    transition: all 0.2s ease-in-out; 
-    cursor: pointer; 
+.btn-action-retro {
+    transition: all 0.2s ease-in-out;
+    cursor: pointer;
 }
-.btn-action-retro:hover { 
-    transform: translateY(-2px); 
-    box-shadow: 4px 4px 0 #000 !important; 
+.btn-action-retro:hover {
+    transform: translateY(-2px);
+    box-shadow: 4px 4px 0 #000 !important;
 }
-.btn-action-retro:active { 
-    transform: translateY(0); 
-    box-shadow: 1px 1px 0 #000 !important; 
+.btn-action-retro:active {
+    transform: translateY(0);
+    box-shadow: 1px 1px 0 #000 !important;
 }
 
 /* click effect for main buttons  */
-.btn-press-retro { 
-    transition: all 0.15s ease-in-out; 
-    box-shadow: 4px 4px 0 #000; 
-    transform: translate(0, 0); 
+.btn-press-retro {
+    transition: all 0.15s ease-in-out;
+    box-shadow: 4px 4px 0 #000;
+    transform: translate(0, 0);
 }
-.btn-press-retro:hover { 
-    transform: translate(2px, 2px); 
-    box-shadow: 2px 2px 0 #000 !important; 
+.btn-press-retro:hover {
+    transform: translate(2px, 2px);
+    box-shadow: 2px 2px 0 #000 !important;
 }
-.btn-press-retro:active { 
-    transform: translate(4px, 4px); 
-    box-shadow: 0px 0px 0 #000 !important; 
+.btn-press-retro:active {
+    transform: translate(4px, 4px);
+    box-shadow: 0px 0px 0 #000 !important;
 }
 
 /* Inputs */
-.form-control, .form-select {
+.form-control,
+.form-select {
     border: var(--retro-border) !important;
     border-radius: var(--retro-radius) !important;
     background-color: #fff;
-    box-shadow: 2px 2px 0px rgba(0,0,0,0.1);
+    box-shadow: 2px 2px 0px rgba(0, 0, 0, 0.1);
 }
 
-.form-control:focus, .form-select:focus {
+.form-control:focus,
+.form-select:focus {
     box-shadow: var(--retro-shadow) !important;
     border-color: #000 !important;
     background-color: #fff;
@@ -155,7 +157,7 @@ body {
 .sidebar-retro {
     background-color: var(--color-primary);
     border-right: var(--retro-border);
-    box-shadow: 4px 0px 0px rgba(0,0,0,0.1);
+    box-shadow: 4px 0px 0px rgba(0, 0, 0, 0.1);
 }
 
 /* Sidebar Links */
@@ -170,7 +172,7 @@ body {
 }
 
 .nav-link-retro:hover {
-    background-color: rgba(0,0,0,0.1); /* Darken slightly */
+    background-color: rgba(0, 0, 0, 0.1); /* Darken slightly */
     border: 2px solid #000;
     transform: translateX(5px);
 }
@@ -230,8 +232,12 @@ body {
 /* annimation */
 /* Toga Spinner */
 @keyframes spin-toga {
-    0% { transform: rotate(0deg); }
-    100% { transform: rotate(360deg); }
+    0% {
+        transform: rotate(0deg);
+    }
+    100% {
+        transform: rotate(360deg);
+    }
 }
 
 .toga-spin {
@@ -245,8 +251,14 @@ body {
     animation: fadeIn 0.5s ease-in-out;
 }
 @keyframes fadeIn {
-    from { opacity: 0; transform: translateY(10px); }
-    to { opacity: 1; transform: translateY(0); }
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
 /* alerts and toast */
@@ -266,21 +278,29 @@ div:where(.swal2-container) button.swal2-confirm {
 }
 
 /* utilities */
-.text-retro-primary { color: var(--color-primary); }
-.text-retro-danger { color: var(--color-danger); }
-.bg-retro-bg { background-color: var(--color-bg); }
-
-/* hide arrow for select fields */
-.hide-arrow { 
-    -moz-appearance: none; 
-    -webkit-appearance: none; 
-    appearance: none; 
+.text-retro-primary {
+    color: var(--color-primary);
+}
+.text-retro-danger {
+    color: var(--color-danger);
+}
+.bg-retro-bg {
+    background-color: var(--color-bg);
 }
 
-.fw-900 { font-weight: 900; }
+/* hide arrow for select fields */
+.hide-arrow {
+    -moz-appearance: none;
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+.fw-900 {
+    font-weight: 900;
+}
 
 .btn-staff {
-    background-color: #F4D03F !important; 
+    background-color: #f4d03f !important;
     color: #000 !important;
     display: flex;
     align-items: center;
@@ -290,26 +310,30 @@ div:where(.swal2-container) button.swal2-confirm {
 }
 
 .btn-staff:hover {
-    background-color: #FFFFFF !important;
+    background-color: #ffffff !important;
     transform: translate(4px, 4px) !important;
     box-shadow: 0px 0px 0 #000 !important;
 }
 
-@keyframes blink { 
-    50% { opacity: 0; } 
+@keyframes blink {
+    50% {
+        opacity: 0;
+    }
 }
- 
-.blink-animation { 
-    animation: blink 1s linear infinite; 
+
+.blink-animation {
+    animation: blink 1s linear infinite;
 }
 
 /* Responsive Tweaks */
 @media (max-width: 768px) {
-    .split-layout { flex-direction: column; }
-    .split-left { 
-        min-height: 200px; 
-        border-right: none; 
-        border-bottom: var(--retro-border); 
+    .split-layout {
+        flex-direction: column;
+    }
+    .split-left {
+        min-height: 200px;
+        border-right: none;
+        border-bottom: var(--retro-border);
         flex: 0 0 auto;
     }
     .auth-form-container {
@@ -322,17 +346,17 @@ div:where(.swal2-container) button.swal2-confirm {
 
 /* scrollbar */
 .sidebar-scroll-area::-webkit-scrollbar {
-    width: 5px; 
+    width: 5px;
 }
 .sidebar-scroll-area::-webkit-scrollbar-track {
-    background: transparent; 
+    background: transparent;
 }
 .sidebar-scroll-area::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.2); 
-    border-radius: 10px; 
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 10px;
 }
 .sidebar-scroll-area::-webkit-scrollbar-thumb:hover {
-    background: rgba(255, 255, 255, 0.5); 
+    background: rgba(255, 255, 255, 0.5);
 }
 
 .sidebar-scroll-area {
@@ -343,23 +367,23 @@ div:where(.swal2-container) button.swal2-confirm {
 /* scrollbar table & main panels */
 .table-responsive::-webkit-scrollbar,
 .retro-scroll-area::-webkit-scrollbar {
-    height: 10px; 
+    height: 10px;
     width: 10px;
 }
 .table-responsive::-webkit-scrollbar-track,
 .retro-scroll-area::-webkit-scrollbar-track {
-    background: rgba(0, 0, 0, 0.05); 
+    background: rgba(0, 0, 0, 0.05);
     border-radius: 4px;
 }
 .table-responsive::-webkit-scrollbar-thumb,
 .retro-scroll-area::-webkit-scrollbar-thumb {
-    background: var(--color-dark); 
-    border: 2px solid #fff; 
-    border-radius: 10px; 
+    background: var(--color-dark);
+    border: 2px solid #fff;
+    border-radius: 10px;
 }
 .table-responsive::-webkit-scrollbar-thumb:hover,
 .retro-scroll-area::-webkit-scrollbar-thumb:hover {
-    background: var(--color-primary); 
+    background: var(--color-primary);
     cursor: pointer;
 }
 
@@ -384,19 +408,19 @@ div:where(.swal2-container) button.swal2-confirm {
     border-color: #000;
 }
 
-.accordion-public .accordion-button:not(.collapsed) { 
-    background-color: #F4D03F; 
-    color: #000; 
+.accordion-public .accordion-button:not(.collapsed) {
+    background-color: #f4d03f;
+    color: #000;
 }
 
-.accordion-auth .accordion-button:not(.collapsed) { 
-    background-color: var(--color-primary); 
-    color: #fff; 
+.accordion-auth .accordion-button:not(.collapsed) {
+    background-color: var(--color-primary);
+    color: #fff;
 }
 
-.accordion-admin .accordion-button:not(.collapsed) { 
-    background-color: var(--color-dark); 
-    color: #fff; 
+.accordion-admin .accordion-button:not(.collapsed) {
+    background-color: var(--color-dark);
+    color: #fff;
 }
 
 .step-badge {
@@ -410,14 +434,14 @@ div:where(.swal2-container) button.swal2-confirm {
     font-size: 0.8rem;
     font-weight: bold;
 }
-.step-badge-dark { 
-    background-color: #000; 
-    color: #fff; 
+.step-badge-dark {
+    background-color: #000;
+    color: #fff;
 }
 
-.step-badge-yellow { 
-    background-color: #F4D03F; 
-    color: #000; 
+.step-badge-yellow {
+    background-color: #f4d03f;
+    color: #000;
 }
 
 /* enrollment wizard */
@@ -428,15 +452,16 @@ div:where(.swal2-container) button.swal2-confirm {
     background-color: #fff;
 
     .modal-header-retro {
-        background-color: #F4D03F; 
+        background-color: #f4d03f;
         border-bottom: 3px solid #000;
         color: #000;
         padding: 15px 20px;
     }
 
-    .form-control, .form-select {
+    .form-control,
+    .form-select {
         border-color: #000 !important;
-        border-radius: 0 !important; 
+        border-radius: 0 !important;
         padding: 10px;
         font-size: 0.9rem;
 
@@ -449,9 +474,15 @@ div:where(.swal2-container) button.swal2-confirm {
 
 /* FAQ Image Float */
 @keyframes floatImage {
-    0% { transform: translateY(0px); }
-    50% { transform: translateY(-15px); }
-    100% { transform: translateY(0px); }
+    0% {
+        transform: translateY(0px);
+    }
+    50% {
+        transform: translateY(-15px);
+    }
+    100% {
+        transform: translateY(0px);
+    }
 }
 
 .floating-img {
@@ -460,8 +491,12 @@ div:where(.swal2-container) button.swal2-confirm {
 
 /* Strands Marquee */
 @keyframes scrollX {
-    0% { transform: translateX(0); }
-    100% { transform: translateX(calc(-100% - 1.5rem)); }
+    0% {
+        transform: translateX(0);
+    }
+    100% {
+        transform: translateX(calc(-100% - 1.5rem));
+    }
 }
 
 .marquee-container {
@@ -490,7 +525,9 @@ div:where(.swal2-container) button.swal2-confirm {
     height: 120px;
     cursor: pointer;
     box-shadow: 6px 6px 0px #000;
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    transition:
+        transform 0.2s ease,
+        box-shadow 0.2s ease;
 }
 
 .strand-card:hover {
@@ -499,9 +536,11 @@ div:where(.swal2-container) button.swal2-confirm {
 }
 
 .annex-hover-item {
-transition: color 0.2s ease, background-color 0.2s ease;
-background-color: transparent;
-border: none;
+    transition:
+        color 0.2s ease,
+        background-color 0.2s ease;
+    background-color: transparent;
+    border: none;
 }
 
 .annex-hover-item:hover {
@@ -535,7 +574,7 @@ border: none;
     border: var(--retro-border);
     box-shadow: var(--retro-shadow);
     border-radius: var(--retro-radius);
-    font-family: 'Courier New', Courier, monospace;
+    font-family: "Courier New", Courier, monospace;
     overflow: hidden;
     animation: retroToastIn 0.22s cubic-bezier(0.21, 1.02, 0.73, 1);
 
@@ -557,7 +596,7 @@ border: none;
     }
 
     &--warning {
-        --toast-accent: #F4D03F;
+        --toast-accent: #f4d03f;
         --toast-header-text: #000000;
         --toast-icon-slim: #b7791f;
     }
@@ -651,7 +690,9 @@ border: none;
         cursor: pointer;
         padding: 0;
         opacity: 0.75;
-        transition: opacity 0.15s ease, background-color 0.15s ease;
+        transition:
+            opacity 0.15s ease,
+            background-color 0.15s ease;
 
         &:hover {
             opacity: 1;
@@ -703,6 +744,51 @@ border: none;
 }
 
 @keyframes retroToastShrink {
-    from { transform: scaleX(1); }
-    to { transform: scaleX(0); }
+    from {
+        transform: scaleX(1);
+    }
+    to {
+        transform: scaleX(0);
+    }
+}
+
+/* Sidebar Realtime Indicator Badges */
+.sidebar-badge-retro {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    height: 20px;
+    padding: 0 6px;
+    font-size: 0.7rem;
+    font-weight: 800;
+    line-height: 1;
+    color: #ffffff;
+    background-color: var(--color-danger);
+    border: 2px solid #000000;
+    border-radius: 999px;
+    box-shadow: 1.5px 1.5px 0px #000000;
+    letter-spacing: 0;
+}
+
+.sidebar-badge-retro-mini {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 19px;
+    height: 18px;
+    padding: 0 4px;
+    font-size: 0.62rem;
+    font-weight: 800;
+    line-height: 1;
+    color: #ffffff;
+    background-color: var(--color-danger);
+    border: 2px solid #000000;
+    border-radius: 999px;
+    box-shadow: 1.5px 1.5px 0px #000000;
+    pointer-events: none;
+    z-index: 2;
 }

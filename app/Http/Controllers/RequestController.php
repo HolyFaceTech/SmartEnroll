@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Mail\StudentRequest;
 use App\Models\ActivityLog;
 use App\Models\Request as DocumentRequest;
+use App\Services\Sidebar\SidebarIndicatorService;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -153,6 +154,8 @@ class RequestController extends Controller
                 }
             }
 
+            app(SidebarIndicatorService::class)->broadcastRegistrar();
+
             return response()->json([
                 'message' => 'Status successfully updated.',
                 'new_status' => $docRequest->status,
@@ -194,6 +197,8 @@ class RequestController extends Controller
                 'ip_address' => request()->ip(),
             ]);
 
+            app(SidebarIndicatorService::class)->broadcastRegistrar();
+
             return response()->json(['message' => 'Document request has been successfully deleted.']);
 
         } catch (HttpExceptionInterface $e) {
@@ -229,6 +234,7 @@ class RequestController extends Controller
                     'description' => "Bulk deleted {$deletedCount} document request(s)",
                     'ip_address' => $request->ip(),
                 ]);
+                app(SidebarIndicatorService::class)->broadcastRegistrar();
             }
 
             return response()->json(['message' => "Successfully deleted {$deletedCount} selected request(s)."]);

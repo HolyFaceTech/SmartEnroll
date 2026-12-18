@@ -8,6 +8,7 @@ use App\Models\ActivityLog;
 use App\Models\Section;
 use App\Models\Strand;
 use App\Models\Student;
+use App\Services\Sidebar\SidebarIndicatorService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -257,6 +258,8 @@ class StudentController extends Controller
                 } catch (\Throwable $e) {
                     Log::warning('Email Failed to Queue in store: '.$e->getMessage());
                 }
+
+                DB::afterCommit(fn () => app(SidebarIndicatorService::class)->broadcastRegistrar());
 
                 return response()->json([
                     'message' => 'Application submitted successfully!',
@@ -599,6 +602,8 @@ class StudentController extends Controller
                     }
                 }
 
+                DB::afterCommit(fn () => app(SidebarIndicatorService::class)->broadcastRegistrar());
+
                 return response()->json([
                     'message' => 'Student updated successfully.',
                     'student' => $student,
@@ -749,6 +754,8 @@ class StudentController extends Controller
                     }
                 }
 
+                DB::afterCommit(fn () => app(SidebarIndicatorService::class)->broadcastRegistrar());
+
                 return response()->json([
                     'message' => 'Status updated successfully.',
                     'new_status' => $newStatus,
@@ -785,6 +792,8 @@ class StudentController extends Controller
                 'ip_address' => request()->ip(),
             ]);
 
+            app(SidebarIndicatorService::class)->broadcastRegistrar();
+
             return response()->json(['message' => 'Student record has been successfully deleted.']);
         } catch (HttpExceptionInterface $e) {
             throw $e;
@@ -811,6 +820,8 @@ class StudentController extends Controller
                     'description' => "Bulk deleted {$deletedCount} student(s)",
                     'ip_address' => $request->ip(),
                 ]);
+
+                app(SidebarIndicatorService::class)->broadcastRegistrar();
             }
 
             return response()->json(['message' => "Successfully deleted {$deletedCount} student(s)."]);
@@ -1021,6 +1032,8 @@ class StudentController extends Controller
                     'description' => "Imported {$importedCount} student(s) via CSV",
                     'ip_address' => $request->ip(),
                 ]);
+
+                app(SidebarIndicatorService::class)->broadcastRegistrar();
             }
 
             return response()->json(['message' => "Successfully imported {$importedCount} valid student records."]);

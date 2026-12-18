@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\ActivityLog;
 use App\Models\Backup;
 use App\Services\Backup\BackupService;
+use App\Services\Sidebar\SidebarIndicatorService;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -127,6 +128,8 @@ class BackupController extends Controller
                 'description' => "Created {$typeLabel} system backup: {$backup->filename} ({$backup->formatted_size})",
                 'ip_address' => $request->ip(),
             ]);
+
+            app(SidebarIndicatorService::class)->broadcastAdmin();
 
             return response()->json([
                 'message' => 'System backup successfully created!',
@@ -251,6 +254,8 @@ class BackupController extends Controller
                 'ip_address' => request()->ip(),
             ]);
 
+            app(SidebarIndicatorService::class)->broadcastAdmin();
+
             return response()->json(['message' => 'System backup has been successfully deleted.']);
 
         } catch (HttpExceptionInterface $e) {
@@ -289,6 +294,8 @@ class BackupController extends Controller
                 'ip_address' => $request->ip(),
             ]);
 
+            app(SidebarIndicatorService::class)->broadcastAdmin();
+
             return response()->json(['message' => "Successfully deleted {$deletedCount} selected backup(s)."]);
 
         } catch (HttpExceptionInterface $e) {
@@ -326,6 +333,8 @@ class BackupController extends Controller
                 'description' => "Pruned {$deletedCount} older system backup(s), keeping the latest {$keepLatest}",
                 'ip_address' => $request->ip(),
             ]);
+
+            app(SidebarIndicatorService::class)->broadcastAdmin();
 
             return response()->json(['message' => "Successfully pruned {$deletedCount} older backup(s)."]);
 

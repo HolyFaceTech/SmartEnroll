@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\ActivityLog;
 use App\Models\Status;
+use App\Services\Sidebar\SidebarIndicatorService;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -78,6 +79,8 @@ class StatusController extends Controller
                 'description' => "Created system status: {$status->name}",
                 'ip_address' => $request->ip(),
             ]);
+
+            app(SidebarIndicatorService::class)->broadcastAdmin();
 
             return response()->json(['message' => 'System status successfully created!'], 201);
 
@@ -188,6 +191,8 @@ class StatusController extends Controller
                 'ip_address' => $request->ip(),
             ]);
 
+            app(SidebarIndicatorService::class)->broadcastAdmin();
+
             return response()->json([
                 'message' => 'Status successfully updated.',
                 'new_status' => $statusRecord->status,
@@ -223,6 +228,8 @@ class StatusController extends Controller
                     'description' => "Deleted system status: {$name}",
                     'ip_address' => request()->ip(),
                 ]);
+
+                app(SidebarIndicatorService::class)->broadcastAdmin();
 
                 return response()->json(['message' => 'System status has been successfully deleted.']);
             }
@@ -264,6 +271,8 @@ class StatusController extends Controller
                 'description' => "Bulk deleted {$deletedCount} system status(es)",
                 'ip_address' => $request->ip(),
             ]);
+
+            app(SidebarIndicatorService::class)->broadcastAdmin();
 
             return response()->json(['message' => "Successfully deleted {$deletedCount} selected statuses."]);
 

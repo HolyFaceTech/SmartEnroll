@@ -3,6 +3,7 @@ import { Link, Outlet, useNavigate, useLocation } from "react-router-dom";
 import axios from "axios";
 import Toast from "../utils/toast";
 import Loading from "../utils/Loading";
+import { getEcho, disconnectEcho } from "../utils/echo";
 import TermsModal from "../components/shared/TermsModal";
 import { clearAuthSession, getAuthSession } from "../utils/authSession";
 
@@ -41,6 +42,12 @@ const ROLE_LABELS = {
     "registrar staff": "Registrar Staff",
 };
 
+const formatIndicatorCount = (count) => {
+    const num = Number(count) || 0;
+    if (num <= 0) return null;
+    return num > 99 ? "99+" : String(num);
+};
+
 export default function PortalLayout({
     portalTitle = "Portal",
     homePath = "/",
@@ -49,6 +56,7 @@ export default function PortalLayout({
     helpPath = "",
     defaultUser = { name: "User", email: "user@test.com", role: "User" },
     checkMaintenance = false,
+    activityLogIndicatorKey = "",
 }) {
     const navigate = useNavigate();
     const location = useLocation();
@@ -70,6 +78,62 @@ export default function PortalLayout({
         term: "",
         status: "loading",
     });
+
+    const [indicators, setIndicators] = useState({});
+
+    const fetchIndicators = async () => {
+        try {
+            const res = await axios.get("/api/sidebar-indicators");
+            if (res.data?.indicators) {
+                setIndicators(res.data.indicators);
+            }
+        } catch (error) {
+            console.error("Failed to load sidebar indicators:", error);
+        }
+    };
+
+    useEffect(() => {
+        const session = getAuthSession();
+        const role = String(session?.user?.role || "").toLowerCase();
+        if (!session?.token || !role) return;
+
+        fetchIndicators();
+
+        const channelName =
+            role === "admin"
+                ? "sidebar.admin"
+                : ["head", "staff"].includes(role)
+                  ? "sidebar.registrar"
+                  : null;
+
+        const echo = getEcho();
+
+        if (echo && channelName) {
+            echo.private(channelName).listen(
+                ".sidebar.indicators.updated",
+                (event) => {
+                    if (event?.indicators) {
+                        setIndicators(event.indicators);
+                    }
+                },
+            );
+        }
+
+        const handleVisibility = () => {
+            if (document.visibilityState === "visible") {
+                fetchIndicators();
+            }
+        };
+
+        document.addEventListener("visibilitychange", handleVisibility);
+
+        return () => {
+            document.removeEventListener("visibilitychange", handleVisibility);
+            if (echo && channelName) {
+                echo.leave(channelName);
+            }
+        };
+    }, []);
 
     const formatTerm = (term) => {
         if (!term) return "";
@@ -246,6 +310,7 @@ export default function PortalLayout({
         } catch (error) {
             console.error("Logout failed:", error);
         } finally {
+            disconnectEcho();
             clearAuthSession();
             setIsLoggingOut(false);
             navigate("/login", { replace: true });
@@ -261,6 +326,9 @@ export default function PortalLayout({
     const isActivityLogActive = isRouteActive(activityLogPath);
     const isHelpActive = isRouteActive(helpPath);
     const displayRole = getRoleLabel(user.role);
+    const activityLogBadge = activityLogIndicatorKey
+        ? formatIndicatorCount(indicators[activityLogIndicatorKey])
+        : null;
 
     return (
         <div
@@ -386,11 +454,11 @@ export default function PortalLayout({
 
                 <nav
                     aria-label="Main navigation"
-                    className="flex-grow-1 mb-auto sidebar-scroll-area py-1"
+                    className="flex-grow-1 mb-auto sidebar-scroll-area py-2"
                     style={{
                         overflowY: "auto",
                         overflowX: "hidden",
-                        paddingRight: showExpandedSidebar ? "8px" : "0px",
+                        paddingRight: showExpandedSidebar ? "12px" : "0px",
                         marginRight: showExpandedSidebar ? "0px" : "-14px",
                     }}
                 >
@@ -401,13 +469,19 @@ export default function PortalLayout({
                     >
                         {navLinks.map((item) => {
                             const active = isRouteActive(item.path);
+                            const badgeLabel = item.indicatorKey
+                                ? formatIndicatorCount(
+                                      indicators[item.indicatorKey],
+                                  )
+                                : null;
+
                             return (
                                 <li className="nav-item" key={item.path}>
                                     <Link
                                         to={item.path}
-                                        className={`nav-link d-flex align-items-center mb-0 font-monospace fw-bold ${
+                                        className={`nav-link position-relative d-flex align-items-center mb-0 font-monospace fw-bold ${
                                             showExpandedSidebar
-                                                ? "gap-3 px-3 py-2"
+                                                ? "gap-2 px-3 py-2"
                                                 : "justify-content-center p-0"
                                         } ${
                                             active
@@ -423,7 +497,9 @@ export default function PortalLayout({
                                         }}
                                         title={
                                             !showExpandedSidebar
-                                                ? item.label
+                                                ? badgeLabel
+                                                    ? `${item.label} (${badgeLabel})`
+                                                    : item.label
                                                 : undefined
                                         }
                                         aria-current={
@@ -434,8 +510,18 @@ export default function PortalLayout({
                                             className={`bi ${item.icon} fs-5 flex-shrink-0`}
                                         ></i>
                                         {showExpandedSidebar && (
-                                            <span className="text-truncate">
+                                            <span className="text-truncate flex-grow-1">
                                                 {item.label}
+                                            </span>
+                                        )}
+                                        {badgeLabel && showExpandedSidebar && (
+                                            <span className="sidebar-badge-retro flex-shrink-0">
+                                                {badgeLabel}
+                                            </span>
+                                        )}
+                                        {badgeLabel && !showExpandedSidebar && (
+                                            <span className="sidebar-badge-retro-mini">
+                                                {badgeLabel}
                                             </span>
                                         )}
                                     </Link>
@@ -463,7 +549,7 @@ export default function PortalLayout({
                         }}
                         aria-expanded={isDropdownOpen}
                         title={!showExpandedSidebar ? user.name : undefined}
-                        className={`d-flex align-items-center text-white text-decoration-none rounded ${
+                        className={`d-flex align-items-center text-white text-decoration-none rounded position-relative ${
                             showExpandedSidebar
                                 ? "p-2 justify-content-between"
                                 : "p-1 justify-content-center"
@@ -521,6 +607,15 @@ export default function PortalLayout({
                         {showExpandedSidebar && (
                             <i className="bi bi-three-dots-vertical fs-5 text-white flex-shrink-0 ms-1"></i>
                         )}
+
+                        {activityLogBadge && !isDropdownOpen && (
+                            <span
+                                className="sidebar-badge-retro-mini"
+                                title={`${activityLogBadge} prunable activity log(s)`}
+                            >
+                                {activityLogBadge}
+                            </span>
+                        )}
                     </div>
 
                     {isDropdownOpen && (
@@ -563,7 +658,7 @@ export default function PortalLayout({
                                         onMouseLeave={() =>
                                             setHoveredItem(null)
                                         }
-                                        className="dropdown-item rounded d-flex align-items-center gap-2 px-3 py-2 fw-bold font-monospace small text-dark"
+                                        className="dropdown-item rounded d-flex align-items-center justify-content-between gap-2 px-3 py-2 fw-bold font-monospace small text-dark"
                                         style={{
                                             backgroundColor: isActivityLogActive
                                                 ? "var(--color-bg)"
@@ -574,8 +669,15 @@ export default function PortalLayout({
                                                 "background-color 0.15s ease",
                                         }}
                                     >
-                                        <i className="bi bi-file-earmark-text-fill fs-6"></i>
-                                        <span>Activity Logs</span>
+                                        <span className="d-flex align-items-center gap-2">
+                                            <i className="bi bi-file-earmark-text-fill fs-6"></i>
+                                            <span>Activity Logs</span>
+                                        </span>
+                                        {activityLogBadge && (
+                                            <span className="sidebar-badge-retro">
+                                                {activityLogBadge}
+                                            </span>
+                                        )}
                                     </Link>
                                 )}
 

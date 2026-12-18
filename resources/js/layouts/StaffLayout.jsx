@@ -3,12 +3,18 @@ import PortalLayout from "./PortalLayout";
 
 const staffLinks = [
     { path: "/staff/dashboard", icon: "bi-speedometer2", label: "Dashboard" },
-    { path: "/staff/students", icon: "bi-mortarboard-fill", label: "Students" },
+    {
+        path: "/staff/students",
+        icon: "bi-mortarboard-fill",
+        label: "Students",
+        indicatorKey: "students",
+    },
     { path: "/staff/keeps", icon: "bi-archive-fill", label: "Keeps" },
     {
         path: "/staff/requests",
         icon: "bi-envelope-paper-fill",
         label: "Requests",
+        indicatorKey: "requests",
     },
     { path: "/staff/strands", icon: "bi-diagram-3-fill", label: "Strands" },
     {

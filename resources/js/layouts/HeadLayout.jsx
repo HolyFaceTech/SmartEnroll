@@ -4,12 +4,18 @@ import PortalLayout from "./PortalLayout";
 const headLinks = [
     { path: "/head/dashboard", icon: "bi-speedometer2", label: "Dashboard" },
     { path: "/head/users", icon: "bi-people-fill", label: "Users" },
-    { path: "/head/students", icon: "bi-mortarboard-fill", label: "Students" },
+    {
+        path: "/head/students",
+        icon: "bi-mortarboard-fill",
+        label: "Students",
+        indicatorKey: "students",
+    },
     { path: "/head/keeps", icon: "bi-archive-fill", label: "Keeps" },
     {
         path: "/head/requests",
         icon: "bi-envelope-paper-fill",
         label: "Requests",
+        indicatorKey: "requests",
     },
     { path: "/head/strands", icon: "bi-diagram-3-fill", label: "Strands" },
     { path: "/head/sections", icon: "bi-grid-3x3-gap-fill", label: "Sections" },

@@ -8,6 +8,7 @@ use App\Models\EnrollmentSetting;
 use App\Models\Request as DocumentRequest;
 use App\Models\Strand;
 use App\Models\Student;
+use App\Services\Sidebar\SidebarIndicatorService;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Http\Request;
@@ -267,6 +268,8 @@ class PublicController extends Controller
                     Log::warning('Public Enrollment Email Failed: '.$mailError->getMessage());
                 }
 
+                DB::afterCommit(fn () => app(SidebarIndicatorService::class)->broadcastRegistrar());
+
                 return response()->json([
                     'message' => 'Application submitted successfully!',
                     'student_id' => $student->id,
@@ -418,6 +421,8 @@ class PublicController extends Controller
             } catch (\Throwable $mailError) {
                 Log::warning('Public Document Request Email Failed: '.$mailError->getMessage());
             }
+
+            app(SidebarIndicatorService::class)->broadcastRegistrar();
 
             return response()->json([
                 'message' => 'Request submitted successfully! We will process it shortly.',

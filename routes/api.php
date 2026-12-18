@@ -13,6 +13,7 @@ use App\Http\Controllers\RecycleBinController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RequestController;
 use App\Http\Controllers\SectionController;
+use App\Http\Controllers\SidebarIndicatorController;
 use App\Http\Controllers\StatusController;
 use App\Http\Controllers\StrandController;
 use App\Http\Controllers\StudentController;
@@ -33,7 +34,7 @@ Route::group(['prefix' => 'public'], function () {
         Route::get('/strands', [PublicController::class, 'getStrands']);
     });
 
-    // Blocked during maintenance mode
+    /** Blocked during maintenance mode */
     Route::middleware('maintenance')->group(function () {
         /** About Enrollments */
         Route::middleware('throttle:public-lookup')->group(function () {
@@ -74,8 +75,11 @@ Route::middleware('auth:sanctum')->group(function () {
 
 /** Private — Blocked for Head/Staff During Maintenance (maintenance MUST run before auth:sanctum) */
 Route::middleware(['maintenance', 'auth:sanctum'])->group(function () {
-    // Logged-in user info
+    /** Logged-in user info */
     Route::middleware('throttle:portal-read')->get('/user', [AuthController::class, 'me']);
+
+    /** Sidebar Realtime Indicators */
+    Route::middleware('throttle:portal-read')->get('/sidebar-indicators', [SidebarIndicatorController::class, 'index']);
 
     /** Unified Role-Based Dashboard */
     Route::middleware('throttle:portal-read')->prefix('dashboard')->group(function () {
