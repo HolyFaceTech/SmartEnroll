@@ -23,6 +23,8 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class StudentController extends Controller
 {
+    private const MAX_IMPORT_ROWS = 500;
+
     /** Security Role */
     private function checkAccess($authUser)
     {
@@ -845,6 +847,12 @@ class StudentController extends Controller
             }
 
             $header = array_map('trim', array_shift($rows));
+
+            if (count($rows) > self::MAX_IMPORT_ROWS) {
+                return response()->json([
+                    'message' => 'Import limit exceeded. You can only import up to '.self::MAX_IMPORT_ROWS.' students per CSV file.',
+                ], 422);
+            }
 
             $requiredHeaders = [
                 'student_number', 'lrn', 'first_name', 'last_name', 'middle_name', 'suffix', 'email', 'contact_number', 'status',

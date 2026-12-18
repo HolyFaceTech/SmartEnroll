@@ -148,85 +148,108 @@ class RecycleBinController extends Controller
 
             $now = now();
             $cutoffDate = $now->copy()->subDays(self::RETENTION_DAYS);
+            $formatItem = static function ($item, string $category) use ($now, $cutoffDate) {
+                $item->item_category = $category;
+                $item->days_in_trash = $item->deleted_at
+                    ? max(0, (int) floor($item->deleted_at->diffInDays($now)))
+                    : 0;
+                $item->is_prunable = $item->deleted_at
+                    ? $item->deleted_at->lte($cutoffDate)
+                    : false;
 
-            $typesToFetch = $requestedType === 'all' ? $allowedTypes : [$requestedType];
-            $allItems = collect();
-
-            foreach ($typesToFetch as $t) {
-                $query = $this->buildBaseTrashedQuery($t, $authUser, true);
-
-                if (! $query) {
-                    continue;
+                if ($category === 'activity_logs') {
+                    $item->user_full_name = $item->user?->full_name ?? 'Deleted User';
                 }
 
-                if ($searchTerm !== '') {
-                    $like = '%'.$searchTerm.'%';
+                return $item;
+            };
 
-                    $query->where(function ($q) use ($like, $t) {
-                        if ($t === 'users' || $t === 'students') {
-                            $q->where('first_name', 'LIKE', $like)
-                                ->orWhere('last_name', 'LIKE', $like)
-                                ->orWhere('middle_name', 'LIKE', $like)
-                                ->orWhere('email', 'LIKE', $like);
+            $applySearch = static function ($query, string $t) use ($searchTerm): void {
+                if ($searchTerm === '') {
+                    return;
+                }
 
-                            if ($t === 'students') {
-                                $q->orWhere('lrn', 'LIKE', $like)
-                                    ->orWhere('student_number', 'LIKE', $like);
-                            }
-                        } elseif ($t === 'sections') {
-                            $q->where('name', 'LIKE', $like);
-                        } elseif ($t === 'statuses') {
-                            $q->where('name', 'LIKE', $like)
-                                ->orWhere('description', 'LIKE', $like);
-                        } elseif ($t === 'requests') {
-                            $q->where('type', 'LIKE', $like)
-                                ->orWhere('purpose', 'LIKE', $like);
-                        } elseif ($t === 'activity_logs') {
-                            $q->where('action', 'LIKE', $like)
-                                ->orWhere('description', 'LIKE', $like)
-                                ->orWhere('ip_address', 'LIKE', $like)
-                                ->orWhereHas('user', function ($uq) use ($like) {
-                                    $uq->withTrashed()->where(function ($sub) use ($like) {
-                                        $sub->where('first_name', 'LIKE', $like)
-                                            ->orWhere('last_name', 'LIKE', $like)
-                                            ->orWhere('email', 'LIKE', $like);
-                                    });
-                                });
-                        } else {
-                            $q->where('code', 'LIKE', $like)
-                                ->orWhere('description', 'LIKE', $like);
+                $like = '%'.$searchTerm.'%';
+
+                $query->where(function ($q) use ($like, $t) {
+                    if ($t === 'users' || $t === 'students') {
+                        $q->where('first_name', 'LIKE', $like)
+                            ->orWhere('last_name', 'LIKE', $like)
+                            ->orWhere('middle_name', 'LIKE', $like)
+                            ->orWhere('email', 'LIKE', $like);
+
+                        if ($t === 'students') {
+                            $q->orWhere('lrn', 'LIKE', $like)
+                                ->orWhere('student_number', 'LIKE', $like);
                         }
-                    });
-                }
+                    } elseif ($t === 'sections') {
+                        $q->where('name', 'LIKE', $like);
+                    } elseif ($t === 'statuses') {
+                        $q->where('name', 'LIKE', $like)
+                            ->orWhere('description', 'LIKE', $like);
+                    } elseif ($t === 'requests') {
+                        $q->where('type', 'LIKE', $like)
+                            ->orWhere('purpose', 'LIKE', $like);
+                    } elseif ($t === 'activity_logs') {
+                        $q->where('action', 'LIKE', $like)
+                            ->orWhere('description', 'LIKE', $like)
+                            ->orWhere('ip_address', 'LIKE', $like)
+                            ->orWhereHas('user', function ($uq) use ($like) {
+                                $uq->withTrashed()->where(function ($sub) use ($like) {
+                                    $sub->where('first_name', 'LIKE', $like)
+                                        ->orWhere('last_name', 'LIKE', $like)
+                                        ->orWhere('email', 'LIKE', $like);
+                                });
+                            });
+                    } else {
+                        $q->where('code', 'LIKE', $like)
+                            ->orWhere('description', 'LIKE', $like);
+                    }
+                });
+            };
 
-                $results = $query->get()->map(function ($item) use ($t, $now, $cutoffDate) {
-                    $item->item_category = $t;
-                    $item->days_in_trash = $item->deleted_at
-                        ? max(0, (int) floor($item->deleted_at->diffInDays($now)))
-                        : 0;
-                    $item->is_prunable = $item->deleted_at
-                        ? $item->deleted_at->lte($cutoffDate)
-                        : false;
+            if ($requestedType !== 'all') {
+                $query = $this->buildBaseTrashedQuery($requestedType, $authUser, true);
+                $applySearch($query, $requestedType);
 
-                    if ($t === 'activity_logs') {
-                        $item->user_full_name = $item->user?->full_name ?? 'Deleted User';
+                $paginated = $query->orderByDesc('deleted_at')->paginate($perPage, ['*'], 'page', $page);
+                $paginated->setCollection(
+                    $paginated->getCollection()->map(fn ($item) => $formatItem($item, $requestedType))
+                );
+            } else {
+                $allItems = collect();
+                $totalCount = 0;
+                $fetchWindow = $page * $perPage;
+
+                foreach ($allowedTypes as $t) {
+                    $query = $this->buildBaseTrashedQuery($t, $authUser, true);
+
+                    if (! $query) {
+                        continue;
                     }
 
-                    return $item;
-                });
+                    $applySearch($query, $t);
 
-                $allItems = $allItems->concat($results);
+                    $totalCount += (clone $query)->count();
+
+                    $results = $query->orderByDesc('deleted_at')
+                        ->limit($fetchWindow)
+                        ->get()
+                        ->map(fn ($item) => $formatItem($item, $t));
+
+                    $allItems = $allItems->concat($results);
+                }
+
+                $allItems = $allItems->sortByDesc('deleted_at')->values();
+
+                $paginated = new LengthAwarePaginator(
+                    $allItems->slice(($page - 1) * $perPage, $perPage)->values(),
+                    $totalCount,
+                    $perPage,
+                    $page,
+                    ['path' => $request->url(), 'query' => $request->query()]
+                );
             }
-
-            $allItems = $allItems->sortByDesc('deleted_at')->values();
-
-            $paginated = new LengthAwarePaginator(
-                $allItems->slice(($page - 1) * $perPage, $perPage)->values(),
-                $allItems->count(),
-                $perPage,
-                $page,
-                ['path' => $request->url(), 'query' => $request->query()]
-            );
 
             $summary = $this->buildSummary($authUser, $allowedTypes, $cutoffDate);
 

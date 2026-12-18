@@ -96,16 +96,16 @@ class GovernanceReportService
 
         $rows = $requests->map(function ($r) {
             $student = $r->student;
-            $studentName = trim("{$student->first_name} {$student->last_name}");
-            $processor = $r->user_id ? trim("{$r->user->first_name} {$r->user->last_name}") : 'Unassigned';
+            $studentName = $student ? trim("{$student->first_name} {$student->last_name}") : '';
+            $processor = $r->user ? trim("{$r->user->first_name} {$r->user->last_name}") : 'Unassigned';
 
             return [
                 'id' => $r->id,
                 'request_date' => $r->created_at ? $r->created_at->format('Y-m-d h:i A') : 'N/A',
-                'lrn' => $student->lrn ?? 'N/A',
-                'student_number' => $student->student_number ?? 'N/A',
+                'lrn' => $student?->lrn ?? 'N/A',
+                'student_number' => $student?->student_number ?? 'N/A',
                 'student_name' => strtoupper($studentName ?: 'Deleted Student'),
-                'strand_code' => $student->academic?->strand?->code ?? 'N/A',
+                'strand_code' => $student?->academic?->strand?->code ?? 'N/A',
                 'type' => strtoupper((string) $r->type),
                 'purpose' => $r->purpose ?: 'N/A',
                 'status' => strtoupper((string) $r->status),

@@ -147,7 +147,7 @@ class AcademicDashboardMetrics
                     ->whereNull('strands.deleted_at');
             })
             ->whereNull('students.deleted_at')
-            ->whereRaw("LOWER(students.status) = 'enrolled'");
+            ->where('students.status', 'enrolled');
 
         $this->applyAcademicFilters($countsQuery, $filters);
 
@@ -221,7 +221,7 @@ class AcademicDashboardMetrics
         $enrolledQuery = DB::table('students')
             ->join('student_academics', 'students.id', '=', 'student_academics.student_id')
             ->whereNull('students.deleted_at')
-            ->whereRaw("LOWER(students.status) = 'enrolled'")
+            ->where('students.status', 'enrolled')
             ->whereNotNull('student_academics.section_id');
 
         $this->applyAcademicFilters($enrolledQuery, $filters);
@@ -293,7 +293,7 @@ class AcademicDashboardMetrics
     {
         $pendingBacklog = (int) DB::table('requests')
             ->whereNull('deleted_at')
-            ->whereRaw("LOWER(status) = 'pending'")
+            ->where('status', 'pending')
             ->count();
 
         $rangeRow = DB::table('requests')
@@ -399,7 +399,7 @@ class AcademicDashboardMetrics
                     ->whereNull('strands.deleted_at');
             })
             ->whereNull('students.deleted_at')
-            ->whereRaw("LOWER(students.status) = 'pending'")
+            ->where('students.status', 'pending')
             ->select([
                 'students.id',
                 'students.lrn',
@@ -439,7 +439,7 @@ class AcademicDashboardMetrics
         $rows = DB::table('requests')
             ->leftJoin('students', 'requests.student_id', '=', 'students.id')
             ->whereNull('requests.deleted_at')
-            ->whereRaw("LOWER(requests.status) = 'pending'")
+            ->where('requests.status', 'pending')
             ->select([
                 'requests.id',
                 'requests.type',

@@ -264,6 +264,7 @@ class ReportController extends Controller
                 'actor_role' => $authUser->role,
                 'generated_by' => $authUser->full_name,
                 'registrar_name' => $filters['registrar_name'] ?? 'N/A',
+                'payload' => $payload,
             ], now()->addMinutes(15));
 
             $url = URL::temporarySignedRoute(
@@ -312,7 +313,7 @@ class ReportController extends Controller
 
             $type = $cached['type'];
             $config = self::REPORT_REGISTRY[$type];
-            $payload = $this->buildReportData($type, $config, $cached['filters'], $cached['actor_role']);
+            $payload = $cached['payload'] ?? $this->buildReportData($type, $config, $cached['filters'], $cached['actor_role']);
 
             $logoData = null;
             $logoPath = public_path('images/logo.png');

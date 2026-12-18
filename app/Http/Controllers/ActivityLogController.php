@@ -16,6 +16,8 @@ class ActivityLogController extends Controller
 {
     private const RETENTION_DAYS = 30;
 
+    private const DELETE_CHUNK_SIZE = 5000;
+
     /** Security Role (Read) - All Users */
     private function checkReadAccess($authUser)
     {
@@ -30,6 +32,27 @@ class ActivityLogController extends Controller
         if ($authUser->role !== 'admin') {
             abort(403, 'Unauthorized Access. You do not have permission to manage activity logs.');
         }
+    }
+
+    /** Soft-delete matching logs in bounded chunks to prevent long table locks */
+    private function chunkedSoftDelete($baseQuery): int
+    {
+        $totalDeleted = 0;
+
+        do {
+            $ids = (clone $baseQuery)
+                ->limit(self::DELETE_CHUNK_SIZE)
+                ->pluck('id');
+
+            if ($ids->isEmpty()) {
+                break;
+            }
+
+            $deleted = ActivityLog::whereIn('id', $ids)->delete();
+            $totalDeleted += $deleted;
+        } while ($ids->count() === self::DELETE_CHUNK_SIZE);
+
+        return $totalDeleted;
     }
 
     /** Sanitize CSV Cell to prevent CSV Formula Injection */
@@ -285,7 +308,9 @@ class ActivityLogController extends Controller
             $startDate = Carbon::parse($validated['start_date'])->startOfDay();
             $endDate = Carbon::parse($validated['end_date'])->endOfDay();
 
-            $deletedCount = ActivityLog::whereBetween('created_at', [$startDate, $endDate])->delete();
+            $deletedCount = $this->chunkedSoftDelete(
+                ActivityLog::whereBetween('created_at', [$startDate, $endDate])
+            );
 
             if ($deletedCount === 0) {
                 return response()->json([
@@ -326,7 +351,9 @@ class ActivityLogController extends Controller
 
             $cutoffDate = now()->subDays(self::RETENTION_DAYS);
 
-            $deletedCount = (int) ActivityLog::where('created_at', '<=', $cutoffDate)->delete();
+            $deletedCount = $this->chunkedSoftDelete(
+                ActivityLog::where('created_at', '<=', $cutoffDate)
+            );
 
             if ($deletedCount === 0) {
                 return response()->json([

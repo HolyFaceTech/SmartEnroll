@@ -33,11 +33,11 @@ class SidebarIndicatorService
     public function getRegistrarIndicators(): array
     {
         $pendingStudentsCount = Student::query()
-            ->whereRaw('LOWER(status) = ?', ['pending'])
+            ->where('status', 'pending')
             ->count();
 
         $requestsCount = DocumentRequest::query()
-            ->whereRaw('LOWER(status) IN (?, ?)', ['pending', 'processing'])
+            ->whereIn('status', ['pending', 'processing'])
             ->count();
 
         return [
@@ -51,7 +51,7 @@ class SidebarIndicatorService
         $cutoff = now()->subDays(self::RETENTION_DAYS);
 
         $systemStatusCount = Status::query()
-            ->whereRaw('LOWER(status) = ?', ['processing'])
+            ->where('status', 'processing')
             ->count();
 
         $totalBackups = Backup::query()->count();

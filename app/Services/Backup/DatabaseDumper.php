@@ -46,6 +46,7 @@ class DatabaseDumper
 
         $tablesSummary = [];
         $totalRows = 0;
+        $inSnapshotTransaction = false;
 
         try {
             $dbName = $connection->getDatabaseName();
@@ -62,6 +63,12 @@ class DatabaseDumper
 
             $tablesStmt = $pdo->query("SHOW FULL TABLES WHERE Table_type = 'BASE TABLE'");
             $tables = $tablesStmt->fetchAll(PDO::FETCH_COLUMN, 0);
+
+            if (! $pdo->inTransaction()) {
+                $pdo->exec('SET SESSION TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+                $pdo->exec('START TRANSACTION WITH CONSISTENT SNAPSHOT');
+                $inSnapshotTransaction = true;
+            }
 
             foreach ($tables as $tableName) {
                 $quotedTable = $this->quoteIdentifier($tableName);
@@ -99,6 +106,9 @@ class DatabaseDumper
 
             fwrite($handle, "SET FOREIGN_KEY_CHECKS = 1;\n");
         } finally {
+            if ($inSnapshotTransaction && $pdo->inTransaction()) {
+                $pdo->exec('COMMIT');
+            }
             fclose($handle);
         }
 
