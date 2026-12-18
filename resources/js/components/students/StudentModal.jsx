@@ -254,10 +254,12 @@ export default function StudentModal({
                     };
 
                     Object.keys(keysMap).forEach((reqId) => {
-                        const filePath =
-                            selectedStudent.requirement[keysMap[reqId]];
-                        if (filePath) {
-                            fetch(encodeURI(`/storage/${filePath}`), {
+                        const fileUrl =
+                            selectedStudent.requirement.file_urls?.[
+                                keysMap[reqId]
+                            ];
+                        if (fileUrl) {
+                            fetch(fileUrl, {
                                 method: "HEAD",
                             })
                                 .then((res) => {
@@ -1939,7 +1941,14 @@ export default function StudentModal({
                                                                     !newFile && (
                                                                         <div className="d-flex justify-content-between align-items-center bg-white border border-2 border-dark p-3 font-monospace shadow-sm text-start mt-2">
                                                                             <a
-                                                                                href={`/storage/${existingFile}`}
+                                                                                href={
+                                                                                    selectedStudent
+                                                                                        ?.requirement
+                                                                                        ?.file_urls?.[
+                                                                                        dbKey
+                                                                                    ] ||
+                                                                                    "#"
+                                                                                }
                                                                                 target="_blank"
                                                                                 rel="noreferrer"
                                                                                 className="text-decoration-none d-flex align-items-center overflow-hidden flex-grow-1"

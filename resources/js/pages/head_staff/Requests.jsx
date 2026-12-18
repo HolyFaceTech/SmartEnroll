@@ -499,9 +499,10 @@ export default function Requests() {
                                     requests.map((req) => {
                                         const st = req.student || {};
                                         const fullName = `${st.first_name || ""} ${st.middle_name || ""} ${st.last_name || ""} ${st.suffix || ""}`;
-                                        const avatar = st.requirement?.photo_2x2
-                                            ? `/storage/${st.requirement.photo_2x2}`
-                                            : `https://ui-avatars.com/api/?name=${fullName}&background=random&color=fff&size=128`;
+                                        const avatar =
+                                            st.requirement?.file_urls
+                                                ?.photo_2x2 ||
+                                            `https://ui-avatars.com/api/?name=${fullName}&background=random&color=fff&size=128`;
 
                                         return (
                                             <tr

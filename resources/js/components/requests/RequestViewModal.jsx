@@ -12,9 +12,9 @@ export default function RequestViewModal({ show, selectedRequest, onClose }) {
     const fullName =
         `${student.first_name || ""} ${student.middle_name ? student.middle_name[0] + "." : ""} ${student.last_name || ""} ${student.suffix || ""}`.trim();
 
-    const avatarUrl = requirement.photo_2x2
-        ? `/storage/${requirement.photo_2x2}`
-        : `https://ui-avatars.com/api/?name=${fullName}&background=random&color=fff&size=128`;
+    const avatarUrl =
+        requirement.file_urls?.photo_2x2 ||
+        `https://ui-avatars.com/api/?name=${fullName}&background=random&color=fff&size=128`;
 
     const getStatusColor = (status) => {
         const s = status?.toLowerCase();

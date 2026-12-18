@@ -8,6 +8,7 @@ use App\Models\ActivityLog;
 use App\Models\Section;
 use App\Models\Strand;
 use App\Models\Student;
+use App\Models\StudentRequirement;
 use App\Services\Sidebar\SidebarIndicatorService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -225,7 +226,7 @@ class StudentController extends Controller
                 $student->family()->create($request->only(['employer_name', 'employer_contact', 'father_name', 'father_occupation', 'father_contact', 'mother_name', 'mother_occupation', 'mother_contact', 'guardian_name', 'guardian_occupation', 'guardian_contact']));
 
                 $folderName = $this->getFolderName($student);
-                Storage::disk('public')->makeDirectory("students/{$folderName}");
+                Storage::disk(StudentRequirement::STORAGE_DISK)->makeDirectory("students/{$folderName}");
 
                 $filePaths = [];
                 $fileMap = ['file_psa' => 'psa', 'file_form137' => 'form_137', 'file_good_moral' => 'good_moral', 'file_diploma' => 'diploma', 'file_card' => 'form_138', 'file_picture' => 'photo_2x2'];
@@ -234,7 +235,7 @@ class StudentController extends Controller
                     if ($request->hasFile($requestKey)) {
                         $file = $request->file($requestKey);
                         $filename = time().'_'.preg_replace('/[^A-Za-z0-9\-\.]/', '_', $file->getClientOriginalName());
-                        $path = $file->storeAs("students/{$folderName}", $filename, 'public');
+                        $path = $file->storeAs("students/{$folderName}", $filename, StudentRequirement::STORAGE_DISK);
                         $filePaths[$dbKey] = $path;
                     }
                 }
@@ -448,18 +449,20 @@ class StudentController extends Controller
                 // Directory rename
                 $newFolderName = $this->getFolderName($student);
 
+                $disk = Storage::disk(StudentRequirement::STORAGE_DISK);
+
                 if ($oldFolderName !== $newFolderName) {
-                    $oldPathAbs = storage_path("app/public/students/{$oldFolderName}");
-                    $newPathAbs = storage_path("app/public/students/{$newFolderName}");
+                    $oldPathAbs = $disk->path("students/{$oldFolderName}");
+                    $newPathAbs = $disk->path("students/{$newFolderName}");
 
                     if (file_exists($oldPathAbs) && is_dir($oldPathAbs)) {
                         if (strtolower($oldFolderName) === strtolower($newFolderName)) {
-                            $tempPathAbs = storage_path('app/public/students/temp_'.time());
+                            $tempPathAbs = $disk->path('students/temp_'.time());
                             @rename($oldPathAbs, $tempPathAbs);
                             @rename($tempPathAbs, $newPathAbs);
                         } else {
                             if (file_exists($newPathAbs)) {
-                                $files = glob($oldPathAbs.'/*');
+                                $files = glob($oldPathAbs.'/*') ?: [];
                                 foreach ($files as $file) {
                                     if (is_file($file)) {
                                         @rename($file, $newPathAbs.DIRECTORY_SEPARATOR.basename($file));
@@ -474,13 +477,12 @@ class StudentController extends Controller
                             }
                         }
                     } elseif (! file_exists($newPathAbs)) {
-                        mkdir($newPathAbs, 0777, true);
+                        File::ensureDirectoryExists($newPathAbs, 0755, true);
                     }
 
                     if ($student->requirement) {
                         $reqUpdate = [];
-                        $fileCols = ['psa', 'form_137', 'good_moral', 'diploma', 'form_138', 'photo_2x2'];
-                        foreach ($fileCols as $col) {
+                        foreach (StudentRequirement::FILE_COLUMNS as $col) {
                             if (! empty($student->requirement->$col)) {
                                 $reqUpdate[$col] = str_replace("students/{$oldFolderName}", "students/{$newFolderName}", $student->requirement->$col);
                             }
@@ -490,9 +492,9 @@ class StudentController extends Controller
                         }
                     }
                 } else {
-                    $pathAbs = storage_path("app/public/students/{$newFolderName}");
+                    $pathAbs = $disk->path("students/{$newFolderName}");
                     if (! file_exists($pathAbs)) {
-                        mkdir($pathAbs, 0777, true);
+                        File::ensureDirectoryExists($pathAbs, 0755, true);
                     }
                 }
 
@@ -504,19 +506,12 @@ class StudentController extends Controller
                 $reqUpdateAfterRemoval = [];
                 if (! empty($removedFiles) && $student->requirement) {
                     foreach ($removedFiles as $dbKey) {
-                        if (in_array($dbKey, ['psa', 'form_137', 'good_moral', 'diploma', 'form_138', 'photo_2x2'])) {
-                            if (! empty($student->requirement->$dbKey)) {
-
-                                $cleanPath = ltrim($student->requirement->$dbKey, '/');
-                                $fullPath = storage_path('app'.DIRECTORY_SEPARATOR.'public'.DIRECTORY_SEPARATOR.str_replace('/', DIRECTORY_SEPARATOR, $cleanPath));
-
-                                if (file_exists($fullPath)) {
-                                    @chmod($fullPath, 0777);
-                                    @unlink($fullPath);
-                                }
-
-                                $reqUpdateAfterRemoval[$dbKey] = null;
+                        if (in_array($dbKey, StudentRequirement::FILE_COLUMNS, true) && ! empty($student->requirement->$dbKey)) {
+                            $cleanPath = ltrim($student->requirement->$dbKey, '/');
+                            if ($disk->exists($cleanPath)) {
+                                $disk->delete($cleanPath);
                             }
+                            $reqUpdateAfterRemoval[$dbKey] = null;
                         }
                     }
                     if (! empty($reqUpdateAfterRemoval)) {
@@ -538,20 +533,15 @@ class StudentController extends Controller
                         $hasNewFiles = true;
 
                         if ($student->requirement && ! empty($student->requirement->$dbKey)) {
-                            $oldFilePath = $student->requirement->$dbKey;
-
-                            $cleanPath = ltrim($oldFilePath, '/');
-                            $fullPath = storage_path('app'.DIRECTORY_SEPARATOR.'public'.DIRECTORY_SEPARATOR.str_replace('/', DIRECTORY_SEPARATOR, $cleanPath));
-
-                            if (file_exists($fullPath)) {
-                                @chmod($fullPath, 0777);
-                                @unlink($fullPath);
+                            $cleanPath = ltrim($student->requirement->$dbKey, '/');
+                            if ($disk->exists($cleanPath)) {
+                                $disk->delete($cleanPath);
                             }
                         }
 
                         $file = $request->file($requestKey);
                         $filename = time().'_'.preg_replace('/[^A-Za-z0-9\-\.]/', '_', $file->getClientOriginalName());
-                        $path = $file->storeAs("students/{$newFolderName}", $filename, 'public');
+                        $path = $file->storeAs("students/{$newFolderName}", $filename, StudentRequirement::STORAGE_DISK);
                         $filePaths[$dbKey] = $path;
                     }
                 }
@@ -1018,7 +1008,7 @@ class StudentController extends Controller
                     ]);
 
                     $folderName = $this->getFolderName($student);
-                    Storage::disk('public')->makeDirectory("students/{$folderName}");
+                    Storage::disk(StudentRequirement::STORAGE_DISK)->makeDirectory("students/{$folderName}");
 
                     $importedCount++;
                     $rowNumber++;

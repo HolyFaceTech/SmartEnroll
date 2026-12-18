@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\ActivityLog;
 use App\Models\Student;
+use App\Models\StudentRequirement;
 use App\Models\Subject;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Exception;
@@ -12,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -47,7 +49,7 @@ class CORController extends Controller
 
             $photoUrl = null;
             if ($student->requirement && ! empty($student->requirement->photo_2x2)) {
-                $photoUrl = asset('storage/'.$student->requirement->photo_2x2);
+                $photoUrl = $student->requirement?->signedFileUrl('photo_2x2');
             }
 
             $yy = now()->format('y');
@@ -148,10 +150,12 @@ class CORController extends Controller
 
             if ($student && $student->requirement && $student->requirement->photo_2x2) {
                 try {
-                    $photoPath = storage_path('app/public/'.$student->requirement->photo_2x2);
-                    if (file_exists($photoPath)) {
+                    $disk = Storage::disk(StudentRequirement::STORAGE_DISK);
+                    $cleanPath = ltrim($student->requirement->photo_2x2, '/');
+                    if ($disk->exists($cleanPath)) {
+                        $photoPath = $disk->path($cleanPath);
                         $ext = pathinfo($photoPath, PATHINFO_EXTENSION);
-                        $data['photo_2x2'] = 'data:image/'.$ext.';base64,'.base64_encode(file_get_contents($photoPath));
+                        $data['photo_2x2'] = 'data:image/'.$ext.';base64,'.base64_encode($disk->get($cleanPath));
                     }
                 } catch (Exception $e) {
                     Log::warning('CORController printCOR Photo Warning: '.$e->getMessage());

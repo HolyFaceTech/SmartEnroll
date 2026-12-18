@@ -265,7 +265,7 @@ class PublicApiTest extends TestCase
 
     public function test_enroll_new_creates_complete_freshman_record_stores_uploads_and_queues_email(): void
     {
-        Storage::fake('public');
+        Storage::fake('local');
         Mail::fake();
         Http::fake([
             'https://www.google.com/recaptcha/api/siteverify' => Http::response(['success' => true], 200),
@@ -304,8 +304,8 @@ class PublicApiTest extends TestCase
 
         $this->assertNotNull($student->requirement->psa);
         $this->assertNotNull($student->requirement->photo_2x2);
-        Storage::disk('public')->assertExists($student->requirement->psa);
-        Storage::disk('public')->assertExists($student->requirement->photo_2x2);
+        Storage::disk('local')->assertExists($student->requirement->psa);
+        Storage::disk('local')->assertExists($student->requirement->photo_2x2);
 
         Mail::assertQueued(StudentApplication::class, function (StudentApplication $mail) use ($student) {
             return $mail->hasTo($student->email);

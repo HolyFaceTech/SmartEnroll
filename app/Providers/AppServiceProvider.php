@@ -266,6 +266,14 @@ class AppServiceProvider extends ServiceProvider
                 'Too many download requests'
             );
         });
+
+        // Private Signed Student Media / Document Previews (school Wi-Fi safe for table thumbnails)
+        RateLimiter::for('signed-media', function (Request $request): Limit {
+            return $this->withThrottleResponse(
+                Limit::perMinute(300)->by('signed-media|ip:'.$request->ip()),
+                'Too many file preview requests'
+            );
+        });
     }
 
     private function normalizeLrn(Request $request): string

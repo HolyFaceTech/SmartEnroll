@@ -16,9 +16,10 @@ export default function StudentViewModal({ show, selectedStudent, onClose }) {
 
             const sizes = {};
             Object.keys(keysMap).forEach((reqId) => {
-                const filePath = selectedStudent.requirement[keysMap[reqId]];
-                if (filePath) {
-                    fetch(encodeURI(`/storage/${filePath}`), {
+                const fileUrl =
+                    selectedStudent.requirement.file_urls?.[keysMap[reqId]];
+                if (fileUrl) {
+                    fetch(fileUrl, {
                         method: "HEAD",
                     })
                         .then((res) => {
@@ -115,9 +116,7 @@ export default function StudentViewModal({ show, selectedStudent, onClose }) {
     }
 
     const defaultAvatar = `https://ui-avatars.com/api/?name=${fullName}&background=random&color=fff&size=256`;
-    const avatarUrl = reqDb.photo_2x2
-        ? `/storage/${reqDb.photo_2x2}`
-        : defaultAvatar;
+    const avatarUrl = reqDb.file_urls?.photo_2x2 || defaultAvatar;
 
     const softCopyMap = [
         { id: "psa", label: "PSA Birth Certificate", dbKey: "psa" },
@@ -636,7 +635,11 @@ export default function StudentViewModal({ show, selectedStudent, onClose }) {
                                                     key={item.id}
                                                 >
                                                     <a
-                                                        href={`/storage/${filePath}`}
+                                                        href={
+                                                            reqDb.file_urls?.[
+                                                                item.dbKey
+                                                            ] || "#"
+                                                        }
                                                         target="_blank"
                                                         rel="noreferrer"
                                                         className="text-decoration-none text-dark d-block"

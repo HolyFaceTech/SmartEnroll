@@ -35,7 +35,7 @@ class StudentApiTest extends TestCase
     protected function tearDown(): void
     {
         foreach ($this->cleanupLrns as $lrn) {
-            $dir = storage_path("app/public/students/{$lrn}");
+            $dir = storage_path("app/private/students/{$lrn}");
             if (File::isDirectory($dir)) {
                 File::deleteDirectory($dir);
             }
@@ -205,7 +205,7 @@ class StudentApiTest extends TestCase
 
     public function test_store_validates_enforces_section_capacity_auto_generates_student_number_and_queues_email(): void
     {
-        Storage::fake('public');
+        Storage::fake('local');
         Mail::fake();
 
         $staff = $this->createUser('staff', 'staff@example.test');
@@ -252,7 +252,7 @@ class StudentApiTest extends TestCase
         $expectedPrefix = date('y').'-00001';
         $this->assertSame($expectedPrefix, $createRes->json('student.student_number'));
         $this->assertNotNull($createRes->json('student.requirement.psa'));
-        Storage::disk('public')->assertExists($createRes->json('student.requirement.psa'));
+        Storage::disk('local')->assertExists($createRes->json('student.requirement.psa'));
 
         Mail::assertQueued(StudentApplication::class, fn (StudentApplication $mail) => $mail->hasTo('enrolled1@example.test'));
 
@@ -268,7 +268,7 @@ class StudentApiTest extends TestCase
 
     public function test_update_tracks_changes_assigns_student_number_on_enroll_and_queues_update_email(): void
     {
-        Storage::fake('public');
+        Storage::fake('local');
         Mail::fake();
 
         $head = $this->createUser('head', 'head@example.test');
@@ -429,7 +429,7 @@ class StudentApiTest extends TestCase
 
     public function test_import_students_validates_mismatches_rolls_back_and_imports_valid_csv(): void
     {
-        Storage::fake('public');
+        Storage::fake('local');
 
         $staff = $this->createUser('staff', 'staff@example.test');
         Sanctum::actingAs($staff);

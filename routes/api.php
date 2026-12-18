@@ -272,6 +272,11 @@ Route::get('/download/report/{token}', [ReportController::class, 'downloadPdf'])
     ->name('reports.download.pdf')
     ->middleware(['throttle:signed-downloads', 'signed']);
 
+/** Stream Private Student Requirement File */
+Route::get('/files/student/{student}/{type}', [KeepsController::class, 'streamFile'])
+    ->name('students.file.stream')
+    ->middleware(['throttle:signed-media', 'signed']);
+
 /** Download System Backup */
 Route::get('/download/backup/{backup}', [BackupController::class, 'download'])
     ->name('backups.download')

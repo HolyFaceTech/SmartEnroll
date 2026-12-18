@@ -351,8 +351,8 @@ class RecycleBinSeeder extends Seeder
 
             if ($s['with_disk_file']) {
                 $folder = "students/{$s['lrn']}";
-                Storage::disk('public')->makeDirectory($folder);
-                Storage::disk('public')->put(
+                Storage::disk('local')->makeDirectory($folder);
+                Storage::disk('local')->put(
                     "{$folder}/sample_psa.txt",
                     "Sample student document attachment (LRN: {$s['lrn']})."
                 );

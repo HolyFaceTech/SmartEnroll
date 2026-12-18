@@ -111,11 +111,11 @@ class CoreHelpersUnitTest extends TestCase
         $this->assertSame(['127.0.0.1'], $middleware->resolvedProxies());
     }
 
-    public function test_file_archiver_includes_public_files_and_skips_ignored_and_temp_folders(): void
+    public function test_file_archiver_includes_student_files_and_skips_ignored_and_temp_folders(): void
     {
         $token = Str::lower(Str::random(8));
-        $validDir = storage_path("app/public/unit_archiver_{$token}");
-        $tempDir = storage_path("app/public/students/temp_unit_{$token}");
+        $validDir = storage_path("app/private/students/unit_archiver_{$token}");
+        $tempDir = storage_path("app/private/students/temp_unit_{$token}");
         $zipPath = storage_path("app/private/unit_archiver_{$token}.zip");
 
         File::ensureDirectoryExists($validDir, 0755, true);
@@ -139,9 +139,9 @@ class CoreHelpersUnitTest extends TestCase
 
             $verifyZip = new ZipArchive;
             $this->assertTrue($verifyZip->open($zipPath) === true);
-            $this->assertNotFalse($verifyZip->locateName("files/public/unit_archiver_{$token}/document.txt"));
-            $this->assertFalse($verifyZip->locateName("files/public/unit_archiver_{$token}/.DS_Store"));
-            $this->assertFalse($verifyZip->locateName("files/public/students/temp_unit_{$token}/scratch.txt"));
+            $this->assertNotFalse($verifyZip->locateName("files/students/unit_archiver_{$token}/document.txt"));
+            $this->assertFalse($verifyZip->locateName("files/students/unit_archiver_{$token}/.DS_Store"));
+            $this->assertFalse($verifyZip->locateName("files/students/temp_unit_{$token}/scratch.txt"));
             $verifyZip->close();
         } finally {
             File::deleteDirectory($validDir);

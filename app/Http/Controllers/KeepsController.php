@@ -4,11 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Models\ActivityLog;
 use App\Models\Student;
+use App\Models\StudentRequirement;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use ZipArchive;
@@ -85,19 +87,17 @@ class KeepsController extends Controller
             $student = Student::with('requirement')->findOrFail($id);
 
             $files = [];
-            $fileCols = ['psa', 'form_137', 'good_moral', 'diploma', 'form_138', 'photo_2x2'];
-
+            $disk = Storage::disk(StudentRequirement::STORAGE_DISK);
             $searchTerm = $request->search ? strtolower($request->search) : null;
 
             if ($student->requirement) {
-                foreach ($fileCols as $col) {
+                foreach (StudentRequirement::FILE_COLUMNS as $col) {
                     if (! empty($student->requirement->$col)) {
                         $cleanPath = ltrim($student->requirement->$col, '/');
-                        $fullPath = storage_path('app/public/'.str_replace('/', DIRECTORY_SEPARATOR, $cleanPath));
 
-                        if (file_exists($fullPath)) {
+                        if ($disk->exists($cleanPath)) {
                             $category = strtoupper(str_replace('_', ' ', $col));
-                            $name = basename($fullPath);
+                            $name = basename($cleanPath);
 
                             if ($searchTerm) {
                                 if (! str_contains(strtolower($category), $searchTerm) && ! str_contains(strtolower($name), $searchTerm)) {
@@ -109,9 +109,9 @@ class KeepsController extends Controller
                                 'id' => $col,
                                 'category' => $category,
                                 'name' => $name,
-                                'path' => asset('storage/'.$cleanPath),
-                                'size' => filesize($fullPath),
-                                'extension' => pathinfo($fullPath, PATHINFO_EXTENSION),
+                                'path' => $student->requirement->signedFileUrl($col),
+                                'size' => $disk->size($cleanPath),
+                                'extension' => pathinfo($cleanPath, PATHINFO_EXTENSION),
                             ];
                         }
                     }
@@ -159,13 +159,15 @@ class KeepsController extends Controller
             if ($zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) === true) {
                 $zippedCount = 0;
 
+                $disk = Storage::disk(StudentRequirement::STORAGE_DISK);
+
                 if ($student->requirement) {
                     foreach ($requestedFiles as $col) {
-                        if (in_array($col, ['psa', 'form_137', 'good_moral', 'diploma', 'form_138', 'photo_2x2']) && ! empty($student->requirement->$col)) {
+                        if (in_array($col, StudentRequirement::FILE_COLUMNS, true) && ! empty($student->requirement->$col)) {
                             $cleanPath = ltrim($student->requirement->$col, '/');
-                            $fullPath = storage_path('app/public/'.str_replace('/', DIRECTORY_SEPARATOR, $cleanPath));
 
-                            if (file_exists($fullPath)) {
+                            if ($disk->exists($cleanPath)) {
+                                $fullPath = $disk->path($cleanPath);
                                 $cleanFileName = preg_replace('/^[0-9]+_/', '', basename($fullPath));
                                 $zip->addFile($fullPath, $cleanFileName);
                                 $zippedCount++;
@@ -223,21 +225,19 @@ class KeepsController extends Controller
 
             $requestedFiles = $request->input('files', []);
 
+            $disk = Storage::disk(StudentRequirement::STORAGE_DISK);
+
             if ($student->requirement) {
                 foreach ($requestedFiles as $col) {
-                    if (in_array($col, ['psa', 'form_137', 'good_moral', 'diploma', 'form_138', 'photo_2x2'])) {
-                        if (! empty($student->requirement->$col)) {
-                            $cleanPath = ltrim($student->requirement->$col, '/');
-                            $fullPath = storage_path('app/public/'.str_replace('/', DIRECTORY_SEPARATOR, $cleanPath));
+                    if (in_array($col, StudentRequirement::FILE_COLUMNS, true) && ! empty($student->requirement->$col)) {
+                        $cleanPath = ltrim($student->requirement->$col, '/');
 
-                            if (file_exists($fullPath)) {
-                                @chmod($fullPath, 0777);
-                                @unlink($fullPath);
-                            }
-
-                            $reqUpdate[$col] = null;
-                            $deletedCount++;
+                        if ($disk->exists($cleanPath)) {
+                            $disk->delete($cleanPath);
                         }
+
+                        $reqUpdate[$col] = null;
+                        $deletedCount++;
                     }
                 }
 
@@ -275,5 +275,42 @@ class KeepsController extends Controller
 
             return response()->json(['message' => 'Unable to delete file(s) due to a server error.'], 500);
         }
+    }
+
+    /** Stream Private Student Requirement File (Temporary Signed Route) */
+    public function streamFile(Request $request, string $studentId, string $type)
+    {
+        if (! in_array($type, StudentRequirement::FILE_COLUMNS, true)) {
+            abort(404, 'Requested document type does not exist.');
+        }
+
+        $student = Student::withTrashed()->with('requirement')->find($studentId);
+        $rawPath = $student?->requirement?->$type;
+
+        if (empty($rawPath)) {
+            abort(404, 'File not found.');
+        }
+
+        $cleanPath = ltrim(str_replace('\\', '/', (string) $rawPath), '/');
+
+        if (str_contains($cleanPath, '..')) {
+            abort(403, 'Invalid file path.');
+        }
+
+        $disk = Storage::disk(StudentRequirement::STORAGE_DISK);
+
+        if (! $disk->exists($cleanPath)) {
+            abort(404, 'File not found in storage.');
+        }
+
+        $safeFilename = preg_replace('/[^A-Za-z0-9\-_\.]/', '_', basename($cleanPath)) ?: 'document';
+        $mimeType = $disk->mimeType($cleanPath) ?: 'application/octet-stream';
+
+        return $disk->response($cleanPath, $safeFilename, [
+            'Content-Type' => $mimeType,
+            'Content-Disposition' => "inline; filename=\"{$safeFilename}\"",
+            'Cache-Control' => 'private, max-age=300',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 }

@@ -328,7 +328,7 @@ class RecycleBinApiTest extends TestCase
 
     public function test_force_delete_cleans_student_directory_and_blocks_head_from_admin_scope(): void
     {
-        Storage::fake('public');
+        Storage::fake('local');
 
         $admin = $this->createUser('admin', 'admin@example.test');
         $head = $this->createUser('head', 'head@example.test');
@@ -336,7 +336,7 @@ class RecycleBinApiTest extends TestCase
         $status = Status::create(['name' => 'Protected Status', 'description' => 'Admin only', 'status' => 'done']);
 
         $student = $this->createStudent(['lrn' => '109288000001']);
-        Storage::disk('public')->put('students/109288000001/psa.pdf', 'dummy-pdf-content');
+        Storage::disk('local')->put('students/109288000001/psa.pdf', 'dummy-pdf-content');
 
         $this->trashAt($deletedAdmin, now()->subDays(10));
         $this->trashAt($status, now()->subDays(10));
@@ -357,23 +357,23 @@ class RecycleBinApiTest extends TestCase
         ])->assertOk();
 
         $this->assertDatabaseMissing('students', ['id' => $student->id]);
-        Storage::disk('public')->assertMissing('students/109288000001/psa.pdf');
-        $this->assertFalse(Storage::disk('public')->directoryExists('students/109288000001'));
+        Storage::disk('local')->assertMissing('students/109288000001/psa.pdf');
+        $this->assertFalse(Storage::disk('local')->directoryExists('students/109288000001'));
     }
 
     public function test_prune_enforces_30_day_cutoff_disk_cleanup_and_role_isolation(): void
     {
-        Storage::fake('public');
+        Storage::fake('local');
 
         $admin = $this->createUser('admin', 'admin@example.test');
         $head = $this->createUser('head', 'head@example.test');
 
         $freshStudent = $this->createStudent(['lrn' => '109277000029']);
-        Storage::disk('public')->put('students/109277000029/psa.pdf', 'keep-me');
+        Storage::disk('local')->put('students/109277000029/psa.pdf', 'keep-me');
         $this->trashAt($freshStudent, now()->subDays(29));
 
         $oldStudent = $this->createStudent(['lrn' => '109277000035']);
-        Storage::disk('public')->put('students/109277000035/psa.pdf', 'delete-me');
+        Storage::disk('local')->put('students/109277000035/psa.pdf', 'delete-me');
         $this->trashAt($oldStudent, now()->subDays(35));
 
         $oldStrand = Strand::create(['code' => 'ARTS-OLD', 'description' => 'Arts and Design']);
@@ -395,11 +395,11 @@ class RecycleBinApiTest extends TestCase
 
         $this->assertDatabaseMissing('students', ['id' => $oldStudent->id]);
         $this->assertDatabaseMissing('strands', ['id' => $oldStrand->id]);
-        $this->assertFalse(Storage::disk('public')->directoryExists('students/109277000035'));
+        $this->assertFalse(Storage::disk('local')->directoryExists('students/109277000035'));
         $this->assertFalse(Cache::has('public_strands'));
 
         $this->assertSoftDeleted('students', ['id' => $freshStudent->id]);
-        Storage::disk('public')->assertExists('students/109277000029/psa.pdf');
+        Storage::disk('local')->assertExists('students/109277000029/psa.pdf');
         $this->assertSoftDeleted('users', ['id' => $oldAdmin->id]);
         $this->assertSoftDeleted('statuses', ['id' => $oldStatus->id]);
         $this->assertSoftDeleted('activity_logs', ['id' => $oldLog->id]);
@@ -414,7 +414,7 @@ class RecycleBinApiTest extends TestCase
         $this->assertDatabaseMissing('activity_logs', ['id' => $oldLog->id]);
 
         $this->assertSoftDeleted('students', ['id' => $freshStudent->id]);
-        Storage::disk('public')->assertExists('students/109277000029/psa.pdf');
+        Storage::disk('local')->assertExists('students/109277000029/psa.pdf');
     }
 
     public function test_bulk_actions_enforce_50_item_limit(): void

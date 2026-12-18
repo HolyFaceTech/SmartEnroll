@@ -61,7 +61,7 @@ class KeepsApiTest extends TestCase
             'status' => 'enrolled',
         ]);
 
-        $dir = storage_path("app/public/students/{$lrn}");
+        $dir = storage_path("app/private/students/{$lrn}");
         File::makeDirectory($dir, 0755, true, true);
         $this->cleanupDirs[] = $dir;
 
@@ -69,9 +69,9 @@ class KeepsApiTest extends TestCase
         $gmFile = "students/{$lrn}/1700000002_good_moral.pdf";
         $photoFile = "students/{$lrn}/1700000003_id_photo.png";
 
-        File::put(storage_path("app/public/{$psaFile}"), '%PDF-1.4 PSA CONTENT');
-        File::put(storage_path("app/public/{$gmFile}"), '%PDF-1.4 GOOD MORAL CONTENT');
-        File::put(storage_path("app/public/{$photoFile}"), 'PNG-DATA');
+        File::put(storage_path("app/private/{$psaFile}"), '%PDF-1.4 PSA CONTENT');
+        File::put(storage_path("app/private/{$gmFile}"), '%PDF-1.4 GOOD MORAL CONTENT');
+        File::put(storage_path("app/private/{$photoFile}"), 'PNG-DATA');
 
         $student->requirement()->create([
             'hard_copies' => [],
@@ -171,9 +171,9 @@ class KeepsApiTest extends TestCase
 
         Sanctum::actingAs($staff);
 
-        $psaPath = storage_path('app/public/'.$student->requirement->psa);
-        $gmPath = storage_path('app/public/'.$student->requirement->good_moral);
-        $photoPath = storage_path('app/public/'.$student->requirement->photo_2x2);
+        $psaPath = storage_path('app/private/'.$student->requirement->psa);
+        $gmPath = storage_path('app/private/'.$student->requirement->good_moral);
+        $photoPath = storage_path('app/private/'.$student->requirement->photo_2x2);
 
         $this->assertFileExists($psaPath);
 
@@ -206,5 +206,24 @@ class KeepsApiTest extends TestCase
             'user_id' => $staff->id,
             'action' => 'bulk_delete',
         ]);
+    }
+
+    public function test_stream_file_requires_valid_signature_and_serves_private_file(): void
+    {
+        $student = $this->createStudentWithPhysicalFiles('999800000099');
+
+        // Unsigned request is rejected (403)
+        $this->get("/api/files/student/{$student->id}/psa")
+            ->assertStatus(403);
+
+        // Signed URL returned by Keeps::show streams the private file cleanly
+        Sanctum::actingAs($this->createUser('staff', 'stream.staff@example.test'));
+        $showRes = $this->getJson("/api/keeps/{$student->id}")->assertOk();
+        $psaUrl = collect($showRes->json('files'))->firstWhere('id', 'psa')['path'] ?? null;
+
+        $this->assertNotNull($psaUrl);
+        $this->get($psaUrl)
+            ->assertOk()
+            ->assertHeader('X-Content-Type-Options', 'nosniff');
     }
 }

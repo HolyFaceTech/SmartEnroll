@@ -2,6 +2,8 @@
 
 namespace App\Services\Backup;
 
+use App\Models\StudentRequirement;
+use Illuminate\Support\Facades\Storage;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use SplFileInfo;
@@ -16,25 +18,25 @@ class FileArchiver
     ];
 
     /**
-     * Add all stored public files (student documents, uploads) to an open ZipArchive.
+     * Add all stored private student files (requirements, photos) to an open ZipArchive.
      */
     public function addPublicFilesToZip(ZipArchive $zip): array
     {
-        $publicRoot = storage_path('app/public');
+        $studentsRoot = Storage::disk(StudentRequirement::STORAGE_DISK)->path('students');
         $fileCount = 0;
         $sourceBytes = 0;
 
-        if (! is_dir($publicRoot)) {
+        if (! is_dir($studentsRoot)) {
             return [
                 'file_count' => 0,
                 'source_bytes' => 0,
             ];
         }
 
-        $rootNormalized = rtrim(str_replace('\\', '/', realpath($publicRoot)), '/');
+        $rootNormalized = rtrim(str_replace('\\', '/', realpath($studentsRoot)), '/');
 
         $iterator = new RecursiveIteratorIterator(
-            new RecursiveDirectoryIterator($publicRoot, RecursiveDirectoryIterator::SKIP_DOTS),
+            new RecursiveDirectoryIterator($studentsRoot, RecursiveDirectoryIterator::SKIP_DOTS),
             RecursiveIteratorIterator::LEAVES_ONLY
         );
 
@@ -57,11 +59,11 @@ class FileArchiver
             $normalizedPath = str_replace('\\', '/', $realPath);
             $relativePath = ltrim(substr($normalizedPath, strlen($rootNormalized)), '/');
 
-            if (preg_match('#^students/temp_#', $relativePath)) {
+            if (preg_match('#^temp_#', $relativePath)) {
                 continue;
             }
 
-            $zip->addFile($realPath, 'files/public/'.$relativePath);
+            $zip->addFile($realPath, 'files/students/'.$relativePath);
             $fileCount++;
             $sourceBytes += (int) $file->getSize();
         }

@@ -8,6 +8,7 @@ use App\Models\Section;
 use App\Models\Status;
 use App\Models\Strand;
 use App\Models\Student;
+use App\Models\StudentRequirement;
 use App\Models\Subject;
 use App\Models\User;
 use App\Services\Sidebar\SidebarIndicatorService;
@@ -672,8 +673,8 @@ class RecycleBinController extends Controller
             $relativePath = "students/{$folderName}";
 
             try {
-                if (Storage::disk('public')->directoryExists($relativePath)) {
-                    Storage::disk('public')->deleteDirectory($relativePath);
+                if (Storage::disk(StudentRequirement::STORAGE_DISK)->directoryExists($relativePath)) {
+                    Storage::disk(StudentRequirement::STORAGE_DISK)->deleteDirectory($relativePath);
                 }
             } catch (Exception $e) {
                 Log::warning("RecycleBinController failed to delete student folder ({$relativePath}): ".$e->getMessage());

@@ -8,6 +8,7 @@ use App\Models\EnrollmentSetting;
 use App\Models\Request as DocumentRequest;
 use App\Models\Strand;
 use App\Models\Student;
+use App\Models\StudentRequirement;
 use App\Services\Sidebar\SidebarIndicatorService;
 use Carbon\Carbon;
 use Exception;
@@ -239,7 +240,7 @@ class PublicController extends Controller
                 ]));
 
                 $folderName = trim($student->lrn);
-                Storage::disk('public')->makeDirectory("students/{$folderName}");
+                Storage::disk(StudentRequirement::STORAGE_DISK)->makeDirectory("students/{$folderName}");
 
                 $filePaths = [];
                 $fileMap = [
@@ -255,7 +256,7 @@ class PublicController extends Controller
                     if ($request->hasFile($requestKey)) {
                         $file = $request->file($requestKey);
                         $filename = time().'_'.preg_replace('/[^A-Za-z0-9\-\.]/', '_', $file->getClientOriginalName());
-                        $path = $file->storeAs("students/{$folderName}", $filename, 'public');
+                        $path = $file->storeAs("students/{$folderName}", $filename, StudentRequirement::STORAGE_DISK);
                         $filePaths[$dbKey] = $path;
                     }
                 }

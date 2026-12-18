@@ -558,10 +558,9 @@ export default function Students() {
                                     students.map((s) => {
                                         const fullName = getFullName(s);
                                         const defaultAvatar = `https://ui-avatars.com/api/?name=${fullName}&background=random&color=fff&size=128`;
-                                        const avatarUrl = s.requirement
-                                            ?.photo_2x2
-                                            ? `/storage/${s.requirement.photo_2x2}`
-                                            : defaultAvatar;
+                                        const avatarUrl =
+                                            s.requirement?.file_urls
+                                                ?.photo_2x2 || defaultAvatar;
 
                                         return (
                                             <tr

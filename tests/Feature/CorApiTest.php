@@ -190,7 +190,9 @@ class CorApiTest extends TestCase
         $codes = array_column($response->json('suggested_subjects'), 'code');
         $this->assertContains($stemSub->code, $codes);
         $this->assertContains($coreSub->code, $codes);
-        $this->assertStringContainsString('students/109400000042/photo.png', (string) $response->json('photo_url'));
+        $photoUrl = (string) $response->json('photo_url');
+        $this->assertStringContainsString("/api/files/student/{$student->id}/photo_2x2", $photoUrl);
+        $this->assertStringContainsString('signature=', $photoUrl);
     }
 
     public function test_generate_url_enforces_grade12_third_term_category_rules_and_streams_signed_pdf(): void
