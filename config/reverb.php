@@ -82,7 +82,32 @@ return [
                     'scheme' => env('REVERB_SCHEME', 'https'),
                     'useTLS' => env('REVERB_SCHEME', 'https') === 'https',
                 ],
-                'allowed_origins' => ['*'],
+                'allowed_origins' => (static function (): array {
+                    $configured = trim((string) env('REVERB_ALLOWED_ORIGINS', ''));
+
+                    if ($configured !== '') {
+                        return array_values(array_filter(array_map(
+                            static function (string $item): string {
+                                $item = trim($item);
+                                if ($item === '*') {
+                                    return '*';
+                                }
+
+                                return parse_url($item, PHP_URL_HOST) ?: $item;
+                            },
+                            explode(',', $configured)
+                        )));
+                    }
+
+                    $hosts = array_filter([
+                        parse_url((string) env('FRONTEND_URL', ''), PHP_URL_HOST),
+                        parse_url((string) env('APP_URL', ''), PHP_URL_HOST),
+                        env('APP_ENV', 'production') === 'local' ? 'localhost' : null,
+                        env('APP_ENV', 'production') === 'local' ? '127.0.0.1' : null,
+                    ]);
+
+                    return array_values(array_unique($hosts)) ?: ['localhost'];
+                })(),
                 'ping_interval' => env('REVERB_APP_PING_INTERVAL', 60),
                 'activity_timeout' => env('REVERB_APP_ACTIVITY_TIMEOUT', 30),
                 'max_connections' => env('REVERB_APP_MAX_CONNECTIONS'),

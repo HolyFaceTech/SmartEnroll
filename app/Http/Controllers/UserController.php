@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Password as PasswordBroker;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -31,6 +32,15 @@ class UserController extends Controller
         if (! in_array($authUser->role, ['admin', 'head'])) {
             abort(403, 'Unauthorized Access. You do not have permission to manage Users.');
         }
+    }
+
+    /** Generate a secure password setup URL using Laravel's PasswordBroker */
+    private function buildPasswordSetupUrl(User $user): string
+    {
+        $token = PasswordBroker::createToken($user);
+        $frontendUrl = rtrim((string) config('app.frontend_url'), '/');
+
+        return $frontendUrl.'/password-reset/'.$token.'?email='.urlencode($user->email);
     }
 
     /** DataTable */
@@ -148,7 +158,8 @@ class UserController extends Controller
                     Carbon::now()->addHours(24),
                     ['id' => $user->id, 'hash' => sha1($user->email)]
                 );
-                Mail::to($user->email)->queue(new UserCredentials($user, $validated['password'], $verificationUrl));
+                $setupPasswordUrl = $this->buildPasswordSetupUrl($user);
+                Mail::to($user->email)->queue(new UserCredentials($user, $verificationUrl, $setupPasswordUrl));
             } catch (\Throwable $mailError) {
                 Log::warning('UserController store Mail Error: '.$mailError->getMessage());
             }
@@ -255,7 +266,7 @@ class UserController extends Controller
             }
 
             if ($plainPassword && array_key_exists('password', $changes)) {
-                $changes['password'] = $plainPassword;
+                $changes['password'] = 'Updated (hidden for security)';
             }
 
             $user->save();
@@ -548,7 +559,6 @@ class UserController extends Controller
 
                     $pendingEmails[] = [
                         'user' => $user,
-                        'password' => $plainPassword,
                         'url' => $verificationUrl,
                     ];
 
@@ -559,7 +569,10 @@ class UserController extends Controller
 
             foreach ($pendingEmails as $mailData) {
                 try {
-                    Mail::to($mailData['user']->email)->queue(new UserCredentials($mailData['user'], $mailData['password'], $mailData['url']));
+                    $setupPasswordUrl = $this->buildPasswordSetupUrl($mailData['user']);
+                    Mail::to($mailData['user']->email)->queue(
+                        new UserCredentials($mailData['user'], $mailData['url'], $setupPasswordUrl)
+                    );
                 } catch (\Throwable $mailError) {
                     Log::warning('UserController importUsers Mail Error for '.$mailData['user']->email.': '.$mailError->getMessage());
                 }

@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Account Credentials | SmartEnroll</title>
+    <title>Activate Account | SmartEnroll</title>
 </head>
 <body style="margin: 0; padding: 0; font-family: 'Courier New', Courier, monospace; background-color: #eeeeee;">
 
@@ -26,12 +26,12 @@
                         </p>
 
                         <p style="font-size: 14px; line-height: 1.6; margin-bottom: 20px;">
-                            We are pleased to inform you that an administrative account has been successfully created for you. You may now access the portal to manage system records.
+                            An official portal account has been created for you. For your security, passwords are never sent via email. Please verify your email address and set your own password using the secure links below.
                         </p>
 
                         <div style="background-color: #dfe6e9; border: 2px dashed #2d3436; padding: 15px; margin-bottom: 25px;">
                             <strong style="display: block; font-size: 14px; color: #2d3436; text-transform: uppercase; margin-bottom: 15px;">
-                                <span style="background-color: #2d3436; color: #fff; padding: 2px 5px;">SECURE</span> LOGIN CREDENTIALS:
+                                <span style="background-color: #2d3436; color: #fff; padding: 2px 5px;">ACCOUNT</span> DETAILS:
                             </strong>
                             
                             <table width="100%" cellpadding="5" cellspacing="0" style="font-size: 14px;">
@@ -45,28 +45,33 @@
                                 </tr>
                                 <tr>
                                     <td style="font-weight: bold; color: #636e72;">PASSWORD:</td>
-                                    <td>
-                                        <span style="background-color: #fff; border: 1px solid #2d3436; color: #d63031; padding: 4px 8px; font-family: 'Courier New', monospace; font-size: 16px; font-weight: bold; letter-spacing: 1px;">
-                                            {{ $password }}
-                                        </span>
-                                    </td>
+                                    <td style="color: #2d3436; font-weight: bold;">Protected (Set via secure link below)</td>
                                 </tr>
                             </table>
                         </div>
 
-                        <p style="font-size: 13px; color: #d63031; font-weight: bold; margin-bottom: 25px;">
-                            ⚠️ SECURITY REMINDER: Please change your password immediately after your first login.
-                        </p>
-
-                        <div style="text-align: center; margin-bottom: 25px;">
+                        <div style="text-align: center; margin-bottom: 15px;">
                             <a href="{{ $verificationUrl }}" style="background-color: #2d3436; color: #ffffff; padding: 12px 25px; text-decoration: none; font-weight: bold; font-size: 14px; display: inline-block; border: 1px solid #000; text-transform: uppercase;">
-                                Verify & Access Account &rarr;
+                                1. Verify Email Address &rarr;
                             </a>
                         </div>
 
-                        <p style="font-size: 12px; color: #636e72; text-align: center; line-height: 1.4;">
-                            If the button doesn't work, copy this link:<br>
-                            <span style="text-decoration: underline;">{{ $verificationUrl }}</span>
+                        @if(! empty($setupPasswordUrl))
+                            <div style="text-align: center; margin-bottom: 25px;">
+                                <a href="{{ $setupPasswordUrl }}" style="background-color: #F4D03F; color: #2d3436; padding: 12px 25px; text-decoration: none; font-weight: bold; font-size: 14px; display: inline-block; border: 2px solid #2d3436; text-transform: uppercase;">
+                                    2. Set Your Password &rarr;
+                                </a>
+                            </div>
+                        @endif
+
+                        <p style="font-size: 12px; color: #636e72; text-align: center; line-height: 1.5;">
+                            Verification link:<br>
+                            <span style="text-decoration: underline; word-break: break-all;">{{ $verificationUrl }}</span>
+                            @if(! empty($setupPasswordUrl))
+                                <br><br>
+                                Set password link (if expired, use "Forgot Password" on the login page):<br>
+                                <span style="text-decoration: underline; word-break: break-all;">{{ $setupPasswordUrl }}</span>
+                            @endif
                         </p>
                     </div>
 

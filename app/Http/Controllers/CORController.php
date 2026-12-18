@@ -84,17 +84,54 @@ class CORController extends Controller
             $this->checkAccess(Auth::user());
 
             $isGrade12ThirdTerm = str_contains((string) $request->input('info.grade_level', ''), '12')
-            && str_contains(strtolower((string) $request->input('info.term', '')), '3');
+                && str_contains(strtolower((string) $request->input('info.term', '')), '3');
 
-            if ($isGrade12ThirdTerm) {
-                $request->validate([
-                    'category' => 'required|in:Pursuing Higher Education,Pursuing Advance TVL,Work or Employment,Start a Business',
-                    'course' => 'required_if:category,Pursuing Higher Education|nullable|string|max:255',
-                ]);
-            }
+            $rules = [
+                'info' => 'required|array',
+                'info.name' => 'required|string|max:255',
+                'info.lrn' => 'required|string|max:32',
+                'info.student_number' => 'nullable|string|max:50',
+                'info.strand' => 'nullable|string|max:100',
+                'info.grade_level' => 'nullable|string|max:50',
+                'info.section_name' => 'nullable|string|max:100',
+                'info.school_year' => 'nullable|string|max:50',
+                'info.term' => 'nullable|string|max:50',
+
+                'subjects' => 'nullable|array|max:30',
+                'subjects.*.code' => 'nullable|string|max:100',
+                'subjects.*.desc' => 'nullable|string|max:255',
+                'subjects.*.sched' => 'nullable|string|max:150',
+                'subjects.*.teacher' => 'nullable|string|max:150',
+
+                'fees' => 'nullable|array|max:30',
+                'fees.*.description' => 'nullable|string|max:255',
+                'fees.*.amount' => 'nullable|numeric|min:0|max:1000000',
+                'total_fees' => 'nullable|numeric|min:0|max:10000000',
+
+                'or_number' => 'nullable|string|max:100',
+
+                'signatories' => 'nullable|array',
+                'signatories.adviser' => 'nullable|string|max:150',
+                'signatories.finance' => 'nullable|string|max:150',
+                'signatories.registrar' => 'nullable|string|max:150',
+
+                'terms' => 'nullable|array',
+                'terms.parent_name' => 'nullable|string|max:255',
+                'terms.student_name' => 'nullable|string|max:255',
+
+                'category' => $isGrade12ThirdTerm
+                    ? 'required|in:Pursuing Higher Education,Pursuing Advance TVL,Work or Employment,Start a Business'
+                    : 'nullable|string|max:100',
+                'course' => $isGrade12ThirdTerm
+                    ? 'required_if:category,Pursuing Higher Education|nullable|string|max:255'
+                    : 'nullable|string|max:255',
+                'printed_by' => 'nullable|string|max:150',
+            ];
+
+            $validated = $request->validate($rules);
 
             $tempId = Str::random(40);
-            Cache::put('cor_data_'.$tempId, $request->all(), now()->addMinutes(5));
+            Cache::put('cor_data_'.$tempId, $validated, now()->addMinutes(5));
 
             $url = URL::temporarySignedRoute(
                 'cor.print',
@@ -102,8 +139,8 @@ class CORController extends Controller
                 ['id' => $tempId]
             );
 
-            $studentName = $request->input('info.name');
-            $lrn = $request->input('info.lrn');
+            $studentName = $validated['info']['name'];
+            $lrn = $validated['info']['lrn'];
 
             ActivityLog::create([
                 'user_id' => Auth::id(),
@@ -171,11 +208,11 @@ class CORController extends Controller
             $pdf = Pdf::loadView('pdf.cor', $data);
             $pdf->setPaper('legal', 'portrait');
 
-            $studentName = $data['info']['name'] ?? 'Student';
-            $studentGrade = $data['info']['grade_level'] ?? '';
-            $studentTerm = $data['info']['term'] ?? '';
+            $studentName = preg_replace('/[^A-Za-z0-9\-_ ]/', '', (string) ($data['info']['name'] ?? 'Student')) ?: 'Student';
+            $studentGrade = preg_replace('/[^A-Za-z0-9\-_]/', '', (string) ($data['info']['grade_level'] ?? ''));
+            $studentTerm = preg_replace('/[^A-Za-z0-9\-_]/', '', (string) ($data['info']['term'] ?? ''));
 
-            $fileName = "COR - {$studentName} - {$studentGrade}{$studentTerm}.pdf";
+            $fileName = trim("COR - {$studentName} - {$studentGrade}{$studentTerm}").'.pdf';
 
             return $pdf->stream($fileName);
 

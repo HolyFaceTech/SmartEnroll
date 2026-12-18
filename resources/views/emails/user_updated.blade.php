@@ -42,11 +42,11 @@
                                         </td>
                                         <td style="color: #2d3436; font-weight: bold; vertical-align: top;">
                                             @if($field === 'password')
-                                                <span style="background-color: #fff; border: 1px solid #2d3436; color: #d63031; padding: 2px 6px; font-family: monospace; font-size: 14px;">
-                                                    {{ $newValue }}
+                                                <span style="background-color: #2d3436; color: #ffffff; padding: 2px 6px; font-family: monospace; font-size: 12px;">
+                                                    UPDATED (HIDDEN FOR SECURITY)
                                                 </span>
                                                 <div style="margin-top: 5px; font-size: 11px; color: #d63031; font-weight: normal;">
-                                                    * Please keep your new password secure.
+                                                    * Active sessions were signed out. Use "Forgot Password" on the login page if you need to set a new password.
                                                 </div>
 
                                             @elseif($field === 'status')

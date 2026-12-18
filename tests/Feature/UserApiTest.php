@@ -173,7 +173,11 @@ class UserApiTest extends TestCase
         $created = User::where('email', 'created.head@example.test')->firstOrFail();
         $this->assertTrue(Hash::check('StrongPass!123', $created->password));
 
-        Mail::assertQueued(UserCredentials::class, fn (UserCredentials $mail) => $mail->hasTo('created.head@example.test'));
+        Mail::assertQueued(UserCredentials::class, function (UserCredentials $mail) {
+            return $mail->hasTo('created.head@example.test')
+                && ! empty($mail->verificationUrl)
+                && str_contains((string) $mail->setupPasswordUrl, '/password-reset/');
+        });
         $this->assertDatabaseHas('activity_logs', [
             'user_id' => $admin->id,
             'action' => 'create',

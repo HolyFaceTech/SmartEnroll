@@ -103,12 +103,16 @@ class MailRenderingTest extends TestCase
     {
         $activeUser = $this->createUser(['role' => 'head', 'status' => 'active']);
 
-        $credsMail = new UserCredentials($activeUser, 'TempPass!2026', 'https://smartenroll.test/verify');
-        $credsMail->assertHasSubject('Welcome to SmartEnroll - Account Credentials');
+        $credsMail = new UserCredentials(
+            $activeUser,
+            'https://smartenroll.test/verify',
+            'https://smartenroll.test/password-reset/token-123?email=maria%40example.test'
+        );
+        $credsMail->assertHasSubject('Welcome to SmartEnroll - Activate Your Account');
         $credsMail->assertSeeInHtml('MARIA REYES');
         $credsMail->assertSeeInHtml('HEAD');
-        $credsMail->assertSeeInHtml('TempPass!2026');
         $credsMail->assertSeeInHtml('https://smartenroll.test/verify');
+        $credsMail->assertSeeInHtml('https://smartenroll.test/password-reset/token-123');
 
         $inactiveUser = $this->createUser([
             'email' => 'inactive@example.test',
@@ -118,12 +122,13 @@ class MailRenderingTest extends TestCase
         $updatedMail = new UserUpdated($inactiveUser, [
             'role' => 'staff',
             'status' => 'inactive',
-            'password' => 'NewSecret!2026',
+            'password' => 'Updated (hidden for security)',
         ]);
         $updatedMail->assertHasSubject('Account Information Updated');
         $updatedMail->assertSeeInHtml('MARIA REYES');
-        $updatedMail->assertSeeInHtml('NewSecret!2026');
+        $updatedMail->assertSeeInHtml('UPDATED (HIDDEN FOR SECURITY)');
         $updatedMail->assertSeeInHtml('INACTIVE');
+        $updatedMail->assertDontSeeInHtml('NewSecret!2026');
     }
 
     public function test_student_application_and_student_updated_mailables_render_cleanly(): void

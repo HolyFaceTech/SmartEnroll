@@ -24,18 +24,18 @@ class UserCredentials extends Mailable implements ShouldQueue
 
     public $user;
 
-    public $password;
-
     public $verificationUrl;
+
+    public $setupPasswordUrl;
 
     /**
      * Create a new message instance.
      */
-    public function __construct(User $user, $password, $verificationUrl)
+    public function __construct(User $user, string $verificationUrl, ?string $setupPasswordUrl = null)
     {
         $this->user = $user;
-        $this->password = $password;
         $this->verificationUrl = $verificationUrl;
+        $this->setupPasswordUrl = $setupPasswordUrl;
         $this->afterCommit();
     }
 
@@ -45,7 +45,7 @@ class UserCredentials extends Mailable implements ShouldQueue
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Welcome to SmartEnroll - Account Credentials'
+            subject: 'Welcome to SmartEnroll - Activate Your Account'
         );
     }
 

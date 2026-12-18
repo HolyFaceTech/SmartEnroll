@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>COR-{{ $info['name'] }}-{{ $info['grade_level'] }}{{ $info['term'] ?? '' }}</title>
+    <title>COR-{{ $info['name'] ?? 'Student' }}-{{ $info['grade_level'] ?? '' }}{{ $info['term'] ?? '' }}</title>
     <style>
         @page { 
             size: legal portrait; 
@@ -208,29 +208,28 @@
                 <tr>
                     <td width="33%">
                         <div class="form-label">STUDENT NAME:</div>
-                        <div class="form-control read-only uppercase font-monospace">{{ $info['name'] }}</div>
+                        <div class="form-control read-only uppercase font-monospace">{{ $info['name'] ?? '' }}</div>
                     </td>
                     <td width="33%">
                         <div class="form-label">STRAND:</div>
-                        <div class="form-control read-only uppercase font-monospace">{{ $info['strand'] }}</div>
+                        <div class="form-control read-only uppercase font-monospace">{{ $info['strand'] ?? '' }}</div>
                     </td>
                     <td width="33%">
                         <div class="form-label">LRN:</div>
-                        <div class="form-control read-only uppercase font-monospace">{{ $info['lrn'] }}</div>
+                        <div class="form-control read-only uppercase font-monospace">{{ $info['lrn'] ?? '' }}</div>
                     </td>
                 </tr>
                 <tr>
                     <td>
                         <div class="form-label">SCHOOL YEAR & TERM:</div>
-                        <div class="form-control read-only uppercase font-monospace">{{ $info['school_year'] }} | {{ $info['term'] ?? $info['term'] }}</div>
-                    </td>
+                        <div class="form-control read-only uppercase font-monospace">{{ $info['school_year'] ?? '' }} | {{ $info['term'] ?? '' }}</div>
                     <td>
                         <div class="form-label">STUDENT NO.:</div>
-                        <div class="form-control read-only uppercase font-monospace">{{ $info['student_number'] }}</div>
+                        <div class="form-control read-only uppercase font-monospace">{{ $info['student_number'] ?? '' }}</div>
                     </td>
                     <td>
                         <div class="form-label">GRADE & SECTION:</div>
-                        <div class="form-control read-only uppercase font-monospace">{{ $info['grade_level'] }} - {{ $info['section_name'] }}</div>
+                        <div class="form-control read-only uppercase font-monospace">{{ $info['grade_level'] ?? '' }} - {{ $info['section_name'] ?? '' }}</div>
                     </td>
                 </tr>
             </table>
@@ -250,15 +249,15 @@
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach($subjects as $sub)
-                    <tr>
-                        <td class="text-center font-bold font-monospace">{{ $sub['code'] }}</td>
-                        <td class="font-monospace">{{ $sub['desc'] }}</td>
-                        <td class="text-center font-monospace">{{ $sub['sched'] }}</td>
-                        <td class="text-center font-monospace">{{ $sub['teacher'] }}</td>
-                    </tr>
+                    @foreach(($subjects ?? []) as $sub)
+                        <tr>
+                            <td class="text-center font-bold font-monospace">{{ $sub['code'] ?? '' }}</td>
+                            <td class="font-monospace">{{ $sub['desc'] ?? '' }}</td>
+                            <td class="text-center font-monospace">{{ $sub['sched'] ?? '' }}</td>
+                            <td class="text-center font-monospace">{{ $sub['teacher'] ?? '' }}</td>
+                        </tr>
                     @endforeach
-                    @if(count($subjects) == 0)
+                    @if(count($subjects ?? []) == 0)
                     <tr><td colspan="4" class="text-center text-muted font-monospace">No subjects enlisted.</td></tr>
                     @endif
                 </tbody>
@@ -280,21 +279,21 @@
         <tr>
             <td width="48.5%" valign="top" style="border-left: 2px solid #000; border-right: 2px solid #000; padding: 8px 8px 0 8px; background: #fff;">
                 <table width="100%" cellpadding="2" style="margin-bottom: 5px;">
-                    @foreach($fees as $fee)
-                    <tr>
-                        <td width="65%">
-                            <div class="form-control uppercase font-monospace">{{ $fee['description'] }}</div>
-                        </td>
-                        <td width="35%">
-                            <div class="form-control text-right font-monospace">{{ number_format((float)$fee['amount'], 2) }}</div>
-                        </td>
-                    </tr>
+                    @foreach(($fees ?? []) as $fee)
+                        <tr>
+                            <td width="65%">
+                                <div class="form-control uppercase font-monospace">{{ $fee['description'] ?? '' }}</div>
+                            </td>
+                            <td width="35%">
+                                <div class="form-control text-right font-monospace">{{ number_format((float)($fee['amount'] ?? 0), 2) }}</div>
+                            </td>
+                        </tr>
                     @endforeach
                     <tr>
                         <td class="font-bold font-monospace text-right" style="padding-top: 10px; padding-right: 5px;">TOTAL ASSESSMENT:</td>
                         <td style="padding-top: 10px;">
                             <div class="form-control text-danger text-right font-monospace" style="border: 2px solid #000; background: #fff;">
-                                PHP {{ number_format((float)$total_fees, 2) }}
+                                PHP {{ number_format((float)($total_fees ?? 0), 2) }}
                             </div>
                         </td>
                     </tr>
@@ -303,7 +302,7 @@
             <td width="3%" style="border: none;"></td>
             <td width="48.5%" valign="top" style="border-left: 2px solid #000; border-right: 2px solid #000; padding: 8px 8px 0 8px; background: #fff;">
                 <div class="text-center" style="padding: 0 10px; margin-top: 40px;">
-                    <div class="form-control text-center uppercase font-monospace" style="border-top: 0; border-left: 0; border-right: 0; border-bottom: 2px solid #000; background: transparent;">{{ $signatories['adviser'] }}</div>
+                    <div class="form-control text-center uppercase font-monospace" style="border-top: 0; border-left: 0; border-right: 0; border-bottom: 2px solid #000; background: transparent;">{{ $signatories['adviser'] ?? '' }}</div>
                     <div class="form-label" style="margin-top: 4px;">CLASS ADVISER</div>
                 </div>
             </td>
@@ -313,7 +312,7 @@
             <td width="48.5%" valign="top" align="center" style="border-left: 2px solid #000; border-right: 2px solid #000; padding: 0 8px; background: #fff;">
                 <div class="text-center" style="margin-top: 2px; margin-bottom: 15px;">
                     <div class="form-label text-danger">ASSESSMENT NO.</div>
-                    <div class="form-control text-danger text-center font-monospace" style="font-size: 12pt; padding: 6px;">{{ $or_number }}</div>
+                    <div class="form-control text-danger text-center font-monospace" style="font-size: 12pt; padding: 6px;">{{ $or_number ?? '' }}</div>
                     <div class="text-muted font-monospace" style="font-size: 6.5pt; font-style: italic; margin-top: 3px;">
                         This is a registration and assessment form only, not an official receipt.
                     </div>
@@ -330,14 +329,14 @@
         <tr>
             <td width="48.5%" valign="bottom" style="border-left: 2px solid #000; border-right: 2px solid #000; border-bottom: 2px solid #000; padding: 0 8px 15px 8px; background: #fff;">
                 <div class="text-center" style="margin-top: 50px; padding: 0 10px;">
-                    <div class="form-control text-center uppercase font-monospace" style="border-top: 0; border-left: 0; border-right: 0; border-bottom: 2px solid #000; background: transparent;">{{ $signatories['finance'] }}</div>
+                    <div class="form-control text-center uppercase font-monospace" style="border-top: 0; border-left: 0; border-right: 0; border-bottom: 2px solid #000; background: transparent;">{{ $signatories['finance'] ?? '' }}</div>
                     <div class="form-label" style="margin-top: 4px;">FINANCE OFFICER</div>
                 </div>
             </td>
             <td width="3%" style="border: none;"></td>
             <td width="48.5%" valign="bottom" style="border-left: 2px solid #000; border-right: 2px solid #000; border-bottom: 2px solid #000; padding: 0 8px 15px 8px; background: #fff;">
                 <div class="text-center" style="margin-top: 50px; padding: 0 10px;">
-                    <div class="form-control text-center uppercase font-monospace" style="border-top: 0; border-left: 0; border-right: 0; border-bottom: 2px solid #000; background: transparent;">{{ $signatories['registrar'] }}</div>
+                    <div class="form-control text-center uppercase font-monospace" style="border-top: 0; border-left: 0; border-right: 0; border-bottom: 2px solid #000; background: transparent;">{{ $signatories['registrar'] ?? '' }}</div>
                     <div class="form-label" style="margin-top: 4px;">SCHOOL REGISTRAR</div>
                 </div>
             </td>
