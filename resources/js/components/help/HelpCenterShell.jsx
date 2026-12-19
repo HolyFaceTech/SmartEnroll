@@ -99,7 +99,7 @@ export default function HelpCenterShell({
     showUserMenu = false,
     activityLogPath = "",
     checkMaintenance = false,
-    defaultUser = { name: "User", email: "user@test.com", role: "User" },
+    defaultUser = { name: "User", email: "", role: "User" },
     quickFacts = [],
     modules = [],
 }) {

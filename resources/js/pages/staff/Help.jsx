@@ -51,7 +51,7 @@ const STAFF_MODULES = [
             restricted: [
                 "Management Analytics (Intake Trend, User Audit, Staff Productivity) and System Governance are restricted to Head Registrars and Administrators.",
                 "Enrollment Schedule dates are read-only in the header badge; contact your Head Registrar to open, extend, or close enrollment.",
-                "If an Administrator activates Maintenance Mode, Staff sessions are automatically signed out and redirected to /maintenance.",
+                "If an Administrator activates Maintenance Mode, Staff sessions are automatically signed out and redirected to the Maintenance screen.",
             ],
         },
         sections: [
@@ -70,7 +70,7 @@ const STAFF_MODULES = [
                     },
                     {
                         title: "Refresh Live Counts",
-                        detail: "Dashboard metrics cache for 90 seconds and auto-invalidate when new Students, Document Requests, or Activity Logs are created. Click Refresh to pull immediate live data.",
+                        detail: "Dashboard metrics refresh automatically every 90 seconds and update immediately when new Students or Document Requests are submitted. Click Refresh anytime to pull immediate live data.",
                     },
                 ],
             },
@@ -78,7 +78,7 @@ const STAFF_MODULES = [
         faqs: [
             {
                 q: "Why was I suddenly logged out and sent to the Maintenance page?",
-                a: "When an Administrator enables Maintenance Mode, all active Staff and Head sessions are immediately revoked for system safety. Wait until maintenance completes and log in again.",
+                a: "When an Administrator enables Maintenance Mode, all active Staff and Head sessions are immediately signed out for system safety. Wait until maintenance completes and log in again.",
             },
         ],
     },
@@ -107,8 +107,8 @@ const STAFF_MODULES = [
                 "Enter an optional Registrar / Signatory Name printed on the formal PDF footer.",
             ],
             restricted: [
-                "Executive and governance reports—#7 (Enrollment Trend), #8 (User Accounts), #9 (Staff Activity), and #10 (System Health)—are restricted to Head Registrars and Administrators (HTTP 403).",
-                "Empty filter results return HTTP 422 so blank reports are not generated or logged.",
+                "Executive and governance reports—#7 (Enrollment Trend), #8 (User Accounts), #9 (Staff Activity), and #10 (System Health)—are restricted to Head Registrars and Administrators.",
+                "Empty filter results are blocked automatically so blank reports are not generated or logged.",
             ],
         },
         sections: [
@@ -188,11 +188,11 @@ const STAFF_MODULES = [
                 bullets: [
                     {
                         label: "Tracked Events",
-                        text: "Automatically logs login, logout, create, update, delete, bulk_delete, restore, export_pdf, export_csv, export_zip, and import_csv actions with timestamps and IP addresses.",
+                        text: "Automatically records logins, logouts, creations, updates, single and bulk deletions, restores, PDF/CSV/ZIP exports, and CSV imports with timestamps and IP addresses.",
                     },
                     {
                         label: "Quick Filtering",
-                        text: "Use the Action dropdown (e.g., export_pdf or update) together with a student's name or LRN in the search box to confirm whether you already processed or printed a record.",
+                        text: "Use the Action dropdown (e.g., PDF export or update) together with a student's name or LRN in the search box to confirm whether you already processed or printed a record.",
                     },
                 ],
             },
@@ -216,7 +216,7 @@ const STAFF_MODULES = [
                 "See how many days each item has been in trash relative to the 30-day retention window.",
             ],
             restricted: [
-                "RESTORE ONLY: Staff accounts CANNOT permanently Force Delete records and CANNOT run PRUNE OLD (reserved for Head Registrars and Administrators; API returns HTTP 403).",
+                "RESTORE ONLY: Staff accounts CANNOT permanently Force Delete records and CANNOT run PRUNE OLD (reserved for Head Registrars and Administrators).",
                 "System Statuses, Activity Logs, and deleted Administrator accounts are strictly hidden from Staff.",
             ],
         },
@@ -272,7 +272,7 @@ export default function StaffHelp() {
             checkMaintenance={true}
             defaultUser={{
                 name: "Staff User",
-                email: "staff@test.com",
+                email: "",
                 role: "Staff",
             }}
             quickFacts={STAFF_QUICK_FACTS}

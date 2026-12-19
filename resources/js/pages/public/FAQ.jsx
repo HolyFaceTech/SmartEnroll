@@ -77,7 +77,7 @@ export default function FAQ() {
                             </Accordion.Body>
                         </Accordion.Item>
 
-                        {/* 2. HOW TO REQUEST DOCUMENTS (UPDATED) */}
+                        {/* 2. HOW TO REQUEST DOCUMENTS */}
                         <Accordion.Item
                             eventKey="1"
                             className="border-bottom border-dark rounded-0"
@@ -138,22 +138,30 @@ export default function FAQ() {
                                     <li className="mb-2">
                                         <strong>1.</strong> Locate the{" "}
                                         <b>"CHECK ENROLLMENT STATUS"</b> search
-                                        bar at the top navigation menu.
+                                        bar in the top navigation menu.
                                     </li>
                                     <li className="mb-2">
-                                        <strong>2.</strong> Enter your 12-Digit
-                                        LRN and press Enter or the search icon.
+                                        <strong>2.</strong> Enter your 12-Digit{" "}
+                                        <b>LRN</b> and press Enter to open the
+                                        verification window.
+                                    </li>
+                                    <li className="mb-2">
+                                        <strong>3.</strong> Enter your{" "}
+                                        <b>Date of Birth</b> for identity
+                                        verification and click{" "}
+                                        <b>"CHECK STATUS"</b>.
                                     </li>
                                     <li>
-                                        <strong>3.</strong> A window will appear
-                                        showing your current Enrollment Status,
-                                        Grade Level, and assigned Section.
+                                        <strong>4.</strong> Your current
+                                        Enrollment Status, Strand, Grade Level,
+                                        assigned Section, and Term will be
+                                        displayed.
                                     </li>
                                 </ul>
                             </Accordion.Body>
                         </Accordion.Item>
 
-                        {/* 4. HOW TO DOWNLOAD ANNEX (NEW) */}
+                        {/* 4. HOW TO DOWNLOAD ANNEX */}
                         <Accordion.Item
                             eventKey="3"
                             className="border-bottom border-dark rounded-0"
@@ -187,7 +195,7 @@ export default function FAQ() {
                             </Accordion.Body>
                         </Accordion.Item>
 
-                        {/* 5. REQUIREMENTS (UPDATED) */}
+                        {/* 5. REQUIREMENTS */}
                         <Accordion.Item eventKey="4" className="rounded-0">
                             <Accordion.Header className="fw-bold">
                                 <i className="bi bi-folder-check me-2"></i> WHAT

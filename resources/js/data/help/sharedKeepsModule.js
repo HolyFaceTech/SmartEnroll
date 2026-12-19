@@ -18,13 +18,13 @@ export function buildKeepsModule(role) {
         tagline:
             "Browse per-student requirement folders, download bundled ZIP archives, and remove obsolete uploads.",
         overview:
-            "Keeps is the centralized digital storage browser for student requirement uploads stored under storage/app/public/students/{lrn}. You can inspect individual folders, filter files, export bundled ZIP archives, and clean up corrupted or invalid uploads.",
+            "Keeps is the centralized digital storage browser for student requirement uploads kept in private server storage. Files are accessed through temporary signed links so you can safely inspect individual folders, filter files, export bundled ZIP archives, and clean up corrupted or invalid uploads.",
         permissions: {
             allowed: [
                 "Search student folders by First/Middle/Last Name, Suffix, LRN, or Student Number.",
                 "Inspect up to 6 digital requirement files inside each student folder and filter by category or filename.",
-                "Select one or multiple files and download them as a bundled ZIP archive ({lrn}_files_{timestamp}.zip).",
-                "Delete single or multiple physical files from a student folder (also clears the database file reference).",
+                "Select one or multiple files and download them as a bundled ZIP archive.",
+                "Delete single or multiple physical files from a student folder (also clears the linked requirement slot).",
             ],
             restricted: [
                 uploadNote,
@@ -38,17 +38,33 @@ export function buildKeepsModule(role) {
                 badge: "6 FILE SLOTS",
                 table: {
                     headers: [
-                        "Category Label",
-                        "DB Slot Key",
+                        "Requirement Category",
                         "Accepted Format",
+                        "Max File Size",
                     ],
                     rows: [
-                        ["PSA", "psa", "PDF, JPG, JPEG, PNG"],
-                        ["FORM 137", "form_137", "PDF, JPG, JPEG, PNG"],
-                        ["GOOD MORAL", "good_moral", "PDF, JPG, JPEG, PNG"],
-                        ["DIPLOMA", "diploma", "PDF, JPG, JPEG, PNG"],
-                        ["FORM 138", "form_138", "PDF, JPG, JPEG, PNG"],
-                        ["PHOTO 2X2", "photo_2x2", "JPG, JPEG, PNG"],
+                        [
+                            "PSA Birth Certificate",
+                            "PDF, JPG, JPEG, PNG",
+                            "2 MB",
+                        ],
+                        ["Form 137 / SF10", "PDF, JPG, JPEG, PNG", "2 MB"],
+                        [
+                            "Certificate of Good Moral",
+                            "PDF, JPG, JPEG, PNG",
+                            "2 MB",
+                        ],
+                        [
+                            "Grade 10 Diploma / Completion",
+                            "PDF, JPG, JPEG, PNG",
+                            "2 MB",
+                        ],
+                        [
+                            "Report Card (Form 138)",
+                            "PDF, JPG, JPEG, PNG",
+                            "2 MB",
+                        ],
+                        ["2x2 Photo", "JPG, JPEG, PNG", "2 MB"],
                     ],
                 },
             },
@@ -62,11 +78,11 @@ export function buildKeepsModule(role) {
                     },
                     {
                         title: "Download as ZIP",
-                        detail: "Select the files you need and click Download ZIP. SmartEnroll strips internal timestamp prefixes from filenames, packages the archive, logs an export_zip activity, and deletes the temporary server ZIP after download.",
+                        detail: "Select the files you need and click Download ZIP. SmartEnroll packages clean filenames into a single archive, logs the export in Activity Logs, and removes temporary staging files after download.",
                     },
                     {
                         title: "Delete Physical Files",
-                        detail: "Select erroneous or obsolete files and confirm deletion. This unlinks the physical file from disk, resets its student_requirements column to null, and records a delete or bulk_delete entry in Activity Logs.",
+                        detail: "Select erroneous or obsolete files and confirm deletion. This permanently removes the file from private storage, clears the student's digital upload slot, and records the action in Activity Logs.",
                     },
                 ],
                 callouts: [

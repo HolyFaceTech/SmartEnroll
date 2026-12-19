@@ -41,7 +41,7 @@ const ADMIN_MODULES = [
             allowed: [
                 "View Academic Overview KPIs, Strand distribution, Status breakdown, and Section utilization.",
                 "View Management Analytics (Enrollment Intake Trend, Avg GWA & Top 5 Feeder JHS, Global User Audit, and Top 5 Staff Productivity across all roles).",
-                "View Admin-exclusive System Governance & Health (Maintenance status, active Sanctum sessions by role, pending/failed email queue jobs, and global Recycle Bin counts).",
+                "View Admin-exclusive System Governance & Health (Maintenance status, active portal sessions by role, pending/failed background email jobs, and global Recycle Bin counts).",
                 "Filter by School Year, Term, Grade Level, Strand, and Custom Date Range (up to 366 days) and trigger manual Force Refresh.",
             ],
             restricted: [
@@ -55,7 +55,7 @@ const ADMIN_MODULES = [
                 icon: "bi-sliders",
                 badge: "90-SEC CACHE",
                 summary:
-                    "Dashboard snapshots are cached for 90 seconds per filter combination and automatically invalidate whenever new Activity Logs, Students, or Document Requests are created.",
+                    "Dashboard snapshots refresh automatically every 90 seconds per filter combination and update immediately whenever new Students or Document Requests are submitted.",
                 steps: [
                     {
                         title: "Select Academic Scope",
@@ -67,7 +67,7 @@ const ADMIN_MODULES = [
                     },
                     {
                         title: "Force Refresh or Reset",
-                        detail: "Click the Refresh button to bypass the 90-second cache immediately, or click RESET FILTERS to return to the active School Year defaults.",
+                        detail: "Click the Refresh button to pull live metrics immediately, or click RESET FILTERS to return to the active School Year defaults.",
                     },
                 ],
             },
@@ -88,14 +88,14 @@ const ADMIN_MODULES = [
                             "Verify all tasks are marked DONE before turning OFF Maintenance Mode.",
                         ],
                         [
-                            "Active Sanctum Sessions",
-                            "Count of unexpired API login tokens broken down by Admin, Head, and Staff.",
-                            "When Maintenance Mode is enabled, Head and Staff active tokens drop to 0.",
+                            "Active Portal Sessions",
+                            "Count of unexpired login sessions broken down by Admin, Head, and Staff.",
+                            "When Maintenance Mode is enabled, Head and Staff active sessions drop to 0.",
                         ],
                         [
                             "Queue Health (Jobs)",
-                            "Counts of pending jobs and failed_jobs (queued emails for credentials, updates, resets).",
-                            "Non-zero failed_jobs indicates SMTP/mail worker issues requiring server inspection.",
+                            "Counts of pending and failed background email jobs (welcome links, account updates, password resets).",
+                            "Non-zero failed jobs indicate mail delivery or background worker issues requiring server inspection.",
                         ],
                         [
                             "Recycle Bin Snapshot",
@@ -152,18 +152,18 @@ const ADMIN_MODULES = [
                     },
                     {
                         title: "Password Strength Requirement",
-                        detail: "Passwords must be at least 8 characters and include uppercase, lowercase, a number, and a special symbol. When editing an existing user, leave the password blank to keep their current password.",
+                        detail: "Passwords must be at least 8 characters and include uppercase, lowercase, a number, and a special symbol. When editing an existing user, leave the password blank to keep their current password (updated passwords are never emailed in plain text).",
                     },
                     {
-                        title: "Automated Credential & Verification Email",
-                        detail: "Upon creation, SmartEnroll queues a Welcome email containing the user's login credentials and a 24-hour signed email verification link.",
+                        title: "Automated Welcome & Verification Email",
+                        detail: "Upon creation, SmartEnroll sends a Welcome email containing a 24-hour signed Email Verification link and a secure Set Your Password link so passwords are never exposed via email.",
                     },
                 ],
                 callouts: [
                     {
                         type: "danger",
-                        title: "Automatic Session Revocation (Token Invalidation)",
-                        text: "Updating a user's status to INACTIVE, changing their password, changing their role, or changing their email address immediately revokes ALL of their active Sanctum login tokens. If the email address is changed, their email verification is reset and a new verification link is automatically sent.",
+                        title: "Automatic Session Revocation",
+                        text: "Updating a user's status to INACTIVE, changing their password, changing their role, or changing their email address immediately revokes ALL of their active portal sessions. If the email address is changed, their email verification is reset and a new verification link is automatically sent.",
                     },
                 ],
             },
@@ -172,7 +172,7 @@ const ADMIN_MODULES = [
                 icon: "bi-file-earmark-spreadsheet-fill",
                 badge: "MAX 100 ROWS / 2MB",
                 summary:
-                    "Use IMPORT USERS to onboard multiple accounts in one atomic transaction. If even one row fails validation, the entire batch rolls back with the exact row number and error message.",
+                    "Use IMPORT USERS to onboard multiple accounts in one atomic batch. If even one row fails validation, the entire upload rolls back with the exact row number and error message.",
                 bullets: [
                     {
                         label: "File Requirements",
@@ -187,8 +187,8 @@ const ADMIN_MODULES = [
                         text: "role: admin, head, or staff | status: active or inactive | contact_number: exactly 11 digits | gender: Male or Female.",
                     },
                     {
-                        label: "Auto-Generated Strong Passwords",
-                        text: "You do not supply passwords in the CSV. SmartEnroll automatically generates a strong random password for each imported user and queues their Welcome Credentials + 24-hour Verification Email.",
+                        label: "Secure Self-Service Password Setup",
+                        text: "You do not supply passwords in the CSV. SmartEnroll provisions each imported account securely and sends a Welcome email containing a 24-hour Email Verification link and a secure Set Your Password link.",
                     },
                 ],
             },
@@ -199,7 +199,7 @@ const ADMIN_MODULES = [
                 bullets: [
                     {
                         label: "Session Termination",
-                        text: "Deleting a user immediately revokes their active login tokens so they are logged out right away.",
+                        text: "Deleting a user immediately revokes their active login sessions so they are signed out right away.",
                     },
                     {
                         label: "Soft Delete Safety",
@@ -214,12 +214,12 @@ const ADMIN_MODULES = [
         ],
         faqs: [
             {
-                q: "Why didn't an imported user receive their login password email?",
-                a: "User credential emails are dispatched via Laravel Queues (ShouldQueue with 3 retries). Check the Dashboard's Queue Health widget for pending or failed jobs, and ensure your queue worker (php artisan queue:work) and mail credentials are running.",
+                q: "Why didn't an imported user receive their Welcome or password setup email?",
+                a: "Account onboarding emails are delivered through the background mail queue with automatic retries. Check the Dashboard's Queue Health widget for pending or failed jobs, and verify with your server administrator that the background queue worker and mail service are active.",
             },
             {
                 q: "A user changed their email and can no longer log in—why?",
-                a: "Changing a user's email clears email_verified_at, revokes existing tokens, and sends a fresh verification link to the new address. They must click that verification link before signing in again.",
+                a: "Changing a user's email clears their verification status, signs out existing sessions, and sends a fresh verification link to the new address. They must click that verification link before signing in again.",
             },
         ],
     },
@@ -245,7 +245,7 @@ const ADMIN_MODULES = [
                 "Include a custom Signatory / Registrar Name printed on formal PDF footers.",
             ],
             restricted: [
-                "Reports cannot be generated if zero records match your selected filters (returns a 422 empty-dataset notice without polluting Activity Logs).",
+                "Reports cannot be generated if zero records match your selected filters (displays an empty-dataset notice without polluting Activity Logs).",
                 "PDF download links expire automatically after 15 minutes for security.",
             ],
         },
@@ -347,7 +347,7 @@ const ADMIN_MODULES = [
         faqs: [
             {
                 q: "Why did my PDF download link say 'Invalid or expired download link'?",
-                a: "Signed report links expire after 15 minutes (and their cached payload expires at the same time). Re-open the report modal and click Generate PDF again.",
+                a: "Signed report links expire after 15 minutes (and their temporary cached payload expires at the same time). Re-open the report modal and click Generate PDF again.",
             },
         ],
     },
@@ -361,17 +361,17 @@ const ADMIN_MODULES = [
         tagline:
             "Create on-demand Full, Database, or Files ZIP snapshots with SHA-256 checksums, signed downloads, and pruning.",
         overview:
-            "The System Backups module protects school data by packaging MySQL/MariaDB SQL dumps and/or public student file uploads into verified ZIP archives stored privately on the server (local disk).",
+            "The System Backups module protects school data by packaging consistent database snapshots and/or private student requirement uploads into verified ZIP archives kept in private server storage.",
         permissions: {
             allowed: [
-                "Create Full, Database-only, or Files-only ZIP backups on demand (up to 10 requests/minute).",
-                "Inspect detailed archive manifests (table counts, row counts, SQL SHA-256, ZIP SHA-256, file count, PHP/Laravel versions).",
+                "Create Full, Database-only, or Files-only ZIP backups on demand (rate-limited to protect server resources).",
+                "Inspect detailed archive manifests (table counts, row counts, SHA-256 integrity checksums, file count, and snapshot metadata).",
                 "Download archives via 5-minute temporary signed URLs.",
                 "Single delete, bulk delete (up to 50 per batch), or PRUNE OLD backups (keeps latest 5 by default).",
             ],
             restricted: [
-                "Only one backup job can run at a time (protected by a 300-second / 5-minute concurrency lock; concurrent attempts return HTTP 409).",
-                "Backup deletions are permanent and remove both the database record and the physical ZIP file (backups do NOT go to the Recycle Bin).",
+                "Only one backup job can run at a time (protected by an active concurrency lock so overlapping snapshots are blocked safely).",
+                "Backup deletions are permanent and remove both the backup record and the physical ZIP file (backups do NOT go to the Recycle Bin).",
             ],
         },
         sections: [
@@ -387,7 +387,7 @@ const ADMIN_MODULES = [
                     rows: [
                         [
                             "FULL",
-                            "database/database.sql + files/public/* (all student documents) + manifest.json",
+                            "database/database.sql + files/students/* (private student documents) + manifest.json",
                             "Pre-deployment snapshots, end-of-term archiving, full disaster recovery.",
                         ],
                         [
@@ -397,7 +397,7 @@ const ADMIN_MODULES = [
                         ],
                         [
                             "FILES",
-                            "files/public/* (student requirement uploads) + manifest.json",
+                            "files/students/* (private student requirement uploads) + manifest.json",
                             "Backing up student PDFs and 2x2 photos before bulk Keeps cleanup.",
                         ],
                     ],
@@ -406,7 +406,7 @@ const ADMIN_MODULES = [
                     {
                         type: "info",
                         title: "Schema-Only Ephemeral Tables",
-                        text: "To keep SQL dumps lean and safe, ephemeral tables (backups, cache, cache_locks, jobs, failed_jobs, job_batches, password_reset_tokens, personal_access_tokens, and sessions) are exported as table structure only (0 rows), while all core school tables export full data in batched INSERT statements.",
+                        text: "To keep backups lean and protect active credentials, ephemeral system tables (backups, cache, background queues, active sessions, and password reset tokens) are exported as structure only, while all core school records export full data.",
                     },
                 ],
             },
@@ -421,11 +421,11 @@ const ADMIN_MODULES = [
                     },
                     {
                         title: "Inspect Manifest & Checksum",
-                        detail: "Click View Details on any backup row to open BackupViewModal. Verify the File Exists indicator, total rows/files, and SHA-256 hash to confirm archive integrity.",
+                        detail: "Click View Details on any backup row to open the backup summary. Verify the File Exists indicator, total rows/files, and SHA-256 hash to confirm archive integrity.",
                     },
                     {
                         title: "Secure Download",
-                        detail: "Click Download and confirm. SmartEnroll generates a 5-minute temporary signed URL and logs a download entry in Activity Logs.",
+                        detail: "Click Download and confirm. SmartEnroll generates a 5-minute temporary signed URL and logs the download event in Activity Logs.",
                     },
                     {
                         title: "Manage Disk Space with PRUNE OLD",
@@ -436,12 +436,12 @@ const ADMIN_MODULES = [
         ],
         faqs: [
             {
-                q: "Why did I receive 'Another backup is currently running' (HTTP 409)?",
-                a: "SmartEnroll uses a 5-minute atomic lock (smartenroll_backup_lock) to prevent overlapping dumps from exhausting server memory or corrupting archives. Wait for the active job to finish and retry.",
+                q: "Why did I receive 'Another backup is currently running'?",
+                a: "SmartEnroll enforces a concurrency lock to prevent overlapping backups from exhausting server resources or corrupting archives. Wait for the active job to finish and retry.",
             },
             {
                 q: "What if a backup shows 'File Missing' on server storage?",
-                a: "The database metadata exists, but the .zip file was removed manually from storage/app/private/backups. You cannot download it; delete the orphaned record and create a fresh backup.",
+                a: "The backup metadata exists, but the ZIP file was removed manually from private backup storage. You cannot download it; delete the orphaned record and create a fresh backup.",
             },
         ],
     },
@@ -474,11 +474,11 @@ const ADMIN_MODULES = [
                 steps: [
                     {
                         title: "Add a Status Notice",
-                        detail: "Click ADD NEW STATUS and provide a clear Name and Description. New records default to PROCESSING so they are immediately visible on the public /maintenance page.",
+                        detail: "Click ADD NEW STATUS and provide a clear Name and Description. New records default to PROCESSING so they are immediately visible on the public Maintenance screen.",
                     },
                     {
                         title: "Update Lifecycle Status",
-                        detail: "Use the Actions dropdown on a row to mark a task DONE (automatically timestamps done_at), revert it to PROCESSING (clears done_at), or RESET to its previous_status.",
+                        detail: "Use the Actions dropdown on a row to mark a task DONE (automatically records the completion timestamp), revert it to PROCESSING (clears completion timestamp), or RESET to its previous status.",
                     },
                     {
                         title: "Clean Up Old Notices",
@@ -493,11 +493,11 @@ const ADMIN_MODULES = [
                 steps: [
                     {
                         title: "Ensure an Active 'PROCESSING' Status Exists",
-                        detail: "If zero statuses are in PROCESSING, the ON MAINTENANCE button stays disabled (and the API enforces HTTP 422) so users always see a clear reason on the Maintenance screen.",
+                        detail: "If zero statuses are in PROCESSING, the ON MAINTENANCE button stays disabled so users always see a clear explanation on the Maintenance screen.",
                     },
                     {
                         title: "Activate Maintenance Mode",
-                        detail: "Click ON MAINTENANCE and confirm YES, TURN ON. SmartEnroll updates the singleton maintenance state, syncs the 5-minute cache immediately, and logs a maintenance audit entry with the count of revoked sessions.",
+                        detail: "Click ON MAINTENANCE and confirm YES, TURN ON. SmartEnroll enables the maintenance state immediately and records an audit entry with the count of signed-out sessions.",
                     },
                     {
                         title: "Deactivate When Finished",
@@ -508,7 +508,7 @@ const ADMIN_MODULES = [
                     {
                         type: "danger",
                         title: "Immediate System-Wide Effects When Maintenance Is ON",
-                        text: "1) All active Head and Staff Sanctum login tokens are IMMEDIATELY revoked and they are redirected to /maintenance. 2) Only Admin accounts can log in via /login. 3) Public endpoints for LRN checks, status checks, enrollment submissions, and document requests return HTTP 503. 4) The /maintenance page displays a server-synced elapsed timer and oldest-first PROCESSING notices.",
+                        text: "1) All active Head and Staff login sessions are IMMEDIATELY revoked and they are redirected to the Maintenance screen. 2) Only Admin accounts can sign in. 3) Public LRN checks, status checks, enrollment submissions, and document requests are temporarily paused. 4) The Maintenance screen displays a server-synced elapsed timer and oldest-first PROCESSING notices.",
                     },
                 ],
             },
@@ -520,7 +520,7 @@ const ADMIN_MODULES = [
             },
             {
                 q: "Will I get logged out when I turn ON Maintenance Mode?",
-                a: "No. CheckMaintenanceMode explicitly exempts Admin tokens and Admin logins so you can run backups, inspect logs, and turn Maintenance Mode back OFF safely.",
+                a: "No. Maintenance Mode explicitly exempts Admin sessions and Admin logins so you can run backups, inspect logs, and turn Maintenance Mode back OFF safely.",
             },
         ],
     },
@@ -543,7 +543,7 @@ const ADMIN_MODULES = [
                 "Bulk soft-delete logs within a date range via DELETE LOGS (recoverable in Admin Recycle Bin).",
             ],
             restricted: [
-                "Export and Delete actions require a valid Start Date and End Date (End Date must be on or after Start Date) and will abort with HTTP 422 if no logs fall inside that range.",
+                "Export and Delete actions require a valid Start Date and End Date (End Date must be on or after Start Date) and will not proceed if no logs fall inside that range.",
             ],
         },
         sections: [
@@ -554,11 +554,11 @@ const ADMIN_MODULES = [
                 steps: [
                     {
                         title: "Search & Filter Audit Trail",
-                        detail: "Combine the search bar (supports full name, email, IP, action, description, or 'Deleted User') with the Role filter (Admin / Head / Staff) and Action filter (login, logout, create, update, delete, bulk_delete, restore, force_delete, maintenance, export_pdf, export_csv, export_zip, import_csv, download, verify_email).",
+                        detail: "Combine the search bar (supports full name, email, IP, action, description, or 'Deleted User') with the Role filter (Admin / Head / Staff) and Action filter (login, logout, create, update, delete, bulk delete, restore, force delete, maintenance, exports, imports, downloads, and email verification).",
                     },
                     {
                         title: "Export Logs to CSV",
-                        detail: "Click EXPORT LOGS, choose Start Date and End Date, and submit. The downloaded CSV includes Name, Email, Action, Description, IP Address, and Timestamp in 500-row chunks with formula-injection protection.",
+                        detail: "Click EXPORT LOGS, choose Start Date and End Date, and submit. The downloaded CSV includes Name, Email, Action, Description, IP Address, and Timestamp with formula-injection protection.",
                     },
                     {
                         title: "Delete Old Logs by Date Range",
@@ -591,7 +591,7 @@ const ADMIN_MODULES = [
         tagline:
             "Recover accidentally deleted records, permanently purge selected items, or prune records aged 30+ days.",
         overview:
-            "SmartEnroll uses soft deletes across major tables so mistakes can be reversed safely. As Admin, you have full visibility across all 8 trash categories—including System Statuses and Activity Logs—plus permanent deletion and 30-day retention pruning.",
+            "SmartEnroll uses soft deletes across major modules so mistakes can be reversed safely. As Admin, you have full visibility across all 8 trash categories—including System Statuses and Activity Logs—plus permanent deletion and 30-day retention pruning.",
         permissions: {
             allowed: [
                 "View and search trashed items across all 8 categories: Students, Users (all roles including Admin), Sections, Strands, Subjects, Document Requests, System Statuses, and Activity Logs.",
@@ -600,7 +600,7 @@ const ADMIN_MODULES = [
                 "Execute PRUNE OLD to permanently delete all trashed records aged 30 days or older across all 8 categories in one click.",
             ],
             restricted: [
-                "Bulk Restore and Bulk Force Delete are capped at 50 items per request to keep transactions safe.",
+                "Bulk Restore and Bulk Force Delete are capped at 50 items per request to keep operations safe.",
                 "Force Delete and Prune Old are IRREVERSIBLE—records and permanently deleted student document folders cannot be recovered without a System Backup.",
             ],
         },
@@ -618,7 +618,7 @@ const ADMIN_MODULES = [
                         [
                             "STUDENTS",
                             "Yes",
-                            "Restore checks Strand/Section existence & capacity (demotes to PENDING if orphaned or full). Force Delete also permanently wipes storage/app/public/students/{lrn}.",
+                            "Restore checks Strand/Section existence & capacity (demotes to PENDING if orphaned or full). Force Delete also permanently wipes the student's uploaded document folder from private server storage.",
                         ],
                         [
                             "USERS",
@@ -628,7 +628,7 @@ const ADMIN_MODULES = [
                         [
                             "STRANDS",
                             "Yes",
-                            "Restore and Force Delete automatically flush the public_strands cache.",
+                            "Restore and Force Delete automatically refresh the public strand list.",
                         ],
                         [
                             "SECTIONS & SUBJECTS",
@@ -687,7 +687,7 @@ const ADMIN_MODULES = [
             },
             {
                 q: "Why did a restored student's status change from ENROLLED to PENDING?",
-                a: "During restore, RecycleBinController locks the student's assigned section and verifies capacity. If the section is already at full capacity—or if the section/strand is still deleted—the student is safely demoted to PENDING to prevent overbooking.",
+                a: "During restore, SmartEnroll verifies the student's assigned section and slot capacity. If the section is already at full capacity—or if the section/strand is still deleted—the student is safely demoted to PENDING to prevent overbooking.",
             },
         ],
     },
@@ -708,7 +708,7 @@ export default function AdminHelp() {
             checkMaintenance={false}
             defaultUser={{
                 name: "Admin User",
-                email: "admin@test.com",
+                email: "",
                 role: "Administrator",
             }}
             quickFacts={ADMIN_QUICK_FACTS}

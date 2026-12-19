@@ -44,7 +44,7 @@ export function buildAcademicModules(role) {
                         },
                         {
                             label: "Digital Uploads (Max 2MB per file)",
-                            text: "PSA, Form 137, Good Moral, Diploma, and Report Card/Form 138 accept PDF/JPG/JPEG/PNG; 2x2 Photo accepts JPG/JPEG/PNG. Files live in storage/app/public/students/{lrn}; editing a student's LRN automatically renames their folder.",
+                            text: "PSA, Form 137, Good Moral, Diploma, and Report Card/Form 138 accept PDF/JPG/JPEG/PNG; 2x2 Photo accepts JPG/JPEG/PNG. Files are stored securely in private server storage accessed via temporary signed links, and editing a student's LRN keeps their folder synced automatically.",
                         },
                         {
                             label: "Hard-Copy Verification Checkboxes",
@@ -52,7 +52,7 @@ export function buildAcademicModules(role) {
                         },
                         {
                             label: "Automated Student Emails",
-                            text: "Creating a student queues a StudentApplication email; editing details or changing status (except Reset) queues a StudentUpdated email listing old-vs-new changes.",
+                            text: "Creating a student sends an application confirmation email; editing details or changing status (except Reset) sends a record update notification email listing old-vs-new changes.",
                         },
                     ],
                 },
@@ -72,7 +72,7 @@ export function buildAcademicModules(role) {
                             ],
                             [
                                 "ENROLLED",
-                                "Requires an assigned Section with open capacity (database-locked during save). Auto-generates Student Number if blank.",
+                                "Requires an assigned Section with open capacity (checked safely during save to prevent overbooking). Auto-generates Student Number if blank.",
                             ],
                             [
                                 "ON HOLD / DROP OUT",
@@ -88,11 +88,11 @@ export function buildAcademicModules(role) {
                             ],
                             [
                                 "RELEASED",
-                                "Marks transferred-out/released learners and stamps your name in released_by + released_at.",
+                                "Marks transferred-out/released learners and records your name and release timestamp.",
                             ],
                             [
                                 "RESET",
-                                "Reverts to previous_status without sending an email notification (clears released_by/released_at if reverting from Released).",
+                                "Reverts to the previous status without sending an email notification (clears release details if reverting from Released).",
                             ],
                         ],
                     },
@@ -112,7 +112,7 @@ export function buildAcademicModules(role) {
                         },
                         {
                             title: "Generate Legal Portrait PDF",
-                            detail: "Adjust subjects or fees if needed and click PRINT COR. SmartEnroll caches the payload for 5 minutes, opens a temporary signed Legal-size portrait PDF, and logs an export_pdf activity.",
+                            detail: "Adjust subjects or fees if needed and click PRINT COR. SmartEnroll generates a temporary 5-minute signed Legal-size portrait PDF and logs the PDF export in Activity Logs.",
                         },
                     ],
                 },
@@ -121,7 +121,7 @@ export function buildAcademicModules(role) {
                     icon: "bi-upload",
                     badge: "36 EXACT COLUMNS",
                     summary:
-                        "Click IMPORT STUDENTS to upload a strictly .csv file (max 2MB). Imports run in a single atomic transaction—if any row fails validation, the whole batch rolls back cleanly with the exact row number.",
+                        "Click IMPORT STUDENTS to upload a strictly .csv file (max 2MB). Imports run in a single atomic batch—if any row fails validation, the whole upload rolls back cleanly with the exact row number.",
                     bullets: [
                         {
                             label: "Required Exact Columns (36)",
@@ -181,11 +181,11 @@ export function buildAcademicModules(role) {
                         },
                         {
                             title: "Mark as Released & Record Claimant",
-                            detail: "Open Actions -> Released, enter the Claimed By name (student or authorized representative) in the Claim modal, and click CONFIRM. SmartEnroll stamps released_at, claimed_at, your user_id, and queues a StudentRequest email.",
+                            detail: "Open Actions -> Released, enter the Claimed By name (student or authorized representative) in the Claim modal, and click CONFIRM. SmartEnroll records the release and claim timestamps along with your account as processor, and sends an email update to the student.",
                         },
                         {
                             title: "Revert to Pending or Reset",
-                            detail: "Setting back to Pending or using Reset clears released_at, claimed_at, user_id, and claimed_by. Reset restores previous_status without sending an email.",
+                            detail: "Setting back to Pending or using Reset clears the release, claim, and processor details. Reset restores the previous status without sending an email.",
                         },
                     ],
                 },
@@ -193,7 +193,7 @@ export function buildAcademicModules(role) {
             faqs: [
                 {
                     q: "Does the student receive an email when I release their document?",
-                    a: "Yes—Pending and Released updates queue a StudentRequest email automatically (Reset does not send an email).",
+                    a: "Yes—Pending and Released updates automatically send a status notification email to the student (Reset does not send an email).",
                 },
             ],
         },
@@ -208,7 +208,7 @@ export function buildAcademicModules(role) {
             tagline:
                 "Define Senior High School academic/TVL strands and export strand-wide enrolled masterlists.",
             overview:
-                "Strands represent the SHS tracks offered by HFJLSJI (e.g., STEM, ABM, HUMSS, ICT). Creating, updating, or deleting a strand automatically flushes the public_strands cache so the public website stays synced.",
+                "Strands represent the SHS tracks offered by HFJLSJI (e.g., STEM, ABM, HUMSS, ICT). Creating, updating, or deleting a strand automatically refreshes the public strand list so the public website stays synced.",
             permissions: {
                 allowed: [
                     "Search, create (NEW STRAND), edit, and soft-delete Strands (single or bulk up to 50).",
@@ -217,7 +217,7 @@ export function buildAcademicModules(role) {
                 ],
                 restricted: [
                     "Strand Code must be unique and at most 20 characters.",
-                    "Masterlist exports include officially ENROLLED students only (returns HTTP 422 if none are enrolled).",
+                    "Masterlist exports include officially ENROLLED students only (blocked if no enrolled learners match).",
                 ],
             },
             sections: [
@@ -252,7 +252,7 @@ export function buildAcademicModules(role) {
             permissions: {
                 allowed: [
                     "Search, create (NEW SECTION), edit, and soft-delete Sections (single or bulk up to 50).",
-                    "Monitor real-time enrolled_count vs. capacity on every Section card.",
+                    "Monitor real-time enrolled headcount vs. capacity on every Section card.",
                     "Export Enrolled Section Masterlists in 32-column CSV (Male/Female split) or 30-minute signed PDF.",
                 ],
                 restricted: [
@@ -320,7 +320,7 @@ export function buildAcademicModules(role) {
             faqs: [
                 {
                     q: "Why didn't a subject appear automatically in a student's COR?",
-                    a: "CORController matches subjects by the student's Strand (or Core subjects with null strand), Grade Level, and Term. Confirm all three fields match.",
+                    a: "The COR generator matches subjects by the student's Strand (plus Core subjects shared across strands), Grade Level, and Term. Confirm all three fields match.",
                 },
             ],
         },

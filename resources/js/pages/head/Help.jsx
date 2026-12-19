@@ -49,9 +49,9 @@ const HEAD_MODULES = [
                 "Jump directly to Enrollment Settings when the active enrollment window needs configuration.",
             ],
             restricted: [
-                "System Governance & Health (Maintenance controls, Sanctum session counts, Queue Health) is exclusive to Administrators.",
+                "System Governance & Health (Maintenance controls, active portal session counts, Queue Health) is exclusive to Administrators.",
                 "User Audit and Staff Productivity strictly scope to Head and Staff accounts only (Admin accounts and Admin logs are excluded).",
-                "If an Administrator activates Maintenance Mode, Head sessions are automatically signed out and redirected to /maintenance.",
+                "If an Administrator activates Maintenance Mode, Head sessions are automatically signed out and redirected to the Maintenance screen.",
             ],
         },
         sections: [
@@ -66,7 +66,7 @@ const HEAD_MODULES = [
                     },
                     {
                         title: "Refresh Live Metrics",
-                        detail: "Dashboard responses are cached for 90 seconds and auto-invalidate on new Students, Requests, or Activity Logs. Click Refresh anytime to force a real-time recalculation.",
+                        detail: "Dashboard metrics refresh automatically every 90 seconds and update immediately when new Students or Document Requests are submitted. Click Refresh anytime to force a real-time recalculation.",
                     },
                     {
                         title: "Act on Queues & Recent Activity",
@@ -78,7 +78,7 @@ const HEAD_MODULES = [
         faqs: [
             {
                 q: "Why don't I see Administrator accounts in User Audit or Staff Productivity?",
-                a: "By RBAC design, Head management analytics strictly filter to Head and Staff accounts only so Administrator governance activity remains isolated.",
+                a: "By role-based access design, Head management analytics strictly filter to Head and Staff accounts only so Administrator governance activity remains isolated.",
             },
         ],
     },
@@ -96,13 +96,13 @@ const HEAD_MODULES = [
         permissions: {
             allowed: [
                 "View and search Head and Staff accounts (by Name, Email, Role, Status, Contact Number, Birthday, or Gender).",
-                "Create new Registrar Staff accounts (auto-queues Welcome Credentials + 24-hour Email Verification link).",
-                "Edit existing Staff details, reset Staff passwords, or toggle Staff status between ACTIVE and INACTIVE.",
+                "Create new Registrar Staff accounts (automatically sends a Welcome email with a 24-hour Email Verification link and a secure Set Your Password link).",
+                "Edit existing Staff details, update Staff passwords, or toggle Staff status between ACTIVE and INACTIVE.",
                 "Soft-delete single Staff accounts or bulk-delete up to 50 Staff accounts per batch.",
             ],
             restricted: [
                 "Administrator accounts are completely hidden from the Head Users table.",
-                "You CANNOT create Admin or Head accounts, promote a Staff user to Head/Admin, or edit/delete Head or Admin accounts (HTTP 403).",
+                "You CANNOT create Admin or Head accounts, promote a Staff user to Head/Admin, or edit/delete Head or Admin accounts.",
                 "Bulk CSV User Import (IMPORT USERS) is restricted to Administrators only.",
                 "Self-Protection Rule: You cannot edit your own role, deactivate yourself, or delete your own account.",
             ],
@@ -115,18 +115,18 @@ const HEAD_MODULES = [
                 steps: [
                     {
                         title: "Create a Staff Account",
-                        detail: "Enter First Name, Last Name, optional Middle Name/Suffix, unique Email, 11-digit Contact Number, Birthday, Gender, Status (active/inactive), and a strong password (min 8 chars with uppercase, lowercase, number, and symbol). Role is locked to Staff.",
+                        detail: "Enter First Name, Last Name, optional Middle Name/Suffix, unique Email, 11-digit Contact Number, Birthday, Gender, Status (active/inactive), and an initial strong password (min 8 chars with uppercase, lowercase, number, and symbol). Role is locked to Staff. For security, passwords are never sent in email—the new user receives secure links to verify their email and set their own password.",
                     },
                     {
                         title: "Edit or Deactivate Staff",
-                        detail: "Leave the password field blank when editing if you do not want to change the staff member's password. Any saved change automatically queues a UserUpdated notification email.",
+                        detail: "Leave the password field blank when editing if you do not want to change the staff member's password. Any saved change automatically sends an account update notification email (password values are always hidden for security).",
                     },
                 ],
                 callouts: [
                     {
                         type: "warning",
-                        title: "Immediate Token Revocation on Security Changes",
-                        text: "Setting a Staff account to INACTIVE, resetting their password, changing their email, or deleting their account immediately revokes all their active Sanctum tokens. Changing their email also resets verification and sends a new verification link.",
+                        title: "Immediate Session Sign-Out on Security Changes",
+                        text: "Setting a Staff account to INACTIVE, changing their password, updating their email, or deleting their account immediately revokes all of their active portal sessions. Changing their email also resets verification and sends a new verification link.",
                     },
                 ],
             },
@@ -165,7 +165,7 @@ const HEAD_MODULES = [
             restricted: [
                 "Report #10 (System Status, Maintenance & Recycle Bin) is restricted to Administrators only.",
                 "Reports #8 (User Accounts) and #9 (Staff Activity) automatically exclude Administrator accounts and Admin activity logs for Head users.",
-                "Generating a report with zero matching rows returns HTTP 422 instead of an empty file.",
+                "Generating a report with zero matching rows is blocked automatically instead of creating an empty file.",
             ],
         },
         sections: [
@@ -228,7 +228,7 @@ const HEAD_MODULES = [
         faqs: [
             {
                 q: "Why does the User Accounts report not show an 'Admin' role filter option?",
-                a: "For RBAC separation, Head Registrars can only audit Head and Staff accounts (All / Head / Staff).",
+                a: "For role-based separation, Head Registrars can only audit Head and Staff accounts (All / Head / Staff).",
             },
         ],
     },
@@ -252,7 +252,7 @@ const HEAD_MODULES = [
             restricted: [
                 "Only ONE active Enrollment Schedule record exists at a time (use Update when a schedule already exists).",
                 "School Year must strictly match the YYYY-YYYY format (e.g., 2026-2027), and End Date must be on or after Start Date.",
-                "Only Head Registrars can modify Enrollment Settings (Admin and Staff receive HTTP 403).",
+                "Only Head Registrars can modify Enrollment Settings.",
             ],
         },
         sections: [
@@ -267,18 +267,18 @@ const HEAD_MODULES = [
                     },
                     {
                         title: "Set Start Date & End Date",
-                        detail: "Public freshmen enrollment (/api/public/enroll) is automatically OPEN whenever today's date falls inclusively between Start Date and End Date. Outside those dates, the public form automatically closes.",
+                        detail: "Public freshmen online enrollment is automatically OPEN whenever today's date falls inclusively between Start Date and End Date. Outside those dates, the public form automatically closes.",
                     },
                     {
                         title: "Instant Portal Header Sync",
-                        detail: "Saving or resetting the schedule immediately dispatches a settings-updated event to refresh the School Year and Term indicator in the top bar.",
+                        detail: "Saving or resetting the schedule immediately refreshes the School Year and Term indicator in the top bar and keeps the public enrollment page synced.",
                     },
                 ],
                 callouts: [
                     {
                         type: "warning",
                         title: "Effect of RESET SCHEDULE",
-                        text: "Clicking RESET SCHEDULE permanently deletes the active schedule row, immediately showing 'No Schedule' in the header and closing public online applications until you create a new schedule.",
+                        text: "Clicking RESET SCHEDULE permanently removes the active schedule, immediately showing 'No Schedule' in the header and closing public online applications until you create a new schedule.",
                     },
                 ],
             },
@@ -318,7 +318,7 @@ const HEAD_MODULES = [
                 bullets: [
                     {
                         label: "Action Filter",
-                        text: "Narrow your history to specific events such as create, update, delete, bulk_delete, restore, force_delete, export_pdf, export_csv, export_zip, or import_csv.",
+                        text: "Narrow your history to specific events such as creations, updates, single or bulk deletions, restores, permanent deletes, PDF/CSV/ZIP exports, or CSV imports.",
                     },
                     {
                         label: "Need Team-Wide Metrics?",
@@ -348,7 +348,7 @@ const HEAD_MODULES = [
             ],
             restricted: [
                 "System Statuses, Activity Logs, and trashed Administrator accounts are strictly hidden and inaccessible to Head Registrars (Admin only).",
-                "Permanent Force Delete and PRUNE OLD cannot be undone—permanently deleted Students also lose their uploaded physical document folder (storage/app/public/students/{lrn}).",
+                "Permanent Force Delete and PRUNE OLD cannot be undone—permanently deleted Students also lose their uploaded physical document folder in private server storage.",
             ],
         },
         sections: [
@@ -396,7 +396,7 @@ export default function HeadHelp() {
             checkMaintenance={true}
             defaultUser={{
                 name: "Head User",
-                email: "head@test.com",
+                email: "",
                 role: "Head",
             }}
             quickFacts={HEAD_QUICK_FACTS}
