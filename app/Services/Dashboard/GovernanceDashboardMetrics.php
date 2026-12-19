@@ -13,6 +13,7 @@ use App\Models\Subject;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schema;
 
 class GovernanceDashboardMetrics
@@ -94,7 +95,7 @@ class GovernanceDashboardMetrics
             'staff' => (int) ($sessionRows['staff'] ?? 0),
         ];
 
-        $pendingJobs = Schema::hasTable('jobs') ? (int) DB::table('jobs')->count() : 0;
+        $pendingJobs = (int) Queue::size();
         $failedJobs = Schema::hasTable('failed_jobs') ? (int) DB::table('failed_jobs')->count() : 0;
 
         return [

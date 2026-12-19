@@ -1,0 +1,148 @@
+x-build-args: &build-args
+  VITE_APP_NAME: ${VITE_APP_NAME:-SmartEnroll}
+  VITE_RECAPTCHA_SITE_KEY: ${VITE_RECAPTCHA_SITE_KEY:-}
+  VITE_REVERB_APP_KEY: ${VITE_REVERB_APP_KEY:-}
+  VITE_REVERB_HOST: ${VITE_REVERB_HOST:-localhost}
+  VITE_REVERB_PORT: ${VITE_REVERB_PORT:-8000}
+  VITE_REVERB_SCHEME: ${VITE_REVERB_SCHEME:-http}
+
+x-laravel-app: &laravel-app
+  image: smartenroll-app:latest
+  build:
+    context: .
+    dockerfile: Dockerfile
+    target: app
+    args: *build-args
+  restart: unless-stopped
+  env_file:
+    - .env.docker
+  volumes:
+    - smartenroll_storage:/var/www/html/storage
+  depends_on:
+    mysql:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+  networks:
+    - smartenroll_net
+
+services:
+  web:
+    image: smartenroll-web:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: web
+      args: *build-args
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-8000}:80"
+    depends_on:
+      - app
+      - reverb
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/healthz || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    networks:
+      - smartenroll_net
+
+  app:
+    <<: *laravel-app
+    command: ["php-fpm"]
+
+  queue:
+    <<: *laravel-app
+    command:
+      [
+        "php",
+        "artisan",
+        "queue:work",
+        "redis",
+        "--sleep=3",
+        "--tries=3",
+        "--max-time=3600",
+      ]
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      reverb:
+        condition: service_started
+
+  scheduler:
+    <<: *laravel-app
+    command: ["php", "artisan", "schedule:work"]
+
+  reverb:
+    <<: *laravel-app
+    command: ["php", "artisan", "reverb:start", "--host=0.0.0.0", "--port=8080"]
+
+  mysql:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE:-smartenroll_v2}
+      MYSQL_USER: ${DB_USERNAME:-smartenroll}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-smartenroll_secret}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root_secret_change_me}
+    volumes:
+      - smartenroll_mysql:/var/lib/mysql
+      - ./docker/mysql/my.cnf:/etc/mysql/conf.d/my.cnf:ro
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "mysqladmin",
+          "ping",
+          "-h",
+          "localhost",
+          "-u",
+          "root",
+          "-p${DB_ROOT_PASSWORD:-root_secret_change_me}",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    networks:
+      - smartenroll_net
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command:
+      [
+        "redis-server",
+        "--appendonly",
+        "yes",
+        "--requirepass",
+        "${REDIS_PASSWORD:-smartenroll_redis_secret}",
+      ]
+    volumes:
+      - smartenroll_redis:/data
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "redis-cli",
+          "-a",
+          "${REDIS_PASSWORD:-smartenroll_redis_secret}",
+          "ping",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - smartenroll_net
+
+volumes:
+  smartenroll_mysql:
+  smartenroll_redis:
+  smartenroll_storage:
+
+networks:
+  smartenroll_net:
+    driver: bridge
